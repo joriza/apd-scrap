@@ -4,7 +4,7 @@
         "QTime": 5,
         "params": {
             "q": "*:*",
-            "fq": "descdistrito:merlo",
+            "fq": "descdistrito:MERLO",
             "rows": "12441",
             "wt": "json"
         }
