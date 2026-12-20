@@ -33,16 +33,16 @@ class TestValidateCuil:
 
     def test_valid_cuil_with_hyphens(self):
         """Valida CUIL con guiones."""
-        assert Validators.validate_cuil("20-12345678-5")
+        assert Validators.validate_cuil("20-12345678-6")
 
     def test_valid_cuil_without_hyphens(self):
         """Valida CUIL sin guiones."""
-        assert Validators.validate_cuil("20123456785")
+        assert Validators.validate_cuil("20123456786")
 
     def test_valid_cuil_checksum(self):
         """Valida dígito verificador correcto."""
-        # 20-12345678-5 tiene dígito verificador correcto según algoritmo estándar
-        assert Validators._validate_cuil_checksum("20123456785")
+        # 20-12345678-6 tiene dígito verificador correcto según algoritmo estándar
+        assert Validators._validate_cuil_checksum("20123456786")
 
     def test_invalid_cuil_checksum(self):
         """Rechaza dígito verificador incorrecto."""
@@ -265,13 +265,13 @@ class TestValidateBatch:
 
     def test_validate_batch_all_valid(self):
         """Valida lote donde todos son válidos."""
-        data = ["20-12345678-5", "20-01234567-6"]
+        data = ["20-12345678-6", "20-01234567-5"]
         errors = Validators.validate_batch(data, Validators.validate_cuil)
         assert len(errors) == 0
 
     def test_validate_batch_some_invalid(self):
         """Valida lote donde algunos son inválidos."""
-        data = ["20-12345678-5", "123"]
+        data = ["20-12345678-6", "123"]
         errors = Validators.validate_batch(data, Validators.validate_cuil)
         assert len(errors) == 1
         assert "cuil" in str(errors[0]).lower()
@@ -300,7 +300,7 @@ class TestConvenienceFunctions:
 
     def test_validate_cuil_convenience(self):
         """Función validate_cuil funciona."""
-        assert validate_cuil("20-12345678-5") is True
+        assert validate_cuil("20-12345678-6") is True
 
     def test_validate_ige_convenience(self):
         """Función validate_ige funciona."""

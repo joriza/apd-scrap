@@ -6,7 +6,7 @@ como CUIL, IGE, distritos y otros formatos específicos del sistema.
 """
 
 import re
-from typing import Any, Optional, Callable
+from typing import Any, Callable, Optional
 
 from apd_scrap.utils.logging import LoggerMixin
 
@@ -126,13 +126,12 @@ class Validators(LoggerMixin):
         Valida el dígito verificador del CUIL.
 
         El algoritmo de validación oficial argentino es:
-        - Multiplicar cada dígito por la serie [2, 3, 4, 5, 6, 7] (se repite)
-        - Multiplicar de DERECHA a IZQUIERDA
+        - Multiplicar cada dígito por los pesos [5, 4, 3, 2, 7, 6, 5, 4, 3, 2]
         - Sumar los resultados
         - Calcular módulo 11
-        - Dígito verificador = 11 - (módulo % 11)
-        - Si el resultado es 11, el dígito es 0
-        - Si el resultado es 10, el CUIL es inválido
+        - Si el módulo es 0, el dígito verificador es 0
+        - Si el módulo es 1, el dígito verificador es 9
+        - En otro caso, dígito verificador = 11 - módulo
 
         Args:
             cuil: CUIL de 11 dígitos (sin guiones)
@@ -143,24 +142,23 @@ class Validators(LoggerMixin):
         if len(cuil) != 11:
             return False
 
-        # Serie de multiplicadores: 2, 3, 4, 5, 6, 7 (se repite)
-        multipliers = [2, 3, 4, 5, 6, 7, 2, 3, 4, 5]
+        # Pesos oficiales AFIP (izquierda a derecha)
+        weights = [5, 4, 3, 2, 7, 6, 5, 4, 3, 2]
 
-        # Calcular suma ponderada (izquierda a derecha usando serie 2,3,4,5,6,7 repetida)
+        # Calcular suma ponderada de los primeros 10 dígitos
         total = 0
         for i in range(10):
-            # Multiplicamos los primeros 10 dígitos por los multiplicadores
-            total += int(cuil[i]) * multipliers[i]
+            total += int(cuil[i]) * weights[i]
 
         # Calcular dígito verificador
         remainder = total % 11
-        verifier = 11 - remainder
 
-        # Ajustes especiales según estándar argentino
-        if verifier == 11:
+        if remainder == 0:
             verifier = 0
-        elif verifier == 10:
-            return False  # CUIL inválido según estándar
+        elif remainder == 1:
+            verifier = 9
+        else:
+            verifier = 11 - remainder
 
         return int(cuil[10]) == verifier
 
