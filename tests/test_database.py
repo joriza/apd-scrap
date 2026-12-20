@@ -188,6 +188,18 @@ class TestDatabaseConnection:
             for tabla in ("ofertas", "postulantes", "estados"):
                 assert db.get_count(tabla) == 0
 
+    def test_la_conexion_sigue_abierta_tras_operaciones(self):
+        """Los métodos no cierran la conexión: el context manager es el único dueño."""
+        with DatabaseConnection(":memory:") as db:
+            db.initialize_schema()
+            conn = db.connection
+            db.populate_estados()
+            db.save_ofertas([{"ige": 1, "estado": "Publicada"}])
+            db.get_count()
+            assert db.connection is conn, "la conexión no debe reabrirse ni cerrarse por operación"
+            assert conn is not None
+        assert db.connection is None, "el context manager cierra al salir"
+
     @patch("apd_scrap.database.connection.sqlite3.connect")
     def test_get_distrito_count(self, mock_connect):
         """Verifica que get_distrito_count retorne registros por distrito."""

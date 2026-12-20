@@ -102,6 +102,30 @@ class DatabaseConnection(LoggerMixin):
             >>> # Usar conn para operaciones SQL
             >>> db.close()
         """
+        """Devuelve la conexión activa, creándola solo si no existe.
+
+        Este método es idempotente: si ya hay una conexión abierta, la
+        devuelve sin recrearla. El cierre de la conexión es responsabilidad
+        exclusiva de `close()` / del context manager.
+
+        Returns:
+            sqlite3.Connection: Conexión SQLite activa y abierta
+
+        Raises:
+            sqlite3.Error: Si hay un error al abrir la base de datos
+
+        Note:
+            Es recomendable usar el context manager (`with statement`) en
+            lugar de llamar a connect() y close() manualmente.
+
+        Example:
+            >>> db = DatabaseConnection()
+            >>> conn = db.connect()
+            >>> assert db.connect() is conn  # idempotente
+            >>> db.close()
+        """
+        if self.connection is not None:
+            return self.connection
         self.connection = sqlite3.connect(self.db_path)
         return self.connection
 
@@ -189,8 +213,6 @@ class DatabaseConnection(LoggerMixin):
         except sqlite3.Error as e:
             self.logger.error(f"Error al inicializar el esquema: {e}")
             return False
-        finally:
-            self.close()
 
     def populate_estados(self) -> bool:
         """
@@ -222,8 +244,6 @@ class DatabaseConnection(LoggerMixin):
         except sqlite3.Error as e:
             self.logger.error(f"Error al poblar la tabla de estados: {e}")
             return False
-        finally:
-            self.close()
 
     def save_ofertas(self, ofertas: list[dict[str, Any]], distrito: Optional[str] = None) -> int:
         """
@@ -281,8 +301,6 @@ class DatabaseConnection(LoggerMixin):
         except sqlite3.Error as e:
             self.logger.error(f"Error al interactuar con la base de datos: {e}")
             return 0
-        finally:
-            self.close()
 
     def get_distrito_count(self, distrito: str) -> int:
         """
@@ -311,8 +329,6 @@ class DatabaseConnection(LoggerMixin):
         except sqlite3.Error:
             self.logger.error(f"Error al obtener conteo de registros para distrito {distrito}")
             return 0
-        finally:
-            self.close()
 
     @staticmethod
     def _mask_cuil(cuil: str) -> str:
@@ -439,8 +455,6 @@ class DatabaseConnection(LoggerMixin):
         except sqlite3.Error as e:
             self.logger.error(f"Error al guardar postulantes en la base de datos: {e}")
             return 0
-        finally:
-            self.close()
 
     def get_ofertas_paginated(
         self,
@@ -508,8 +522,6 @@ class DatabaseConnection(LoggerMixin):
         except sqlite3.Error as e:
             self.logger.error(f"Error al obtener ofertas paginadas: {e}")
             return []
-        finally:
-            self.close()
 
     def get_postulantes_paginated(
         self,
@@ -559,8 +571,6 @@ class DatabaseConnection(LoggerMixin):
         except sqlite3.Error as e:
             self.logger.error(f"Error al obtener postulantes paginados para IGE {ige}: {e}")
             return []
-        finally:
-            self.close()
 
     def get_ofertas_by_estado_distrito(
         self, estado: str, distrito: Optional[str] = None
@@ -609,8 +619,6 @@ class DatabaseConnection(LoggerMixin):
         except sqlite3.Error as e:
             self.logger.error(f"Error al obtener ofertas por estado/distrito: {e}")
             return []
-        finally:
-            self.close()
 
     def get_ganador_postulante(self, ige: int) -> Optional[dict[str, Any]]:
         """
@@ -648,8 +656,6 @@ class DatabaseConnection(LoggerMixin):
         except sqlite3.Error as e:
             self.logger.error(f"Error al obtener ganador para IGE {ige}: {e}")
             return None
-        finally:
-            self.close()
 
     # Métodos para exportación a Excel
 
@@ -683,8 +689,6 @@ class DatabaseConnection(LoggerMixin):
         except sqlite3.Error as e:
             self.logger.error(f"Error al obtener conteo de tabla {table_name}: {e}")
             return 0
-        finally:
-            self.close()
 
     def get_all_ofertas_paginated(
         self, offset: int = 0, limit: Optional[int] = None
@@ -731,8 +735,6 @@ class DatabaseConnection(LoggerMixin):
         except sqlite3.Error as e:
             self.logger.error(f"Error al obtener ofertas para exportación: {e}")
             return []
-        finally:
-            self.close()
 
     def get_all_postulantes_paginated(
         self, offset: int = 0, limit: Optional[int] = None
@@ -779,5 +781,3 @@ class DatabaseConnection(LoggerMixin):
         except sqlite3.Error as e:
             self.logger.error(f"Error al obtener postulantes para exportación: {e}")
             return []
-        finally:
-            self.close()
