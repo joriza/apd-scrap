@@ -13,11 +13,14 @@ from apd_scrap.database.repositories import (
     PostulanteRepository,
 )
 from apd_scrap.database.schema import (
+    CREATE_TABLE_ASIGNATURAS_SQL,
     CREATE_TABLE_ESTADOS_SQL,
     CREATE_TABLE_POSTULANTES_SQL,
     CREATE_TABLE_SQL,
+    get_asignaturas_values,
     get_create_indexes_sql,
     get_estados_values,
+    get_insert_asignaturas_sql,
     get_insert_estados_sql,
 )
 from apd_scrap.exceptions import SchemaError
@@ -203,6 +206,7 @@ class DatabaseConnection(LoggerMixin):
             cursor.execute(CREATE_TABLE_ESTADOS_SQL)
             cursor.execute(CREATE_TABLE_SQL)
             cursor.execute(CREATE_TABLE_POSTULANTES_SQL)
+            cursor.execute(CREATE_TABLE_ASIGNATURAS_SQL)
 
             # Crear indexes de rendimiento
             for index_sql in get_create_indexes_sql():
@@ -304,7 +308,38 @@ class DatabaseConnection(LoggerMixin):
 
     # Whitelist de tablas válidas para consultas genéricas (previene inyección
     # en el nombre de tabla, que no puede ir parametrizado en SQLite).
-    TABLAS_VALIDAS = ("ofertas", "postulantes", "estados")
+    TABLAS_VALIDAS = ("ofertas", "postulantes", "estados", "asignaturas_autorizadas")
+
+    def populate_asignaturas(self) -> bool:
+        """
+        Puebla la tabla de asignaturas autorizadas con los códigos definidos.
+
+        La fuente de verdad es ASIGNATURAS_AUTORIZADAS en schema.py; la tabla
+        se sincroniza con INSERT OR REPLACE en cada inicialización.
+
+        Returns:
+            bool: True si los códigos se insertaron correctamente, False si
+                hubo un error
+
+        Example:
+            >>> db = DatabaseConnection(":memory:")
+            >>> db.initialize_schema()
+            >>> success = db.populate_asignaturas()
+            >>> print(success)
+            True
+        """
+        try:
+            conn = self.connect()
+            cursor = conn.cursor()
+            sql = get_insert_asignaturas_sql()
+            valores = get_asignaturas_values()
+            cursor.execute(sql, valores)
+            conn.commit()
+            self.logger.debug(f"Tabla asignaturas_autorizadas poblada con {len(valores)} códigos")
+            return True
+        except sqlite3.Error as e:
+            self.logger.error(f"Error al poblar asignaturas_autorizadas: {e}")
+            raise SchemaError("No se pudo poblar la tabla asignaturas_autorizadas") from e
 
     def get_count(self, table_name: str = "ofertas") -> int:
         """

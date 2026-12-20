@@ -188,6 +188,29 @@ class TestDatabaseConnection:
             for tabla in ("ofertas", "postulantes", "estados"):
                 assert db.get_count(tabla) == 0
 
+    def test_tabla_asignaturas_autorizadas(self):
+        """initialize_schema crea la tabla y populate_asignaturas la llena."""
+        from apd_scrap.database.schema import ASIGNATURAS_AUTORIZADAS
+
+        with DatabaseConnection(":memory:") as db:
+            db.initialize_schema()
+            db.populate_asignaturas()
+            assert db.get_count("asignaturas_autorizadas") == len(ASIGNATURAS_AUTORIZADAS)
+
+            cursor = db.connect().cursor()
+            codigos = {row[0] for row in cursor.execute("SELECT codigo FROM asignaturas_autorizadas")}
+            assert "EIN" in codigos, "EIN debe estar autorizada"
+            assert "CCD" not in codigos, "CCD no debe estar autorizada"
+            assert codigos == set(ASIGNATURAS_AUTORIZADAS)
+
+    def test_populate_asignaturas_es_idempotente(self):
+        """Poblar dos veces no duplica: codigo es PRIMARY KEY."""
+        with DatabaseConnection(":memory:") as db:
+            db.initialize_schema()
+            db.populate_asignaturas()
+            db.populate_asignaturas()
+            assert db.get_count("asignaturas_autorizadas") == 246
+
     def test_la_conexion_sigue_abierta_tras_operaciones(self):
         """Los métodos no cierran la conexión: el context manager es el único dueño."""
         with DatabaseConnection(":memory:") as db:

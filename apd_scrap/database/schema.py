@@ -283,3 +283,47 @@ def get_create_indexes_sql() -> list[str]:
         ...
     """
     return CREATE_INDEXES_SQL[:]
+
+# Asignaturas autorizadas (lista del usuario, cambia ~1 vez al año).
+# Fuente de verdad en código; se sincroniza a la tabla asignaturas_autorizadas.
+ASIGNATURAS_AUTORIZADAS: tuple[str, ...] = (
+    "*RA", "*TM", "+3Z", "+4I", "+5L", "+5O", "+6D", "-4I", "-8L", "-8O", "-Q3", "/HO", "/LA", "/MS", "/PA", "/RA", "/TM", "AAE", "AAG", "ADW", "APE", "BDD", "C3Z", "C4I", "CBP", "CDE", "CDL", "CDR", "CEN", "CMA", "CME", "CPR", "CUU", "CYA", "CZ3", "CZD", "CZZ", "DAC", "DPD", "DTA", "DTE", "DWD", "DWE", "EAL", "EAU", "ECP", "EEM", "EER", "EFF", "EIN", "ELD", "ELI", "EME", "EMI", "EMQ", "ENS", "ESQ", "EYE", "FCM", "FIS", "FQA", "GAD", "GER", "IAF", "IBT", "ICM", "IDA", "IE", "IEF", "IHA", "IHD", "IIM", "IMC", "IMO", "IMR", "IMU", "IND", "INM", "INS", "INT", "IOO", "IPP", "IRI", "ISC", "J3Z", "J4I", "JAM", "JBA", "JBP", "JCD", "JDL", "JFI", "JIC", "JIE", "JIF", "JJS", "JLM", "JLP", "JMA", "JOM", "JOS", "JPK", "JSP", "JUU", "JZD", "JZZ", "LAP", "LCC", "LDB", "LDW", "LEE", "LEI", "LHW", "LME", "LPR", "LRI", "LSO", "LT1", "LT2", "LTE", "LTR", "LTS", "MAE", "MAQ", "MCA", "MCC", "MCE", "MCI", "MDI", "MDS", "MEA", "MEE", "MEF", "MEM", "MEN", "MIN", "MIS", "MME", "MMO", "MMT", "MOE", "MOS", "MOX", "MQE", "MSE", "MTM", "MYA", "MYS", "NIA", "NIC", "NTI", "OFQ", "OI", "OIS", "OME", "OMM", "OPE", "OPM", "OTR", "OUG", "OYM", "OYV", "PCE", "PCS", "PCT", "PD4", "PD5", "PD6", "PDN", "PDS", "PIA", "PLI", "PMI", "PMO", "POO", "PPI", "PPQ", "PPR", "PPU", "PPV", "PQP", "PQT", "PRA", "PRM", "PRN", "PSR", "PT1", "PWD", "PYD", "PYR", "PYY", "REM", "RGG", "RMA", "RMO", "RPG", "SA", "SCT", "SD", "SEE", "SGA", "SHN", "SI", "SLE", "SM", "SP", "SS", "ST1", "ST2", "ST4", "STR", "STS", "TAM", "TAN", "TCN", "TCO", "TCT", "TDN", "TEM", "TER", "TET", "TGM", "TGS", "TIC", "TLI", "TLM", "TML", "TMT", "TQG", "TTM", "UYC", "VEN", "VMA", "WAS", "WIF", "WLA", "WMT", "WOP", "WPB", "WSL", "WTM", "WTR", "WUU", "YFF", "YLI", "YNM",
+)
+
+# SQL de creación de la tabla asignaturas_autorizadas
+CREATE_TABLE_ASIGNATURAS_SQL = """
+CREATE TABLE IF NOT EXISTS asignaturas_autorizadas (
+    codigo TEXT PRIMARY KEY
+)
+"""
+
+
+def get_insert_asignaturas_sql() -> str:
+    """
+    Genera la sentencia SQL para poblar la tabla asignaturas_autorizadas.
+
+    Returns:
+        str: Sentencia INSERT OR REPLACE con placeholders por código
+
+    Example:
+        >>> sql = get_insert_asignaturas_sql()
+        >>> print(sql)
+        INSERT OR REPLACE INTO asignaturas_autorizadas (codigo) VALUES (?), (?), ...
+    """
+    placeholders: str = ", ".join(["(?)"] * len(ASIGNATURAS_AUTORIZADAS))
+    return f"INSERT OR REPLACE INTO asignaturas_autorizadas (codigo) VALUES {placeholders}"
+
+
+def get_asignaturas_values() -> list[str]:
+    """
+    Obtiene la lista de códigos de asignaturas autorizadas.
+
+    Returns:
+        list[str]: Códigos autorizados
+
+    Example:
+        >>> valores = get_asignaturas_values()
+        >>> "EIN" in valores
+        True
+    """
+    return list(ASIGNATURAS_AUTORIZADAS)
