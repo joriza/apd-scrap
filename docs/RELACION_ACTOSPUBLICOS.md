@@ -1,0 +1,55 @@
+# Relación con ActosPublicos y paquete común del embudo
+
+Fecha: 2026-12-20 · Decisión y análisis completos en el repo ActosPublicos: `analisis_relacion_apd.md` (rama `261219-analisis-relacion-fusion`). Este documento registra, del lado de apd-scrap, lo acordado y lo que implica para este proyecto.
+
+## Decisión
+
+**Dos proyectos con dominio común**: el embudo de elegibilidad (P0-P3, franjas/solapes, traslados/bandas, combinaciones) se extrae como subpaquete instalable `embudo_actos/` **dentro del repo ActosPublicos**, que es donde ya vive testeado y estable. apd-scrap lo consume mediante **instalación editable**:
+
+```
+pip install -e D:/Desarrollo/ActosPublicos
+```
+
+Consecuencia clave pedida por el usuario: **si el embudo cambia, ambos proyectos lo usan de la nueva forma al instante**, sin versión intermedia (editable en la máquina de desarrollo; `git+…@vX` con tag solo si hubiera máquina remota).
+
+## Contexto de negocio (por qué existe el punto de contacto)
+
+- **ActosPublicos** procesa los actos de titularización con origen hoja Google: **Destino Definitivo (DD)**, fin de año (2ª etapa) y **Titular Interino (TI)**, pre-ciclo lectivo (1ª etapa). Mismo embudo, misma fuente.
+- **apd-scrap (este proyecto) es APD**: ofertas **durante todo el año**, origen **API REST** de ABC (`apd.oferta.encabezado`), con datos adicionales (p. ej. **fecha de finalización variable por curso**) y **historial obligatorio por ingesta** (SQLite `ofertas`/`estados`/`postulantes`) porque atributos de fechas anteriores pueden cambiar y requerir tratamiento distinto.
+- El **punto de contacto** es el embudo: el criterio de selección de elegibles es el mismo; lo que difiere es origen, cadencia y presentación.
+
+## Implicaciones para apd-scrap
+
+1. **Dependencia unidireccional**: apd-scrap → `embudo_actos`. Este proyecto **nunca** será importado por ActosPublicos.
+2. El embudo es un paquete **puro** (sin I/O, sin Excel, sin SQLite): la ingesta API y el historial SQLite quedan íntegramente aquí; el paquete recibe datos normalizados y devuelve elegibles + caídas con causa + combinaciones.
+3. El `Curso` de entrada admite **campos extra opcionales** (passthrough, p. ej. `fecha_fin`): lo que el embudo no usa no se pierde.
+4. Las causas de caída son **tipadas** (enum); alineado con el refactor de excepciones de este repo.
+5. Los tests del embudo (`prueba_regla_ocupacion`, `prueba_sesiones_celda`) viajan con el paquete y corren para ambos consumidores.
+
+## Contenido del paquete común
+
+| Módulo | Fuente actual | Nota |
+|---|---|---|
+| `modelo` | NamedTuples del pipeline de ActosPublicos | `Curso` con passthrough de extras |
+| `franjas` | `horarios.py` | sesiones, solapes, hueco, separación mínima |
+| `traslados` | lógica de `coords.py` | haversine, bandas, anclas — **datos inyectados**, no empaquetados |
+| `filtro` | P2/P3 + política de ocupación | causas tipadas |
+| `combinaciones` | compat/par_viable/catalogo | determinista, sin openpyxl |
+| `correcciones` | mecanismo de `correcciones.py` | datos por proyecto |
+
+El embudo es **determinista** (misma entrada → misma salida, sin aleatoriedad; verificado con regeneración desde cero idéntica celda a celda el 2026-12-20). La variabilidad proviene solo de los datos de entrada (web/API).
+
+## Orden de migración acordado
+
+1. Terminar el refactor de apd-scrap (separación de responsabilidades) — en curso.
+2. Extraer `embudo_actos/` con sus tests dentro de ActosPublicos; ActosPublicos se vuelve instalable (pyproject).
+3. ActosPublicos consume su propio paquete con **verificación diferencial 0 diff** contra los vivos vigentes.
+4. apd-scrap consume el paquete sobre la ingesta API, con historial.
+
+## Lista de asignaturas APD
+
+Pendiente: el usuario aportará la lista de asignaturas a revisar (mucho más amplia que la de DD).
+
+## Log
+
+- L1 (2026-12-20): decisión registrada — dominio común, embudo alojado en ActosPublicos, consumo editable desde apd-scrap (revisión del usuario sobre la propuesta inicial de alojarlo en apd-scrap).
