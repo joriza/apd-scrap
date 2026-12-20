@@ -140,7 +140,7 @@ class APDScraper(LoggerMixin):
             self.logger.warning(f"No se pudo obtener response para distrito {distrito}")
             return 0
 
-        total = data["response"].get("numFound", 0)
+        total = int(data["response"].get("numFound", 0))
         self.logger.debug(f"Total de registros encontrados: {total}")
         return total
 
@@ -186,7 +186,7 @@ class APDScraper(LoggerMixin):
             num_docs = len(data.get("response", {}).get("docs", []))
             self.logger.debug(f"Se obtuvieron {num_docs} documentos de {total} esperados")
 
-        return data
+        return data  # type: ignore[no-any-return]
 
     @retry_with_backoff(
         max_retries=3,
@@ -236,13 +236,14 @@ class APDScraper(LoggerMixin):
             try:
                 data = response.json()
                 self.logger.debug("Respuesta JSON decodificada correctamente")
-                return data
+                return data  # type: ignore[no-any-return]
             except json.JSONDecodeError:
                 # Fallback para problemas de codificación
                 self.logger.warning("JSON decode error, usando fallback")
                 try:
-                    data = json.loads(response.content.decode(response.apparent_encoding))
-                    return data
+                    encoding = response.apparent_encoding or "utf-8"
+                    data = json.loads(response.content.decode(encoding))
+                    return data  # type: ignore[no-any-return]
                 except (UnicodeDecodeError, json.JSONDecodeError) as e:
                     self.logger.error(f"Fallback de decodificación falló: {e}")
                     return None
@@ -406,12 +407,12 @@ class APDScraper(LoggerMixin):
             response.raise_for_status()
 
             try:
-                return response.json()
+                return response.json()  # type: ignore[no-any-return]
             except json.JSONDecodeError:
                 content = response.content
                 apparent_encoding = response.apparent_encoding
                 decoded = content.decode(apparent_encoding or "utf-8", errors="replace")
-                return json.loads(decoded)
+                return json.loads(decoded)  # type: ignore[no-any-return]
 
         except (requests.RequestException, KeyError, json.JSONDecodeError) as e:
             self.logger.error(f"Error al obtener postulantes para IGE {ige}: {e}")

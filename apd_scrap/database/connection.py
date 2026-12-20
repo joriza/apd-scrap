@@ -420,7 +420,7 @@ class DatabaseConnection(LoggerMixin):
 
             # Construir query base
             where_clauses = []
-            params = []
+            params: list[Any] = []
 
             if distrito:
                 where_clauses.append("descdistrito = ?")
@@ -622,7 +622,7 @@ class DatabaseConnection(LoggerMixin):
         finally:
             self.close()
     
-    def get_all_ofertas_paginated(self, offset: int = 0, limit: int = None) -> list[dict[str, Any]]:
+    def get_all_ofertas_paginated(self, offset: int = 0, limit: Optional[int] = None) -> list[dict[str, Any]]:
         """
         Obtiene todas las ofertas con paginación para exportación.
         
@@ -668,7 +668,7 @@ class DatabaseConnection(LoggerMixin):
         finally:
             self.close()
     
-    def get_all_postulantes_paginated(self, offset: int = 0, limit: int = None) -> list[dict[str, Any]]:
+    def get_all_postulantes_paginated(self, offset: int = 0, limit: Optional[int] = None) -> list[dict[str, Any]]:
         """
         Obtiene todos los postulantes con paginación para exportación.
         

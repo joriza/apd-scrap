@@ -8,71 +8,87 @@ La PK es (ige, cuil), por lo que si se repite la consulta con el mismo IGE y CUI
 se pisan los registros (INSERT OR REPLACE).
 """
 
+# ruff: noqa: T201  -- script CLI: el progreso en consola es intencional
+
 import argparse
+import random
+import time
 from typing import Any
 
-from apd_scrap.scrapers.apd_scraper import APDScraper
 from apd_scrap.database.connection import DatabaseConnection
+from apd_scrap.scrapers.apd_scraper import APDScraper
 
 # IGE mínimo desde el cual comenzar (puede cambiarse con argumento)
 IGE_MINIMO = 4097270
+
+# Pausas anti-baneo: espera aleatoria entre consultas y una pausa larga
+# periódica para no saturar el servidor con ritmo constante.
+PAUSA_MIN = 0.5  # segundos (mínimo de pausa entre consultas)
+PAUSA_MAX = 1.5  # segundos (máximo de pausa entre consultas)
+PAUSA_LARGA_MIN = 10  # segundos (mínimo de pausa larga periódica)
+PAUSA_LARGA_MAX = 20  # segundos (máximo de pausa larga periódica)
+CADA_N_CONSULTAS = 100  # cada cuántas consultas hacer la pausa larga
 
 
 def actualizar_postulantes(ige_minimo: int) -> dict[str, Any]:
     """
     Actualiza tabla postulantes para ofertas con ige >= IGE_MINIMO.
-    
+
     Args:
         ige_minimo: IGE mínimo desde el cual comenzar
-    
+
     Returns:
         dict: Estadísticas de la actualización
     """
-    stats = {
-        "ofertas_procesadas": 0,
-        "postulantes_guardados": 0,
-        "errores": 0
-    }
-    
+    stats = {"ofertas_procesadas": 0, "postulantes_guardados": 0, "errores": 0}
+
     try:
         # Obtener ofertas con ige >= IGE_MINIMO
-        db = DatabaseConnection('apd.db')
+        db = DatabaseConnection("apd.db")
         db.initialize_schema()
-        
+
         conn = db.connect()
         cursor = conn.cursor()
-        
-        cursor.execute("""
-            SELECT ige, descdistrito, estado 
-            FROM ofertas 
+
+        cursor.execute(
+            """
+            SELECT ige, descdistrito, estado
+            FROM ofertas
             WHERE ige >= ?
             ORDER BY ige
-        """, (ige_minimo,))
-        
+        """,
+            (ige_minimo,),
+        )
+
         ofertas = cursor.fetchall()
         total_ofertas = len(ofertas)
-        
+
         conn.close()
-        
+
         if not ofertas:
             print(f"No hay ofertas con ige >= {ige_minimo}")
             return stats
-        
+
         print(f"Ofertas a procesar: {total_ofertas} (ige >= {ige_minimo})")
         print()
-        
+
         scraper = APDScraper()
-        
+
         for i, (ige, distrito, estado) in enumerate(ofertas, 1):
+            # Pausa larga periódica (más la corta de abajo) para no ser baneado
+            if i > 1 and (i - 1) % CADA_N_CONSULTAS == 0:
+                espera = random.uniform(PAUSA_LARGA_MIN, PAUSA_LARGA_MAX)
+                print(f"\n[Pausa larga {espera:.1f}s tras {i - 1} consultas]")
+                time.sleep(espera)
             try:
                 print(f"[{i}/{total_ofertas}] IGE {ige} ({distrito} - {estado})", end=" ... ")
-                
+
                 # Consultar API de postulantes
                 data = scraper.fetch_postulantes(ige)
-                
+
                 if data:
-                    docs = data.get('response', {}).get('docs', [])
-                    
+                    docs = data.get("response", {}).get("docs", [])
+
                     if docs:
                         # Guardar/reemplazar postulantes
                         registros = db.save_postulantes(docs, ige=ige)
@@ -84,46 +100,47 @@ def actualizar_postulantes(ige_minimo: int) -> dict[str, Any]:
                 else:
                     print("error en API")
                     stats["errores"] += 1
-                    
+
             except Exception as e:
                 print(f"ERROR: {e}")
                 stats["errores"] += 1
                 continue
-        
+            finally:
+                # Pausa aleatoria breve entre consultas
+                time.sleep(random.uniform(PAUSA_MIN, PAUSA_MAX))
+
         scraper.close()
         db.close()
-        
+
     except KeyboardInterrupt:
         print("\nEjecucion interrumpida por el usuario")
     except Exception as e:
         print(f"\nERROR: {e}")
         stats["errores"] += 1
-    
+
     return stats
 
 
 def main():
     """Función principal del script."""
-    parser = argparse.ArgumentParser(
-        description="Actualizar tabla postulantes de ofertas"
-    )
+    parser = argparse.ArgumentParser(description="Actualizar tabla postulantes de ofertas")
     parser.add_argument(
         "--ige-minimo",
         type=int,
         default=IGE_MINIMO,
-        help=f"IGE minimo desde el cual comenzar (defecto: {IGE_MINIMO})"
+        help=f"IGE minimo desde el cual comenzar (defecto: {IGE_MINIMO})",
     )
-    
+
     args = parser.parse_args()
-    
+
     print("=" * 60)
     print("Actualizando tabla postulantes")
     print("=" * 60)
     print(f"IGE minimo: {args.ige_minimo}")
     print()
-    
+
     stats = actualizar_postulantes(args.ige_minimo)
-    
+
     print()
     print("=" * 60)
     print("Estadisticas:")

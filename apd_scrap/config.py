@@ -18,19 +18,13 @@ import os
 from pathlib import Path
 from typing import Any, Optional
 
-try:
-    import yaml
+import yaml
+from dotenv import load_dotenv
 
-    YAML_AVAILABLE = True
-except ImportError:
-    YAML_AVAILABLE = False
-
-try:
-    from dotenv import load_dotenv
-
-    DOTENV_AVAILABLE = True
-except ImportError:
-    DOTENV_AVAILABLE = False
+# Bandera mantenida por compatibilidad: pyyaml y python-dotenv son dependencias
+# obligatorias de producción (requirements-prod.txt), por lo que siempre están disponibles.
+YAML_AVAILABLE = True
+DOTENV_AVAILABLE = True
 
 
 class ConfigError(Exception):
@@ -118,7 +112,7 @@ class Config:
         if config_path is None:
             config_path = "config.yaml"
 
-        if Path(config_path).exists() and YAML_AVAILABLE:
+        if Path(config_path).exists():
             self._load_yaml(config_path)
 
         # Sobrescribir con variables de entorno (mayor prioridad)
@@ -134,7 +128,7 @@ class Config:
         if env_path is None:
             env_path = ".env"
 
-        if Path(env_path).exists() and DOTENV_AVAILABLE:
+        if Path(env_path).exists():
             load_dotenv(env_path)
 
     def _load_yaml(self, config_path: str) -> None:
@@ -162,12 +156,12 @@ class Config:
     def _override_with_env(self) -> None:
         """Sobrescribe configuración con variables de entorno."""
         # API Configuration
-        if os.getenv("APD_API_URL"):
-            self._config["api"]["base_url"] = os.getenv("APD_API_URL")
-        if os.getenv("APD_POSTULANTES_API_URL"):
-            self._config["api"]["postulantes_url"] = os.getenv("APD_POSTULANTES_API_URL")
-        if os.getenv("APD_API_TIMEOUT"):
-            self._config["api"]["timeout"] = int(os.getenv("APD_API_TIMEOUT"))
+        if (url := os.getenv("APD_API_URL")) is not None:
+            self._config["api"]["base_url"] = url
+        if (post_url := os.getenv("APD_POSTULANTES_API_URL")) is not None:
+            self._config["api"]["postulantes_url"] = post_url
+        if (timeout := os.getenv("APD_API_TIMEOUT")) is not None:
+            self._config["api"]["timeout"] = int(timeout)
 
         # Forzar reexposición de atributos después de cambios
         self._expose_attributes()
@@ -179,18 +173,20 @@ class Config:
         # Logging Configuration
         if os.getenv("APD_LOG_NAME"):
             self._config["logging"]["name"] = os.getenv("APD_LOG_NAME")
-        if os.getenv("APD_LOG_LEVEL"):
-            self._config["logging"]["level"] = os.getenv("APD_LOG_LEVEL")
-        if os.getenv("APD_LOG_FILE"):
-            self._config["logging"]["file"] = os.getenv("APD_LOG_FILE")
-        if os.getenv("APD_LOG_MAX_BYTES"):
-            self._config["logging"]["max_bytes"] = int(os.getenv("APD_LOG_MAX_BYTES"))
-        if os.getenv("APD_LOG_BACKUP_COUNT"):
-            self._config["logging"]["backup_count"] = int(os.getenv("APD_LOG_BACKUP_COUNT"))
-        if os.getenv("APD_LOG_CONSOLE_OUTPUT"):
-            self._config["logging"]["console_output"] = os.getenv(
-                "APD_LOG_CONSOLE_OUTPUT"
-            ).lower() in ("true", "1", "yes")
+        if (log_level := os.getenv("APD_LOG_LEVEL")) is not None:
+            self._config["logging"]["level"] = log_level
+        if (log_file := os.getenv("APD_LOG_FILE")) is not None:
+            self._config["logging"]["file"] = log_file
+        if (max_bytes := os.getenv("APD_LOG_MAX_BYTES")) is not None:
+            self._config["logging"]["max_bytes"] = int(max_bytes)
+        if (backup_count := os.getenv("APD_LOG_BACKUP_COUNT")) is not None:
+            self._config["logging"]["backup_count"] = int(backup_count)
+        if (console_output := os.getenv("APD_LOG_CONSOLE_OUTPUT")) is not None:
+            self._config["logging"]["console_output"] = console_output.lower() in (
+                "true",
+                "1",
+                "yes",
+            )
 
         # Output Configuration
         if os.getenv("APD_OUTPUT_DIR"):
@@ -280,7 +276,7 @@ class Config:
         Returns:
             Diccionario con parámetros de consulta
         """
-        params = {"q": "*:*", "fq": f"descdistrito:{distrito.upper()}", "wt": "json"}
+        params: dict[str, Any] = {"q": "*:*", "fq": f"descdistrito:{distrito.upper()}", "wt": "json"}
 
         if rows > 0:
             params["rows"] = rows

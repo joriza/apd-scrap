@@ -188,6 +188,10 @@ CREATE_INDEXES_SQL: list[str] = [
        ON postulantes (ige);""",
     """CREATE INDEX IF NOT EXISTS idx_postulantes_designado
        ON postulantes (designado);""",
+    # Unicidad de la postulación: evita duplicados por re-corridas del scraper
+    # (INSERT OR REPLACE no pisa porque la PK real es el id autoincremental).
+    """CREATE UNIQUE INDEX IF NOT EXISTS uq_postulantes_ige_cuil_idpostulacion
+       ON postulantes (ige, cuil, idpostulacion);""",
 ]
 
 

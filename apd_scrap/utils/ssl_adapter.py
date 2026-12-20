@@ -13,14 +13,15 @@ las configuraciones predeterminadas de Python 3.x.
 from typing import Any
 
 from requests.adapters import HTTPAdapter
-from urllib3.poolmanager import PoolManager
 
 import ssl
 
 try:
-    from requests.packages.urllib3.util.ssl_ import create_urllib3_context
-except ImportError:
     from urllib3.util.ssl_ import create_urllib3_context
+except ImportError:  # pragma: no cover - fallback legacy requests bundled urllib3
+    from requests.packages.urllib3.util.ssl_ import (  # type: ignore[no-redef]
+        create_urllib3_context,
+    )
 
 
 # Cipher suite específico requerido por el servidor
@@ -62,7 +63,7 @@ class CustomHttpAdapter(HTTPAdapter):
 
     def init_poolmanager(
         self, connections: int, maxsize: int, block: bool = False, **kwargs: Any
-    ) -> PoolManager:
+    ) -> Any:
         """
         Inicializa el pool manager con contexto SSL personalizado.
 
@@ -75,9 +76,6 @@ class CustomHttpAdapter(HTTPAdapter):
             maxsize: Número máximo de conexiones en el pool
             block: Si True, bloquea cuando el pool está lleno
             **kwargs: Argumentos adicionales pasados al pool manager
-
-        Returns:
-            PoolManager: Pool manager configurado con contexto SSL personalizado
 
         Note:
             El contexto SSL se crea con el cipher suite definido en CIPHERS
@@ -117,7 +115,7 @@ class LegacyHttpAdapter(HTTPAdapter):
 
     def init_poolmanager(
         self, connections: int, maxsize: int, block: bool = False, **kwargs: Any
-    ) -> PoolManager:
+    ) -> Any:
         """
         Inicializa el pool manager con contexto SSL legacy.
 
@@ -131,9 +129,6 @@ class LegacyHttpAdapter(HTTPAdapter):
             maxsize: Número máximo de conexiones en el pool
             block: Si True, bloquea cuando el pool está lleno
             **kwargs: Argumentos adicionales pasados al pool manager
-
-        Returns:
-            PoolManager: Pool manager configurado con contexto SSL legacy
         """
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
         context.minimum_version = ssl.TLSVersion.TLSv1_2
