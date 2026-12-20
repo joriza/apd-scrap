@@ -276,7 +276,11 @@ class Config:
         Returns:
             Diccionario con parámetros de consulta
         """
-        params: dict[str, Any] = {"q": "*:*", "fq": f"descdistrito:{distrito.upper()}", "wt": "json"}
+        params: dict[str, Any] = {
+            "q": "*:*",
+            "fq": f"descdistrito:{distrito.upper()}",
+            "wt": "json",
+        }
 
         if rows > 0:
             params["rows"] = rows

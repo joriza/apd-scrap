@@ -12,9 +12,9 @@ import requests
 
 from apd_scrap.config import Config
 from apd_scrap.utils.logging import LoggerMixin
+from apd_scrap.utils.rate_limiter import create_rate_limiter
+from apd_scrap.utils.retry import retry_with_backoff
 from apd_scrap.utils.ssl_adapter import CustomHttpAdapter, LegacyHttpAdapter
-from apd_scrap.utils.retry import retry_with_backoff, RetryError, RetryConfig
-from apd_scrap.utils.rate_limiter import create_rate_limiter, rate_limit
 
 
 class APIResponse:

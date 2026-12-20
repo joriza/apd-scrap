@@ -10,11 +10,10 @@ SSL/TLS específica con ciphers heredados que no son compatibles con
 las configuraciones predeterminadas de Python 3.x.
 """
 
+import ssl
 from typing import Any
 
 from requests.adapters import HTTPAdapter
-
-import ssl
 
 try:
     from urllib3.util.ssl_ import create_urllib3_context
