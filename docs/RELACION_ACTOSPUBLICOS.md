@@ -69,6 +69,28 @@ El embudo es **determinista** (misma entrada → misma salida, sin aleatoriedad;
 - Resultado con regla ajustada: **13 elegibles, 32 caidas** (20 solape escuela distinta, 9 traslado < 30 min, 3 solape misma escuela, 1 horario ilegible "17:10 a 16:10").
 - Parser de horarios: tolero variantes reales (9_.20, 12.50 sin "a", Hs/HS, tabulaciones); solo 1/45 ilegible. Evidencia para `embudo_actos`.
 
+### Simulaciones del embudo con datos reales (2026-12-20, cierre)
+
+7 corridas sobre la BD (fecha_fin x distrito Merlo, ofertas simuladas como Publicadas, filtro de autorizadas antes del embudo, reglas vigentes aplicadas manualmente):
+
+| Fecha fin | Autorizadas | Elegibles | Caidas |
+|---|---|---|---|
+| 2026-03-16 | 19 | 2 | 17 |
+| 2026-03-30 | 22 | 6 | 16 |
+| 2026-03-17 | 17 | 7 | 10 |
+| 2026-03-27 | 32 | 10 | 22 |
+| 2025-03-28 | 22 | 10 | 12 |
+| 2025-03-21 | 10 | 1 | 9 |
+| 2025-08-06 | 6 | 1 | 5 |
+| **Total** | **128** | **27** | **91** |
+
+Hallazgos para `embudo_actos` (corpus de tests):
+- Casos cubiertos: empalme misma escuela viable, cadena de 3 cursos (PCT-FQA/LTE-APE en MT0002, 2026-03-27), par viable misma escuela (IAF+FCM MS0084, 2026-03-17), traslados marginales (gaps 0-25 min), full-time excluyentes, ambos ciclos (2025/2026).
+- Datos sucios detectados: horario invertido ("17:10 a 16:10", ige 3886934) y hora invalida ("12:00-45:00", ige 3184141) -> deben caer como CAUSA_ILEGIBLE.
+- Parser de horarios: tolera variantes reales (9_.20, "12.50" sin "a", Hs/HS, tabulaciones); solo 2/128 ilegibles reales.
+- Requisito: reportar TODAS las causas de caida por oferta, no solo la primera (caso MME 3157155 con dos causas).
+- Patron general: franjas matinales LUN/MAR (MS0005) y vespertinas MIE/JUE/VIE (MT0003) concentran las caidas; sobreviven huecos de la grilla.
+
 ## Orden de migración acordado
 
 1. Terminar el refactor de apd-scrap (separación de responsabilidades) — en curso.
@@ -100,3 +122,4 @@ Pendiente: el usuario aportará la lista de asignaturas a revisar (mucho más am
 - L6 (2026-12-20): anotado para el futuro — histórico de cambios en la tabla ofertas (versionado por ingesta); por ahora solo importan las ofertas Publicadas.
 - L7 (2026-12-20): diseño (lote inicial sugerido: 2000, empírico: hasta ~5000 sin problemas; punto dulce a testear) del proceso principal (distrito default, filtrar autorizadas, embudo) con estrategia de paginación y verificación de truncado; sin implementar aún (modo análisis).
 - L8 (2026-12-20): regla ajustada por el usuario — solape excluyente SIEMPRE (misma escuela incluida); misma escuela sin traslado; escuelas distintas gap >= 30 min. Simulación con 45 autorizadas de una fecha: 13 elegibles, 32 caídas.
+- L9 (2026-12-20): cierre de validación — 7 simulaciones del embudo con datos reales (128 autorizadas, 27 elegibles, 91 caídas), corpus de tests documentado para embudo_actos. Modo análisis; sin cambios de código en esta fase.
