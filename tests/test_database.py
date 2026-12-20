@@ -174,6 +174,20 @@ class TestDatabaseConnection:
             result = db.get_count()
             assert result == 0
 
+    def test_get_count_rechaza_tabla_desconocida(self):
+        """get_count solo acepta nombres de tabla en la whitelist."""
+        with DatabaseConnection(":memory:") as db:
+            db.initialize_schema()
+            with pytest.raises(ValueError, match="tabla desconocida"):
+                db.get_count("sqlite_master")
+
+    def test_get_count_acepta_todas_las_tablas_conocidas(self):
+        """get_count acepta cada tabla del esquema en la whitelist."""
+        with DatabaseConnection(":memory:") as db:
+            db.initialize_schema()
+            for tabla in ("ofertas", "postulantes", "estados"):
+                assert db.get_count(tabla) == 0
+
     @patch("apd_scrap.database.connection.sqlite3.connect")
     def test_get_distrito_count(self, mock_connect):
         """Verifica que get_distrito_count retorne registros por distrito."""

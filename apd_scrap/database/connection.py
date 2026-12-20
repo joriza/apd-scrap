@@ -653,6 +653,10 @@ class DatabaseConnection(LoggerMixin):
 
     # Métodos para exportación a Excel
 
+    # Whitelist de tablas válidas para consultas genéricas (previene inyección
+    # en el nombre de tabla, que no puede ir parametrizado en SQLite).
+    TABLAS_VALIDAS = ("ofertas", "postulantes", "estados")
+
     def get_count(self, table_name: str = "ofertas") -> int:
         """
         Obtiene el número total de registros en una tabla específica.
@@ -668,6 +672,8 @@ class DatabaseConnection(LoggerMixin):
             ...     total_ofertas = db.get_count("ofertas")
             ...     total_postulantes = db.get_count("postulantes")
         """
+        if table_name not in self.TABLAS_VALIDAS:
+            raise ValueError(f"tabla desconocida: {table_name!r}")
         try:
             conn = self.connect()
             cursor = conn.cursor()
