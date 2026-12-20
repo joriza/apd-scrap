@@ -2,15 +2,15 @@
 Tests unitarios para el módulo apd_scrap.scrapers.apd_scraper
 """
 
-import pytest
-from unittest.mock import Mock, patch, MagicMock
 import json
+from unittest.mock import Mock, patch
+
+import pytest
 import requests
 
-from apd_scrap.exceptions import FetchError
+from apd_scrap.config import Config
 from apd_scrap.scrapers.apd_scraper import APDScraper
 from apd_scrap.utils.retry import RetryError
-from apd_scrap.config import Config
 
 
 @pytest.fixture
@@ -118,6 +118,12 @@ class TestAPDScraper:
         assert result is not None
         assert "response" in result
 
+    def test_sesion_inyectada_se_usa_en_lugar_de_crearla(self):
+        """APDScraper usa la sesión inyectada y no crea una nueva."""
+        session = requests.Session()
+        scraper = APDScraper(session=session)
+        assert scraper.session is session
+
     @patch.object(requests.Session, "get")
     def test_fetch_data_con_request_exception_propaga(self, mock_get, scraper):
         """_fetch_data deja que el decorador reintente y agote en RetryError."""
@@ -197,7 +203,7 @@ class TestAPDScraper:
 
                 assert os.path.exists(filename)
 
-                with open(filename, "r", encoding="utf-8") as f:
+                with open(filename, encoding="utf-8") as f:
                     content = json.load(f)
                     assert "response" in content
             finally:

@@ -44,6 +44,7 @@ def _sanitize_value(value: Any) -> Any:
     return value
 
 from .formatters import ExcelFormatter
+from apd_scrap.database.connection import DatabaseConnection
 
 
 class ExportError(Exception):
@@ -59,7 +60,7 @@ class ExcelExporter:
     paginación para grandes volúmenes, formateo profesional y validación.
     """
     
-    def __init__(self, db_connection):
+    def __init__(self, db_connection: DatabaseConnection):
         """
         Inicializa el exportador de Excel.
         
@@ -102,7 +103,8 @@ class ExcelExporter:
             
             # Eliminar hoja predeterminada
             default_sheet = wb.active
-            wb.remove(default_sheet)
+            if default_sheet is not None:
+                wb.remove(default_sheet)
             
             # Exportar según el tipo solicitado
             if export_type in ["ofertas", "both"]:
@@ -177,7 +179,7 @@ class ExcelExporter:
         count_ofertas = self.db.get_count("ofertas")
         count_postulantes = self.db.get_count("postulantes")
         total_records = count_ofertas + count_postulantes
-        return total_records * 1024  # 1KB por registro
+        return int(total_records * 1024)  # 1KB por registro
     
     def _get_available_disk_space(self) -> int:
         """Obtiene espacio disponible en disco en bytes."""
@@ -194,8 +196,8 @@ class ExcelExporter:
             else:
                 # Para Linux/Mac
                 path = os.path.dirname(os.path.abspath(__file__))
-                stat = os.statvfs(path)
-                return stat.f_bavail * stat.f_frsize
+                stat_result = os.statvfs(path)  # type: ignore[attr-defined]
+                return int(stat_result.f_bavail * stat_result.f_frsize)
         except Exception:
             # Si falla, devolver un valor grande (1GB) para permitir exportación
             return 1024 * 1024 * 1024
@@ -299,7 +301,7 @@ class ExcelExporter:
         count_postulantes = self.db.get_count("postulantes")
         
         # Datos de resumen
-        summary_data = [
+        summary_data: list[list[Any]] = [
             ["Estadísticas de Exportación APD-Scrap", ""],
             ["", ""],
             ["Tabla Ofertas", count_ofertas],
@@ -326,7 +328,7 @@ class ExcelExporter:
         sheet = workbook.create_sheet("Metadatos")
         
         # Metadatos
-        metadata = [
+        metadata: list[list[Any]] = [
             ["Información de Exportación", ""],
             ["", ""],
             ["Tipo de Exportación", export_type],

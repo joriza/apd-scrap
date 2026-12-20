@@ -175,3 +175,40 @@ def run_all_tests():
 
 if __name__ == "__main__":
     sys.exit(run_all_tests())
+
+
+class TestScrapingPipeline:
+    """Verifica el pipeline de scraping con dependencias inyectadas."""
+
+    def test_run_guarda_json_y_ofertas(self, tmp_path):
+        """El pipeline con scraper fake persiste ofertas y devuelve 0."""
+        import json as _json
+        from unittest.mock import MagicMock
+
+        from apd_scrap.pipeline import ScrapingPipeline
+
+        api_data = {"response": {"docs": [{"ige": 1, "estado": "Publicada"}]}}
+        json_path = tmp_path / "out.json"
+        json_path.write_text(_json.dumps(api_data), encoding="utf-8")
+
+        scraper = MagicMock()
+        scraper.fetch_all_records.return_value = api_data
+        scraper.save_to_json.return_value = str(json_path)
+        scraper.__enter__ = MagicMock(return_value=scraper)
+        scraper.__exit__ = MagicMock(return_value=None)
+
+        logging.getLogger("apd_scrap").disabled = True
+        try:
+            pipeline = ScrapingPipeline(
+                logger=logging.getLogger("apd_scrap"),
+                scraper=scraper,
+                db_path=str(tmp_path / "test.db"),
+            )
+            exit_code = pipeline.run("MERLO")
+        finally:
+            logging.getLogger("apd_scrap").disabled = False
+
+        assert exit_code == 0
+        db = DatabaseConnection(str(tmp_path / "test.db"))
+        with db:
+            assert db.get_count("ofertas") == 1

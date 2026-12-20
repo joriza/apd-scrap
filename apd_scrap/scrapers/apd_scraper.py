@@ -68,13 +68,20 @@ class APDScraper(LoggerMixin):
         >>> print(f"Total: {total}")
     """
 
-    def __init__(self, config: Optional[Config] = None) -> None:
+    def __init__(
+        self,
+        config: Optional[Config] = None,
+        session: Optional[requests.Session] = None,
+    ) -> None:
         """
         Inicializa el scraper con configuración.
 
         Args:
             config: Configuración personalizada. Si None, usa
                 Config() con valores por defecto.
+            session: Sesión HTTP a usar. Si None, se crea una sesión
+                con configuración SSL personalizada. Inyectable para
+                tests (transport fake) y reutilización de conexiones.
 
         Raises:
             requests.exceptions.RequestException: Si hay error
@@ -89,9 +96,13 @@ class APDScraper(LoggerMixin):
             >>> config = Config()
             >>> config.API_TIMEOUT = 120
             >>> scraper = APDScraper(config=config)
+
+            >>> # Sesión inyectada (útil en tests)
+            >>> import requests
+            >>> scraper = APDScraper(session=requests.Session())
         """
         self.config: Config = config or Config()
-        self.session: requests.Session = self._create_session()
+        self.session: requests.Session = session or self._create_session()
         self.rate_limiter = create_rate_limiter("APD_MAIN")
 
     def _create_session(self) -> requests.Session:

@@ -52,6 +52,13 @@ class ExcelFormatter:
             wrap_text=True
         )
         
+        # Alineación derecha (valores en hojas de resumen/metadata)
+        self.right_alignment = Alignment(
+            horizontal='right',
+            vertical='center',
+            wrap_text=True
+        )
+        
         # Borde delgado
         self.thin_border = Border(
             left=Side(style='thin'),

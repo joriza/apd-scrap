@@ -1,0 +1,146 @@
+"""
+Pipeline de scraping de APD-Scrap.
+
+Orquesta el flujo completo: obtención de datos de la API, guardado en
+JSON, persistencia en base de datos y exportación opcional a Excel.
+`main.py` queda reducido a adapter de CLI y códigos de salida.
+"""
+
+import json
+import logging
+from typing import Optional
+
+import requests
+
+from apd_scrap.database.connection import DatabaseConnection
+from apd_scrap.exceptions import APDScrapError
+from apd_scrap.exporters.excel_exporter import ExcelExporter
+from apd_scrap.scrapers.apd_scraper import APDScraper
+from apd_scrap.utils.retry import RetryError
+
+
+class ScrapingPipeline:
+    """
+    Caso de uso de scraping: API -> JSON -> base de datos -> Excel opcional.
+
+    Recibe dependencias inyectables (scraper, conexión a base de datos)
+    para facilitar pruebas; por defecto las construye desde `Config`.
+    """
+
+    def __init__(
+        self,
+        config: Optional[object] = None,
+        logger: Optional[logging.Logger] = None,
+        scraper: Optional[APDScraper] = None,
+        db_path: str = "apd.db",
+    ) -> None:
+        """
+        Inicializa el pipeline.
+
+        Args:
+            config: Configuración (reservado para inyección futura)
+            logger: Logger a usar; si None, se usa el logger raíz de APD
+            scraper: APDScraper inyectado (tests); si None, se crea uno
+            db_path: Ruta de la base de datos
+        """
+        self.logger = logger or logging.getLogger("apd_scrap")
+        self._scraper = scraper
+        self.db_path = db_path
+
+    def run(
+        self,
+        distrito: str,
+        export_excel: bool = False,
+        export_format: str = "ofertas",
+        output_file: Optional[str] = None,
+    ) -> int:
+        """
+        Ejecuta el flujo completo de scraping para un distrito.
+
+        Args:
+            distrito: Nombre del distrito (ya normalizado a mayúsculas)
+            export_excel: Si se debe exportar a Excel al finalizar
+            export_format: Formato de exportación (ofertas, postulantes, both)
+            output_file: Ruta personalizada de salida para Excel
+
+        Returns:
+            int: 0 si éxito, 1 si error
+        """
+        try:
+            with APDScraper() if self._scraper is None else _NullContext(self._scraper) as scraper:
+                # Obtener datos de la API
+                api_data = scraper.fetch_all_records(distrito)
+
+                if not api_data:
+                    self.logger.warning(f"No se encontraron registros para el distrito {distrito}.")
+                    return 1
+
+                # Guardar en JSON
+                json_path = scraper.save_to_json(api_data, distrito)
+
+                if not json_path:
+                    self.logger.error("Error al guardar archivo JSON.")
+                    return 1
+
+                # Guardar en base de datos y exportar (misma conexión)
+                ofertas_docs = api_data.get("response", {}).get("docs", [])
+
+                with DatabaseConnection(self.db_path) as db:
+                    db.initialize_schema()
+                    db.populate_estados()
+
+                    registros_guardados = db.save_ofertas(ofertas_docs, distrito)
+
+                    if registros_guardados > 0:
+                        self.logger.info(
+                            f"Se guardaron {registros_guardados} ofertas en la base de datos"
+                        )
+                    else:
+                        self.logger.warning("No se guardaron ofertas en la base de datos")
+
+                    if export_excel:
+                        return self._export_to_excel(db, export_format, output_file)
+
+        except requests.exceptions.RequestException as e:
+            self.logger.critical(f"Error de red: {e}")
+            return 1
+        except RetryError as e:
+            self.logger.critical(f"La API no respondió tras reintentos: {e}")
+            return 1
+        except APDScrapError as e:
+            self.logger.critical(f"Error del pipeline de scraping: {e}")
+            return 1
+        except json.JSONDecodeError as e:
+            self.logger.critical(f"Error al decodificar JSON: {e}")
+            return 1
+        except Exception as e:
+            self.logger.critical(f"Error crítico en la ejecución: {e}", exc_info=True)
+            return 1
+
+        self.logger.info("APD-Scrap finalizado exitosamente")
+        return 0
+
+    def _export_to_excel(
+        self, db: DatabaseConnection, export_format: str, output_file: Optional[str]
+    ) -> int:
+        """Exporta los datos a Excel usando la conexión ya abierta."""
+        self.logger.info("Iniciando exportación a Excel...")
+        excel_exporter = ExcelExporter(db)
+        excel_path = excel_exporter.export_data(
+            export_type=export_format, output_path=output_file
+        )
+        self.logger.info(f"Exportación a Excel completada: {excel_path}")
+        return 0
+
+
+class _NullContext:
+    """Context manager nulo para scraper inyectado (no se cierra aquí)."""
+
+    def __init__(self, value):
+        self.value = value
+
+    def __enter__(self):
+        return self.value
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        return None
