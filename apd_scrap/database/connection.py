@@ -314,6 +314,14 @@ class DatabaseConnection(LoggerMixin):
         finally:
             self.close()
 
+    @staticmethod
+    def _mask_cuil(cuil: str) -> str:
+        """Enmascara un CUIL para logs: conserva solo prefijo y sufijo (PII)."""
+        cuil = cuil.strip()
+        if len(cuil) >= 5:
+            return f"{cuil[:2]}**{cuil[-2:]}"
+        return "**"
+
     def save_postulantes(
         self,
         postulantes: list[dict[str, Any]],
@@ -389,9 +397,10 @@ class DatabaseConnection(LoggerMixin):
                 # conflicto (posibles filas duplicadas o más de un cupo). No se
                 # elige ganador automáticamente: se reporta para deduplicar
                 # manualmente y el ganador anterior queda intacto.
+                cuils_enmascarados = ", ".join(sorted(self._mask_cuil(c) for c in cuils_ganadores))
                 self.logger.error(
                     f"IGE {ganador_ige}: {len(cuils_ganadores)} designados distintos "
-                    f"({', '.join(sorted(cuils_ganadores))}). NO se sincroniza ganador "
+                    f"({cuils_enmascarados}). NO se sincroniza ganador "
                     "automáticamente: deduplicar manualmente la oferta."
                 )
             elif ganadores and ganador_ige:
@@ -411,8 +420,9 @@ class DatabaseConnection(LoggerMixin):
                         ganador_ige,
                     ),
                 )
+                cuil_masked = self._mask_cuil(str(ganador.get("cuil") or ""))
                 self.logger.info(
-                    f"IGE {ganador_ige}: ganador sincronizado (cuil {ganador.get('cuil')})."
+                    f"IGE {ganador_ige}: ganador sincronizado (cuil {cuil_masked})."
                 )
 
             conn.commit()

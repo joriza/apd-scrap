@@ -16,15 +16,21 @@ Prioridad de configuración (mayor a menor):
 import logging
 import os
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Optional, cast
 
-import yaml
-from dotenv import load_dotenv
+try:
+    import yaml
+    YAML_AVAILABLE = True
+except ImportError:  # pragma: no cover - degradación controlada
+    yaml = None
+    YAML_AVAILABLE = False
 
-# Bandera mantenida por compatibilidad: pyyaml y python-dotenv son dependencias
-# obligatorias de producción (requirements-prod.txt), por lo que siempre están disponibles.
-YAML_AVAILABLE = True
-DOTENV_AVAILABLE = True
+try:
+    from dotenv import load_dotenv as _load_dotenv
+    DOTENV_AVAILABLE = True
+except ImportError:  # pragma: no cover - degradación controlada
+    _load_dotenv = cast("Any", None)
+    DOTENV_AVAILABLE = False
 
 
 class ConfigError(Exception):
@@ -128,8 +134,8 @@ class Config:
         if env_path is None:
             env_path = ".env"
 
-        if Path(env_path).exists():
-            load_dotenv(env_path)
+        if DOTENV_AVAILABLE and _load_dotenv is not None and Path(env_path).exists():
+            _load_dotenv(env_path)
 
     def _load_yaml(self, config_path: str) -> None:
         """
@@ -142,6 +148,11 @@ class Config:
             ConfigError: Si el YAML es inválido
         """
         try:
+            if not YAML_AVAILABLE or yaml is None:
+                raise ConfigError(
+                    "pyyaml no está instalado: no se puede leer configuración YAML. "
+                    "Instale las dependencias con: pip install -r requirements-prod.txt"
+                )
             with open(config_path, encoding="utf-8") as f:
                 yaml_config = yaml.safe_load(f)
 
@@ -155,12 +166,21 @@ class Config:
 
     def _override_with_env(self) -> None:
         """Sobrescribe configuración con variables de entorno."""
+        # Variables vacías (ej. APD_API_TIMEOUT='' por interpolación de shell
+        # o placeholder de .env) se tratan como no definidas, como en el
+        # comportamiento base, para no crashear int('') al arrancar.
+        def env(nombre: str) -> Optional[str]:
+            valor = os.getenv(nombre)
+            if valor is None or valor.strip() == "":
+                return None
+            return valor
+
         # API Configuration
-        if (url := os.getenv("APD_API_URL")) is not None:
+        if (url := env("APD_API_URL")) is not None:
             self._config["api"]["base_url"] = url
-        if (post_url := os.getenv("APD_POSTULANTES_API_URL")) is not None:
+        if (post_url := env("APD_POSTULANTES_API_URL")) is not None:
             self._config["api"]["postulantes_url"] = post_url
-        if (timeout := os.getenv("APD_API_TIMEOUT")) is not None:
+        if (timeout := env("APD_API_TIMEOUT")) is not None:
             self._config["api"]["timeout"] = int(timeout)
 
         # Forzar reexposición de atributos después de cambios
@@ -173,15 +193,15 @@ class Config:
         # Logging Configuration
         if os.getenv("APD_LOG_NAME"):
             self._config["logging"]["name"] = os.getenv("APD_LOG_NAME")
-        if (log_level := os.getenv("APD_LOG_LEVEL")) is not None:
+        if (log_level := env("APD_LOG_LEVEL")) is not None:
             self._config["logging"]["level"] = log_level
-        if (log_file := os.getenv("APD_LOG_FILE")) is not None:
+        if (log_file := env("APD_LOG_FILE")) is not None:
             self._config["logging"]["file"] = log_file
-        if (max_bytes := os.getenv("APD_LOG_MAX_BYTES")) is not None:
+        if (max_bytes := env("APD_LOG_MAX_BYTES")) is not None:
             self._config["logging"]["max_bytes"] = int(max_bytes)
-        if (backup_count := os.getenv("APD_LOG_BACKUP_COUNT")) is not None:
+        if (backup_count := env("APD_LOG_BACKUP_COUNT")) is not None:
             self._config["logging"]["backup_count"] = int(backup_count)
-        if (console_output := os.getenv("APD_LOG_CONSOLE_OUTPUT")) is not None:
+        if (console_output := env("APD_LOG_CONSOLE_OUTPUT")) is not None:
             self._config["logging"]["console_output"] = console_output.lower() in (
                 "true",
                 "1",

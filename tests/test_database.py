@@ -8,6 +8,7 @@ from unittest.mock import MagicMock, Mock, PropertyMock, patch
 import pytest
 
 from apd_scrap.database.connection import DatabaseConnection
+from apd_scrap.database.schema import CREATE_TABLE_POSTULANTES_SQL
 from apd_scrap.database.schema import COLUMNAS
 
 
@@ -272,6 +273,43 @@ class TestDatabaseConnection:
             result = db.save_postulantes(postulantes)
             assert result == 1
 
+    def test_save_postulantes_sincroniza_ganador_sqlite_real(self, tmp_path):
+        """El UPDATE del ganador se aplica sobre un SQLite real con el esquema real."""
+        db_path = tmp_path / "test.db"
+        real_conn = sqlite3.connect(db_path)
+        real_conn.executescript("""
+            CREATE TABLE ofertas (
+                ige INTEGER PRIMARY KEY,
+                cuil_ganador TEXT,
+                nombre_ganador TEXT,
+                puntaje_ganador REAL
+            );
+        """)
+        real_conn.execute(CREATE_TABLE_POSTULANTES_SQL)
+        real_conn.execute("INSERT INTO ofertas (ige) VALUES (4445751)")
+        real_conn.commit()
+        with patch(
+            "apd_scrap.database.connection.sqlite3.connect", return_value=real_conn
+        ), DatabaseConnection() as db:
+            postulantes = [
+                {"ige": 4445751, "cuil": "20217355827", "nombres": "IZAGUIRRE JORGE",
+                 "puntaje": 30.84, "designado": "S", "idpostulacion": 1},
+                {"ige": 4445751, "cuil": "27220868414", "puntaje": 25.0,
+                 "designado": "N", "idpostulacion": 2},
+            ]
+            result = db.save_postulantes(postulantes, ige=4445751)
+            assert result == 2
+
+        # save_postulantes cierra la conexión en su finally; reabrir para verificar
+        real_conn = sqlite3.connect(db_path)
+        fila = real_conn.execute(
+            "SELECT cuil_ganador, nombre_ganador, puntaje_ganador FROM ofertas WHERE ige=4445751"
+        ).fetchone()
+        assert fila == ("20217355827", "IZAGUIRRE JORGE", 30.84)
+        # La fila de postulantes quedó persistida
+        assert real_conn.execute("SELECT COUNT(*) FROM postulantes").fetchone()[0] == 2
+        real_conn.close()
+
     @patch("apd_scrap.database.connection.sqlite3.connect")
     def test_save_postulantes_sincroniza_ganador_en_ofertas(self, mock_connect):
         """Verifica que con designado='S' se actualice el ganador en ofertas."""
@@ -335,10 +373,10 @@ class TestDatabaseConnection:
             # Los inserts van por executemany; no debe haber ningún execute
             # (el UPDATE del ganador no se emite)
             mock_cursor.execute.assert_not_called()
-            # Reporta el conflicto con los CUILs en disputa
+            # Reporta el conflicto con los CUILs en disputa (enmascarados por PII)
             db_logger = mock_logger.return_value
             mensajes = " ".join(str(c.args) for c in db_logger.error.call_args_list)
-            assert "20300109854" in mensajes and "27266216640" in mensajes
+            assert "20**54" in mensajes and "27**40" in mensajes
 
     @patch("apd_scrap.database.connection.sqlite3.connect")
     def test_save_postulantes_designados_duplicados_mismo_cuil_actualiza(self, mock_connect):
