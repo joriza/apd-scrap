@@ -306,6 +306,14 @@ with DatabaseConnection() as db:
 
 ## 📊 Características de Exportación a Excel
 
+### Simulación del embudo — formato de salida default (2026-12-20)
+
+- **Generador oficial**: `zz-no-utilizados/simulacion_excel.py` — planilla de salida del embudo con el formato validado por el usuario.
+- **Uso**: `PYTHONPATH=. python zz-no-utilizados/simulacion_excel.py <fecha_fin YYYY-MM-DD>` → `YYMMDD-HHMM-Ofertas-APD.xlsx`
+- **Formato**: hoja `Simulacion <fecha>` con resumen del embudo, secciones ELEGIBLES y `CAÍDAS (verificación manual)`; encabezados con fondo azul `#4472C4` y fuente blanca; filas de caídas con fondo rosa `#FCE4EC`; columnas S.Rev./ige/Materia/Escuela/Domicilio/Horario/Motivo; orden Prov. antes que Supl. y luego ige; un solo Motivo por caída (precedencia: solape > traslado > ilegible); resumen final Motivo/Cantidad.
+- **Lógica**: reutiliza `simulacion_embudo.py` (misma corrida scripted del embudo).
+- Detalle completo en `docs/RELACION_ACTOSPUBLICOS.md` (Log L11). Los Excel previos son históricos del usuario: no eliminar versiones.
+
 ### Formato del archivo Excel
 - **Múltiples hojas**: Ofertas, Postulantes, Resumen, Metadatos
 - **Tablas estructuradas**: Con formato y filtros automáticos

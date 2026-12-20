@@ -30,3 +30,55 @@ Ejecutar apd-scrap una vez por día en GitHub Actions (capa gratuita), con persi
 ## Criterio de arranque
 
 Implementar cuando: (a) el flujo del proceso principal esté operativo (paginación incluida), y (b) se decida repo público vs privado.
+
+---
+
+## Entrega de informes al docente (Telegram + PDF)
+
+Registrado: 2026-12-20 · Estado: **decisión del usuario confirmada** · Pendiente de implementar
+
+## Decisiones del usuario (2026-12-20)
+
+- **Repo público** por ahora; **un solo docente** (el usuario). El diseño debe admitir varios docentes en el futuro sin reescribir.
+- **Canal de entrega: Telegram** (descartado email como canal principal: pocos proveedores habilitan SMTP sin segundo factor; WhatsApp descartado por API paga y frágil).
+- **Formato del informe: PDF** (en la docencia el informe estándar es PDF — al adjudicar una materia llega por email un PDF). Sin instalar nada del lado del docente.
+- El Excel validado (`simulacion_excel.py`, Log L11 en `docs/RELACION_ACTOSPUBLICOS.md`) sigue siendo el artefacto de trabajo/análisis del usuario; el PDF es el informe de entrega.
+- El proyecto es determinista y solo corre por orden del usuario: la entrega se dispara siempre como paso final de una corrida (manual u Actions), nunca por su cuenta.
+
+## Modelo de configuración por docente (futuro, diseñar ahora)
+
+- Perfil de docente = los parámetros del embudo: **materias autorizadas** (hoy `ASIGNATURAS_AUTORIZADAS` global), **franjas ocupadas** (días/horarios que bloquean por solape) y **traslado mínimo** (hoy `GAP_MIN = 30`).
+- Estructura sugerida: `docentes/*.yaml` (uno por perfil) — declarativo y editable a mano. Con un solo docente, un único archivo (o `docentes/usuario.yaml`).
+- **Privacidad con repo público**: las franjas ocupadas de un docente son dato personal — el archivo NO se versiona; vive como secret/artifact en Actions o config local no commiteada. Las materias autorizadas ya están públicas en el repo (`schema.py`), no agregan riesgo.
+- Multi-usuario Telegram: la Bot API soporta N chat_ids sin costo — basta una lista `chat_ids` en la config; el bot debe recibir un mensaje inicial de cada destinatario para conocer su chat_id (proceso manual simple, documentarlo). Hoy: un solo chat_id (el del usuario).
+
+## Diseño de entrega por Telegram
+
+1. **Bot**: creado una vez con @BotFather; token guardado como secret de Actions (`TELEGRAM_BOT_TOKEN`) y/o en config local. El usuario inicia conversación con el bot y obtiene su chat_id (comando `/start`; el chat_id se anota en la config, no es secreto pero es personal).
+2. **Envío**: un POST a `https://api.telegram.org/bot<token>/sendDocument` con el PDF adjunto + caption breve (fecha_fin, distrito, N elegibles / N caídas). Sin dependencias nuevas: `requests` ya está en el proyecto.
+3. **Fallo del envío**: la corrida registra el error y termina con código de salida correspondiente; el PDF queda igual en el directorio de salida (la entrega es un extra, no sustituye el artefacto local).
+4. **Aviso sin adjunto** (opcional, futuro): `sendMessage` con resumen cuando el PDF sea pesado o se use otro medio de distribución.
+
+## Diseño del informe PDF
+
+- **Librería candidata**: `fpdf2` (pure Python, ligera, sin binarios, tablas simples) — preferente sobre `reportlab` (más pesada, más potente de lo necesario) y `weasyprint` (dependencias nativas pesadas). A confirmar soporte de acentos/eñe: fpdf2 requiere fuente TTF con Latin-1/Unicode (usar fuente embebida, ej. DejaVu, no la helvetica core que rompe Ñ/á).
+- **Contenido** (replicando la planilla validada):
+  1. Encabezado: título (embudo APD), fecha_fin, distrito, fecha de generación.
+  2. Resumen del embudo: ofertas → autorizadas → elegibles / caídas.
+  3. Tabla ELEGIBLES: S.Rev. / ige / Materia / Escuela / Domicilio / Horario.
+  4. Tabla CAÍDAS: misma tabla + columna Motivo (un motivo por caída, precedencia solape > traslado > ilegible).
+  5. Resumen de causas: Motivo / Cantidad.
+  6. Pie: generación automática, corrida determinista, fecha/hora.
+- **Fuente de datos**: mismo `simular()` de `simulacion_embudo.py`; el PDF y el Excel comparten el resultado de una sola corrida (no duplicar lógica del embudo).
+- **Nombre de salida**: `YYMMDD-HHMM-Ofertas-APD.pdf` (análogo al Excel).
+- **Orientación**: horizontal (la tabla Horario es ancha); A4.
+
+## Criterio de arranque (esta parte)
+
+Implementar cuando se autorice: (1) `docentes/usuario.yaml` con materias autorizadas + franjas ocupadas + gap + chat_id; (2) módulo `informe_pdf` con fuente TTF embebida; (3) módulo `notificador_telegram` (sendDocument + manejo de error); (4) wiring como paso final opcional de la corrida (`--entregar` o config). Primera validación: PDF de 2026-03-18 revisado por el usuario antes de habilitar el envío automático.
+
+## Estado (2026-12-20)
+
+- **PDF validado por el usuario** («conforme»): prototipo funcional en `zz-no-utilizados/simulacion_pdf.py` — A4 horizontal, fuente TTF embebida (ARIALUNI/DejaVu), replica la planilla validada (resumen, ELEGIBLES, CAÍDAS con un Motivo por fila, resumen Motivo/Cantidad, pie con fecha de generación). Uso: `PYTHONPATH=. python zz-no-utilizados/simulacion_pdf.py <fecha_fin>`. Verificado programáticamente contra el Excel de la misma corrida (mismos elegibles/caídas/motivos). Corrección aplicada: columna Motivo del resumen final 28→45 mm (pisa la columna Cantidad). `fpdf2>=2.9.0` agregado a `requirements-prod.txt`.
+- **Notificador Telegram implementado y validado end-to-end**: `apd_scrap/utils/telegram.py` (`send_document` con token desde `TELEGRAM_BOT_TOKEN` y `construir_caption` con el copete validado); tests `tests/test_telegram.py` (7/7, mock HTTP). Envío opcional desde la simulación: `PYTHONPATH=. python zz-no-utilizados/simulacion_pdf.py <fecha> --enviar` (carga `.env` de la raíz: `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID`). Envíos reales exitosos al chat del usuario (chat_id 942975546, bot `@apd_informes_bot`). El envío nunca rompe la corrida: devuelve True/False y loguea. **Tarea: renovar token** (usuario anota: hacer `/revoke` en BotFather y generar nuevo) — riesgo bajo mientras las pruebas sean solo del usuario; el producto ni siquiera llega a beta, así que sin urgencia. Renovar igualmente antes de producción/multi-docente.
+- **Pendiente**: configuración por docente (`docentes/*.yaml`, no versionada con repo público) y wiring del notificador al flujo principal (`main.py`/pipeline); la migración del prototipo PDF a módulo de producción (`apd_scrap/`) se hace junto con ese wiring.
