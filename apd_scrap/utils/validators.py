@@ -397,3 +397,17 @@ def validate_distrito(distrito: str) -> bool:
         True
     """
     return Validators.validate_distrito(distrito)
+
+
+def mask_cuil(cuil: str) -> str:
+    """
+    Enmascara un CUIL para logs: conserva solo prefijo y sufijo (PII).
+
+    Example:
+        >>> mask_cuil("20-21735582-7")
+        '20**-7'
+    """
+    cuil = cuil.strip()
+    if len(cuil) >= 5:
+        return f"{cuil[:2]}**{cuil[-2:]}"
+    return "**"

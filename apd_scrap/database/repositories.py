@@ -1,0 +1,552 @@
+"""
+Repositorios de consultas y escrituras para APD-Scrap.
+
+Separa la lógica de acceso a datos (ofertas y postulantes) del ciclo de
+vida de la conexión, que vive en DatabaseConnection.
+"""
+
+import sqlite3
+from typing import Any, Optional, Protocol
+from apd_scrap.database.schema import (
+    COLUMNAS,
+    COLUMNAS_POSTULANTES,
+    get_insert_postulantes_sql,
+    get_insert_sql,
+)
+from apd_scrap.exceptions import DatabaseError
+from apd_scrap.utils.logging import LoggerMixin
+from apd_scrap.utils.validators import mask_cuil
+
+
+class DatabaseLike(Protocol):
+    """Contrato mínimo que un repositorio necesita de su conexión."""
+
+    def connect(self) -> sqlite3.Connection:
+        """Devuelve la conexión SQLite activa."""
+        ...
+
+
+class OfertaRepository(LoggerMixin):
+    """Acceso a datos de la tabla de ofertas."""
+
+    def __init__(self, db: DatabaseLike) -> None:
+        self.db = db
+
+
+    def save_ofertas(self, ofertas: list[dict[str, Any]], distrito: Optional[str] = None) -> int:
+        """
+        Guarda o actualiza una lista de ofertas en la base de datos.
+
+        Este método inserta o actualiza ofertas en la tabla 'ofertas'
+        usando INSERT OR REPLACE con batch insert para mejor rendimiento.
+
+        Args:
+            ofertas: Lista de diccionarios donde cada diccionario
+                representa una oferta con sus campos como claves
+            distrito: Nombre del distrito (opcional, solo para logging)
+
+        Returns:
+            int: Número de registros guardados/actualizados. Retorna 0
+                si la lista está vacía o hubo un error
+
+        Example:
+            >>> ofertas = [
+            ...     {'ige': 1, 'estado': 'Publicada', 'cargo': 'Profesor'},
+            ...     {'ige': 2, 'estado': 'Desierta', 'cargo': 'Ayudante'}
+            ... ]
+            >>> with DatabaseConnection() as db:
+            ...     db.initialize_schema()
+            ...     registros = db.save_ofertas(ofertas, distrito='MERLO')
+            ...     print(f"Guardados: {registros}")
+            Guardados: 2
+        """
+        if not ofertas:
+            self.logger.warning("No hay ofertas para guardar en la base de datos.")
+            return 0
+
+        try:
+            conn = self.db.connect()
+            cursor = conn.cursor()
+            sql = get_insert_sql()
+
+            # Usar executemany para batch insert (más eficiente)
+            values_list = [tuple(oferta.get(col) for col in COLUMNAS) for oferta in ofertas]
+            cursor.executemany(sql, values_list)
+
+            conn.commit()
+
+            if distrito:
+                self.logger.info(
+                    f"Distrito {distrito}: {len(ofertas)} registros guardados/actualizados en BD."
+                )
+            else:
+                self.logger.info(
+                    f"Guardados/actualizados {len(ofertas)} registros en la base de datos."
+                )
+
+            return len(ofertas)
+
+        except sqlite3.Error as e:
+            self.logger.error(f"Error al interactuar con la base de datos: {e}")
+            raise DatabaseError("Fallo al guardar ofertas en la base de datos") from e
+
+
+    def get_distrito_count(self, distrito: str) -> int:
+        """
+        Obtiene el número de registros por distrito.
+
+        Args:
+            distrito: Nombre del distrito (se convierte a mayúsculas)
+
+        Returns:
+            int: Número de registros para el distrito especificado.
+                Retorna 0 si hay un error o no hay registros.
+
+        Example:
+            >>> with DatabaseConnection() as db:
+            ...     merlo_count = db.get_distrito_count('merlo')
+            ...     print(f"Registros de Merlo: {merlo_count}")
+        """
+        try:
+            conn = self.db.connect()
+            cursor = conn.cursor()
+            cursor.execute(
+                "SELECT COUNT(*) FROM ofertas WHERE descdistrito = ?", (distrito.upper(),)
+            )
+            result = cursor.fetchone()
+            return result[0] if result else 0
+        except sqlite3.Error:
+            self.logger.error(f"Error al obtener conteo de registros para distrito {distrito}")
+            return 0
+
+    def get_ofertas_paginated(
+        self,
+        offset: int = 0,
+        limit: int = 1000,
+        distrito: Optional[str] = None,
+        estado: Optional[str] = None,
+    ) -> list[dict[str, Any]]:
+        """
+        Obtiene ofertas de forma paginada.
+
+        Este método permite obtener grandes cantidades de registros
+        en lotes paginados, reduciendo el uso de memoria.
+
+        Args:
+            offset: Número de registros a saltar (default: 0)
+            limit: Número máximo de registros a retornar (default: 1000)
+            distrito: Filtrar por distrito (opcional)
+            estado: Filtrar por estado (opcional)
+
+        Returns:
+            list[dict[str, Any]]: Lista de ofertas
+
+        Example:
+            >>> with DatabaseConnection() as db:
+            ...     db.initialize_schema()
+            ...     # Obtener primeros 1000 registros
+            ...     batch1 = db.get_ofertas_paginated(0, 1000)
+            ...     # Obtener siguientes 1000 registros
+            ...     batch2 = db.get_ofertas_paginated(1000, 1000)
+        """
+        try:
+            conn = self.db.connect()
+            cursor = conn.cursor()
+
+            # Construir query base
+            where_clauses = []
+            params: list[Any] = []
+
+            if distrito:
+                where_clauses.append("descdistrito = ?")
+                params.append(distrito.upper())
+
+            if estado:
+                where_clauses.append("estado = ?")
+                params.append(estado)
+
+            where_sql = "".join([f" WHERE {clause}" for clause in where_clauses])
+            params.extend([limit, offset])
+
+            sql = f"SELECT ige, estado, cargo, escuela, descdistrito, iniciooferta, cupof FROM ofertas{where_sql} ORDER BY ige LIMIT ? OFFSET ?"
+
+            cursor.execute(sql, params)
+            rows = cursor.fetchall()
+
+            # Convertir a lista de diccionarios
+            column_names = [description[0] for description in cursor.description]
+            results = [dict(zip(column_names, row)) for row in rows]
+
+            self.logger.debug(
+                f"Obtenidos {len(results)} registros (offset={offset}, limit={limit})"
+            )
+            return results
+
+        except sqlite3.Error as e:
+            self.logger.error(f"Error al obtener ofertas paginadas: {e}")
+            return []
+
+
+    def get_ofertas_by_estado_distrito(
+        self, estado: str, distrito: Optional[str] = None
+    ) -> list[dict[str, Any]]:
+        """
+        Obtiene ofertas filtradas por estado y opcionalmente por distrito.
+
+        Usa el índice idx_ofertas_estado_distrito para mejor rendimiento.
+
+        Args:
+            estado: Estado a filtrar (ej: 'Publicada', 'DESIGNADA')
+            distrito: Filtrar por distrito (opcional)
+
+        Returns:
+            list[dict[str, Any]]: Lista de ofertas
+
+        Example:
+            >>> with DatabaseConnection() as db:
+            ...     db.initialize_schema()
+            ...     publicadas = db.get_ofertas_by_estado_distrito('Publicada')
+            ...     designadas_merlo = db.get_ofertas_by_estado_distrito('DESIGNADA', 'MERLO')
+        """
+        try:
+            conn = self.db.connect()
+            cursor = conn.cursor()
+
+            if distrito:
+                sql = "SELECT ige, estado, cargo, escuela, descdistrito, iniciooferta, cupof FROM ofertas WHERE estado = ? AND descdistrito = ?"
+                cursor.execute(sql, (estado, distrito.upper()))
+            else:
+                sql = "SELECT ige, estado, cargo, escuela, descdistrito, iniciooferta, cupof FROM ofertas WHERE estado = ?"
+                cursor.execute(sql, (estado,))
+
+            rows = cursor.fetchall()
+
+            # Convertir a lista de diccionarios
+            column_names = [description[0] for description in cursor.description]
+            results = [dict(zip(column_names, row)) for row in rows]
+
+            self.logger.debug(
+                f"Obtenidos {len(results)} ofertas con estado '{estado}'"
+                + (f" y distrito '{distrito}'" if distrito else "")
+            )
+            return results
+
+        except sqlite3.Error as e:
+            self.logger.error(f"Error al obtener ofertas por estado/distrito: {e}")
+            return []
+
+
+    def get_ganador_postulante(self, ige: int) -> Optional[dict[str, Any]]:
+        """
+        Obtiene el postulante designado de una oferta.
+
+        Args:
+            ige: IGE de la oferta
+
+        Returns:
+            Optional[dict[str, Any]]: Postulante designado o None si no existe
+
+        Example:
+            >>> with DatabaseConnection() as db:
+            ...     ganador = db.get_ganador_postulante(4067362)
+            ...     if ganador:
+            ...         print(f"Ganador: {ganador['nombres']}")
+        """
+        try:
+            conn = self.db.connect()
+            cursor = conn.cursor()
+
+            sql = "SELECT ige, cuil, puntaje, designado, nombres, telefono, email FROM postulantes WHERE ige = ? AND designado = 'S'"
+            cursor.execute(sql, (ige,))
+            row = cursor.fetchone()
+
+            if row:
+                column_names = [description[0] for description in cursor.description]
+                result = dict(zip(column_names, row))
+                self.logger.debug(f"Ganador encontrado para IGE {ige}")
+                return result
+            else:
+                self.logger.debug(f"No hay ganador para IGE {ige}")
+                return None
+
+        except sqlite3.Error as e:
+            self.logger.error(f"Error al obtener ganador para IGE {ige}: {e}")
+            return None
+
+    # Métodos para exportación a Excel
+
+    # Whitelist de tablas válidas para consultas genéricas (previene inyección
+    # en el nombre de tabla, que no puede ir parametrizado en SQLite).
+    TABLAS_VALIDAS = ("ofertas", "postulantes", "estados")
+
+
+    def get_all_ofertas_paginated(
+        self, offset: int = 0, limit: Optional[int] = None
+    ) -> list[dict[str, Any]]:
+        """
+        Obtiene todas las ofertas con paginación para exportación.
+
+        Args:
+            offset: Número de registros a saltar (default: 0)
+            limit: Límite de registros (None para todos)
+
+        Returns:
+            list[dict[str, Any]]: Lista de ofertas
+
+        Example:
+            >>> with DatabaseConnection() as db:
+            ...     # Obtener primeros 10000 registros
+            ...     batch = db.get_all_ofertas_paginated(0, 10000)
+        """
+        if limit is None:
+            # Obtener todos los registros sin límite - solo columnes necesarias para exportación
+            sql = "SELECT ige, estado, cargo, escuela, descdistrito, iniciooferta, cupof, descripcionarea, descripcioncargo FROM ofertas ORDER BY ige"
+        else:
+            sql = "SELECT ige, estado, cargo, escuela, descdistrito, iniciooferta, cupof, descripcionarea, descripcioncargo FROM ofertas ORDER BY ige LIMIT ? OFFSET ?"
+
+        try:
+            conn = self.db.connect()
+            cursor = conn.cursor()
+
+            if limit is None:
+                cursor.execute(sql)
+            else:
+                cursor.execute(sql, (limit, offset))
+
+            rows = cursor.fetchall()
+
+            # Convertir a lista de diccionarios
+            column_names = [description[0] for description in cursor.description]
+            results = [dict(zip(column_names, row)) for row in rows]
+
+            self.logger.debug(f"Obtenidos {len(results)} ofertas para exportación")
+            return results
+
+        except sqlite3.Error as e:
+            self.logger.error(f"Error al obtener ofertas para exportación: {e}")
+            return []
+
+
+
+class PostulanteRepository(LoggerMixin):
+    """Acceso a datos de la tabla de postulantes."""
+
+    def __init__(self, db: DatabaseLike) -> None:
+        self.db = db
+
+
+    def save_postulantes(
+        self,
+        postulantes: list[dict[str, Any]],
+        ige: Optional[int] = None,
+    ) -> int:
+        """
+        Guarda o reemplaza postulantes en la base de datos.
+
+        Este metodo inserta o reemplaza postulantes en la tabla 'postulantes'
+        usando INSERT OR REPLACE con batch insert para mejor rendimiento.
+        La PK interna es un id autoincremental, pero la unicidad de una
+        postulacion la define (ige, cuil, idpostulacion): si se repite la
+        consulta con la misma combinacion, se pisan los registros.
+        Adicionalmente, si algun postulante trae designado='S', se
+        sincroniza el ganador en la fila correspondiente de 'ofertas'
+        (cuil_ganador, nombre_ganador, puntaje_ganador).
+
+        Salvaguarda: si hay más de un designado con CUIL distinto en la
+        misma oferta, NO se elige ganador automáticamente. Se registra un
+        error con los CUILs en disputa para deduplicar manualmente y el
+        ganador previo de la oferta queda intacto. Designados repetidos
+        del mismo CUIL (duplicados de re-corrida) son un único ganador.
+
+        Args:
+            postulantes: Lista de diccionarios donde cada diccionario
+                representa un postulante con sus campos como claves
+            ige: IGE de la oferta asociada (opcional, solo para logging)
+
+        Returns:
+            int: Numero de registros guardados/reemplazados. Retorna 0
+                si la lista esta vacia o hubo un error
+
+        Example:
+            >>> postulantes = [
+            ...     {'ige': 4067362, 'cuil': '20217355827', 'designado': 'N', ...},
+            ...     {'ige': 4067362, 'cuil': '20217355828', 'designado': 'S', ...}
+            ... ]
+            >>> with DatabaseConnection() as db:
+            ...     db.initialize_schema()
+            ...     registros = db.save_postulantes(postulantes, ige=4067362)
+            ...     print(f"Guardados: {registros}")
+            Guardados: 2
+        """
+        if not postulantes:
+            self.logger.debug("No hay postulantes para guardar en la base de datos.")
+            return 0
+
+        try:
+            conn = self.db.connect()
+            cursor = conn.cursor()
+            sql = get_insert_postulantes_sql()
+
+            # Usar executemany para batch insert (más eficiente)
+            values_list = [
+                tuple(postulante.get(col) for col in COLUMNAS_POSTULANTES)
+                for postulante in postulantes
+            ]
+            cursor.executemany(sql, values_list)
+
+            # Sincronizar ganador: el origen expone cuil_ganador en el endpoint
+            # de encabezados casi siempre en NULL; el ganador real es el
+            # postulante con designado='S' en el endpoint de postulantes.
+            ganador_ige = next(
+                (ige or doc.get("ige") for doc in postulantes if doc.get("ige") is not None),
+                None,
+            )
+            ganadores = [
+                doc for doc in postulantes if str(doc.get("designado") or "").strip().upper() == "S"
+            ]
+            cuils_ganadores = {str(g.get("cuil") or "").strip() for g in ganadores if g.get("cuil")}
+            if len(cuils_ganadores) > 1:
+                # Más de un designado distinto: el origen reporta ganadores en
+                # conflicto (posibles filas duplicadas o más de un cupo). No se
+                # elige ganador automáticamente: se reporta para deduplicar
+                # manualmente y el ganador anterior queda intacto.
+                cuils_enmascarados = ", ".join(sorted(mask_cuil(c) for c in cuils_ganadores))
+                self.logger.error(
+                    f"IGE {ganador_ige}: {len(cuils_ganadores)} designados distintos "
+                    f"({cuils_enmascarados}). NO se sincroniza ganador "
+                    "automáticamente: deduplicar manualmente la oferta."
+                )
+            elif ganadores and ganador_ige:
+                ganador = ganadores[0]
+                cursor.execute(
+                    """
+                    UPDATE ofertas
+                    SET cuil_ganador = ?,
+                        nombre_ganador = ?,
+                        puntaje_ganador = ?
+                    WHERE ige = ?
+                    """,
+                    (
+                        ganador.get("cuil"),
+                        ganador.get("nombres"),
+                        ganador.get("puntaje"),
+                        ganador_ige,
+                    ),
+                )
+                cuil_masked = mask_cuil(str(ganador.get("cuil") or ""))
+                self.logger.info(f"IGE {ganador_ige}: ganador sincronizado (cuil {cuil_masked}).")
+
+            conn.commit()
+
+            if ige:
+                self.logger.info(
+                    f"IGE {ige}: {len(postulantes)} postulantes guardados/reemplazados en BD."
+                )
+            else:
+                self.logger.info(
+                    f"Guardados/reemplazados {len(postulantes)} postulantes en la base de datos."
+                )
+
+            return len(postulantes)
+
+        except sqlite3.Error as e:
+            self.logger.error(f"Error al guardar postulantes en la base de datos: {e}")
+            raise DatabaseError("Fallo al guardar postulantes en la base de datos") from e
+
+
+    def get_postulantes_paginated(
+        self,
+        ige: int,
+        offset: int = 0,
+        limit: int = 100,
+    ) -> list[dict[str, Any]]:
+        """
+        Obtiene postulantes de un IGE de forma paginada.
+
+        Este método permite obtener grandes cantidades de postulantes
+        en lotes paginados, reduciendo el uso de memoria.
+
+        Args:
+            ige: IGE de la oferta
+            offset: Número de registros a saltar (default: 0)
+            limit: Número máximo de registros a retornar (default: 100)
+
+        Returns:
+            list[dict[str, Any]]: Lista de postulantes
+
+        Example:
+            >>> with DatabaseConnection() as db:
+            ...     db.initialize_schema()
+            ...     # Obtener primeros 100 postulantes
+            ...     batch1 = db.get_postulantes_paginated(4067362, 0, 100)
+            ...     # Obtener siguientes 100 postulantes
+            ...     batch2 = db.get_postulantes_paginated(4067362, 100, 100)
+        """
+        try:
+            conn = self.db.connect()
+            cursor = conn.cursor()
+
+            sql = "SELECT ige, cuil, puntaje, designado, nombres, telefono, email FROM postulantes WHERE ige = ? ORDER BY ige LIMIT ? OFFSET ?"
+            cursor.execute(sql, (ige, limit, offset))
+            rows = cursor.fetchall()
+
+            # Convertir a lista de diccionarios
+            column_names = [description[0] for description in cursor.description]
+            results = [dict(zip(column_names, row)) for row in rows]
+
+            self.logger.debug(
+                f"IGE {ige}: Obtenidos {len(results)} postulantes (offset={offset}, limit={limit})"
+            )
+            return results
+
+        except sqlite3.Error as e:
+            self.logger.error(f"Error al obtener postulantes paginados para IGE {ige}: {e}")
+            return []
+
+
+    def get_all_postulantes_paginated(
+        self, offset: int = 0, limit: Optional[int] = None
+    ) -> list[dict[str, Any]]:
+        """
+        Obtiene todos los postulantes con paginación para exportación.
+
+        Args:
+            offset: Número de registros a saltar (default: 0)
+            limit: Límite de registros (None para todos)
+
+        Returns:
+            list[dict[str, Any]]: Lista de postulantes
+
+        Example:
+            >>> with DatabaseConnection() as db:
+            ...     # Obtener primeros 10000 registros
+            ...     batch = db.get_all_postulantes_paginated(0, 10000)
+        """
+        if limit is None:
+            # Obtener todos los registros sin límite - solo columnes necesarias para exportación
+            sql = "SELECT ige, cuil, puntaje, designado, nombres, telefono, email, prioridad, estadopostulacion FROM postulantes ORDER BY ige, cuil"
+        else:
+            sql = "SELECT ige, cuil, puntaje, designado, nombres, telefono, email, prioridad, estadopostulacion FROM postulantes ORDER BY ige, cuil LIMIT ? OFFSET ?"
+
+        try:
+            conn = self.db.connect()
+            cursor = conn.cursor()
+
+            if limit is None:
+                cursor.execute(sql)
+            else:
+                cursor.execute(sql, (limit, offset))
+
+            rows = cursor.fetchall()
+
+            # Convertir a lista de diccionarios
+            column_names = [description[0] for description in cursor.description]
+            results = [dict(zip(column_names, row)) for row in rows]
+
+            self.logger.debug(f"Obtenidos {len(results)} postulantes para exportación")
+            return results
+
+        except sqlite3.Error as e:
+            self.logger.error(f"Error al obtener postulantes para exportación: {e}")
+            return []
+

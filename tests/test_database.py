@@ -399,7 +399,7 @@ class TestDatabaseConnection:
                 {"ige": 4086798, "cuil": "27266216640", "puntaje": 51.14, "designado": "S"},
             ]
             with patch(
-                "apd_scrap.database.connection.DatabaseConnection.logger",
+                "apd_scrap.database.repositories.PostulanteRepository.logger",
                 new_callable=PropertyMock,
             ) as mock_logger:
                 mock_logger.return_value = MagicMock()
