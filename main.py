@@ -14,9 +14,11 @@ import requests
 from apd_scrap.cli.commands import parse_args
 from apd_scrap.config import Config
 from apd_scrap.database.connection import DatabaseConnection
+from apd_scrap.exceptions import APDScrapError
 from apd_scrap.exporters.excel_exporter import ExcelExporter
 from apd_scrap.scrapers.apd_scraper import APDScraper
 from apd_scrap.utils.logging import setup_logging
+from apd_scrap.utils.retry import RetryError
 
 
 def main() -> int:
@@ -72,7 +74,7 @@ def main() -> int:
             api_data = scraper.fetch_all_records(distrito)
 
             if not api_data:
-                logger.error("No se pudieron obtener los datos de la API.")
+                logger.warning(f"No se encontraron registros para el distrito {distrito}.")
                 return 1
 
             # Guardar en JSON
@@ -118,11 +120,17 @@ def main() -> int:
     except requests.exceptions.RequestException as e:
         logger.critical(f"Error de red: {e}")
         return 1
+    except RetryError as e:
+        logger.critical(f"La API no respondió tras reintentos: {e}")
+        return 1
+    except APDScrapError as e:
+        logger.critical(f"Error del pipeline de scraping: {e}")
+        return 1
     except json.JSONDecodeError as e:
         logger.critical(f"Error al decodificar JSON: {e}")
         return 1
     except Exception as e:
-        logger.critical(f"Error crítico en la ejecución: {e}")
+        logger.critical(f"Error crítico en la ejecución: {e}", exc_info=True)
         return 1
 
     logger.info("APD-Scrap finalizado exitosamente")

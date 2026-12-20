@@ -8,6 +8,7 @@ from unittest.mock import MagicMock, Mock, PropertyMock, patch
 import pytest
 
 from apd_scrap.database.connection import DatabaseConnection
+from apd_scrap.exceptions import DatabaseError, SchemaError
 from apd_scrap.database.schema import COLUMNAS, CREATE_TABLE_POSTULANTES_SQL
 
 
@@ -93,9 +94,8 @@ class TestDatabaseConnection:
             mock_conn.__exit__ = Mock(return_value=None)
             mock_connect.return_value = mock_conn
 
-            result = db_connection.initialize_schema()
-
-            assert result is False
+            with pytest.raises(SchemaError):
+                db_connection.initialize_schema()
 
     def test_save_ofertas_con_lista_vacia(self, db_connection):
         """Verifica comportamiento con lista vacía."""
@@ -143,8 +143,8 @@ class TestDatabaseConnection:
 
         with DatabaseConnection() as db:
             ofertas = [{"ige": 1, "estado": "Publicada"}]
-            result = db.save_ofertas(ofertas)
-            assert result == 0
+            with pytest.raises(DatabaseError):
+                db.save_ofertas(ofertas)
 
     @patch("apd_scrap.database.connection.sqlite3.connect")
     def test_get_count(self, mock_connect):
@@ -466,8 +466,8 @@ class TestDatabaseConnection:
 
         with DatabaseConnection() as db:
             postulantes = [{"ige": 4067362, "cuil": "20217355827", "designado": "N"}]
-            result = db.save_postulantes(postulantes)
-            assert result == 0
+            with pytest.raises(DatabaseError):
+                db.save_postulantes(postulantes)
 
     @patch("apd_scrap.database.connection.sqlite3.connect")
     def test_save_ofertas_error_commit(self, mock_connect):
@@ -482,8 +482,8 @@ class TestDatabaseConnection:
 
         with DatabaseConnection() as db:
             ofertas = [{"ige": 1, "estado": "Publicada"}]
-            result = db.save_ofertas(ofertas)
-            assert result == 0
+            with pytest.raises(DatabaseError):
+                db.save_ofertas(ofertas)
 
     @patch("apd_scrap.database.connection.sqlite3.connect")
     def test_save_postulantes_error_commit(self, mock_connect):
@@ -498,5 +498,5 @@ class TestDatabaseConnection:
 
         with DatabaseConnection() as db:
             postulantes = [{"ige": 4067362, "cuil": "20217355827", "designado": "N"}]
-            result = db.save_postulantes(postulantes)
-            assert result == 0
+            with pytest.raises(DatabaseError):
+                db.save_postulantes(postulantes)

@@ -20,6 +20,7 @@ from apd_scrap.database.schema import (
     get_insert_postulantes_sql,
     get_insert_sql,
 )
+from apd_scrap.exceptions import DatabaseError, SchemaError
 from apd_scrap.utils.logging import LoggerMixin
 
 
@@ -212,7 +213,7 @@ class DatabaseConnection(LoggerMixin):
             return True
         except sqlite3.Error as e:
             self.logger.error(f"Error al inicializar el esquema: {e}")
-            return False
+            raise SchemaError("No se pudo inicializar el esquema de la base de datos") from e
 
     def populate_estados(self) -> bool:
         """
@@ -243,7 +244,7 @@ class DatabaseConnection(LoggerMixin):
             return True
         except sqlite3.Error as e:
             self.logger.error(f"Error al poblar la tabla de estados: {e}")
-            return False
+            raise SchemaError("No se pudo poblar la tabla de estados") from e
 
     def save_ofertas(self, ofertas: list[dict[str, Any]], distrito: Optional[str] = None) -> int:
         """
@@ -300,7 +301,7 @@ class DatabaseConnection(LoggerMixin):
 
         except sqlite3.Error as e:
             self.logger.error(f"Error al interactuar con la base de datos: {e}")
-            return 0
+            raise DatabaseError("Fallo al guardar ofertas en la base de datos") from e
 
     def get_distrito_count(self, distrito: str) -> int:
         """
@@ -454,7 +455,7 @@ class DatabaseConnection(LoggerMixin):
 
         except sqlite3.Error as e:
             self.logger.error(f"Error al guardar postulantes en la base de datos: {e}")
-            return 0
+            raise DatabaseError("Fallo al guardar postulantes en la base de datos") from e
 
     def get_ofertas_paginated(
         self,

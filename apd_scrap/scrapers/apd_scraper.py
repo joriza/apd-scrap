@@ -11,6 +11,7 @@ from typing import Any, Optional
 import requests
 
 from apd_scrap.config import Config
+from apd_scrap.exceptions import FetchError
 from apd_scrap.utils.logging import LoggerMixin
 from apd_scrap.utils.rate_limiter import create_rate_limiter
 from apd_scrap.utils.retry import retry_with_backoff
@@ -136,11 +137,7 @@ class APDScraper(LoggerMixin):
         params = self.config.get_api_query_params(distrito, rows=1)
         data = self._fetch_data(params)
 
-        if not data or "response" not in data:
-            self.logger.warning(f"No se pudo obtener response para distrito {distrito}")
-            return 0
-
-        total = int(data["response"].get("numFound", 0))
+        total = int(data.get("response", {}).get("numFound", 0))
         self.logger.debug(f"Total de registros encontrados: {total}")
         return total
 
@@ -200,7 +197,7 @@ class APDScraper(LoggerMixin):
     )
     def _fetch_data(
         self, params: dict[str, Any], url_override: Optional[str] = None
-    ) -> Optional[dict[str, Any]]:
+    ) -> dict[str, Any]:
         """
         Realiza la solicitud a la API con reintentos automáticos.
 
@@ -213,14 +210,18 @@ class APDScraper(LoggerMixin):
             url_override: URL alternativa para la solicitud (opcional)
 
         Returns:
-            Optional[Dict[str, Any]]: Datos JSON decodificados o None
-                si hay error. Se aplica fallback de decodificación si
-                response.json() falla.
+            Dict[str, Any]: Datos JSON decodificados. Aplica fallback de
+                decodificación si response.json() falla.
+
+        Raises:
+            FetchError: Si la respuesta no es un JSON válido tras el fallback.
+            apd_scrap.utils.retry.RetryError: Si los reintentos de red se agotan.
 
         Note:
             - Usa response.json() como método principal de decodificación
             - Aplica fallback decodificando response.content con apparent_encoding
-            - Maneja RequestException y JSONDecodeError silenciosamente
+            - Los fallos de red (RequestException) se propagan al decorador de
+              reintentos, no se silencian
             - Reintenta automáticamente con backoff exponencial
             - Máximo 3 reintentos con delays de 2s, 4s, 8s
             - Aplica rate limiting automáticamente
@@ -246,16 +247,15 @@ class APDScraper(LoggerMixin):
                     return data  # type: ignore[no-any-return]
                 except (UnicodeDecodeError, json.JSONDecodeError) as e:
                     self.logger.error(f"Fallback de decodificación falló: {e}")
-                    return None
+                    raise FetchError(
+                        f"La respuesta de la API no es un JSON válido: {e}"
+                    ) from e
 
-        except requests.exceptions.RequestException as e:
-            self.logger.error(f"Ocurrió un error en la solicitud HTTP: {e}")
-            return None
         except json.JSONDecodeError as e:
             self.logger.error(
                 f"Error de decodificación: La respuesta no es un JSON válido. Error: {e}"
             )
-            return None
+            raise FetchError(f"La respuesta de la API no es un JSON válido: {e}") from e
 
     def save_to_json(self, data: dict[str, Any], distrito: str) -> Optional[str]:
         """
@@ -302,7 +302,7 @@ class APDScraper(LoggerMixin):
             return filename
         except OSError as e:
             self.logger.error(f"Error al guardar archivo JSON: {e}")
-            return None
+            raise
 
     def close(self) -> None:
         """

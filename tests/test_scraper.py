@@ -7,7 +7,9 @@ from unittest.mock import Mock, patch, MagicMock
 import json
 import requests
 
+from apd_scrap.exceptions import FetchError
 from apd_scrap.scrapers.apd_scraper import APDScraper
+from apd_scrap.utils.retry import RetryError
 from apd_scrap.config import Config
 
 
@@ -68,9 +70,9 @@ class TestAPDScraper:
         assert result == 100
 
     @patch("apd_scrap.scrapers.apd_scraper.APDScraper._fetch_data")
-    def test_get_total_records_sin_datos(self, mock_fetch, scraper):
-        """Verifica get_total_records sin datos."""
-        mock_fetch.return_value = None
+    def test_get_total_records_sin_numfound(self, mock_fetch, scraper):
+        """get_total_records devuelve 0 cuando la respuesta no trae numFound."""
+        mock_fetch.return_value = {"response": {}}
 
         result = scraper.get_total_records("MERLO")
 
@@ -117,13 +119,12 @@ class TestAPDScraper:
         assert "response" in result
 
     @patch.object(requests.Session, "get")
-    def test_fetch_data_con_request_exception(self, mock_get, scraper):
-        """Verifica _fetch_data con RequestException."""
+    def test_fetch_data_con_request_exception_propaga(self, mock_get, scraper):
+        """_fetch_data deja que el decorador reintente y agote en RetryError."""
         mock_get.side_effect = requests.exceptions.RequestException("Error simulado")
 
-        result = scraper._fetch_data({})
-
-        assert result is None
+        with pytest.raises(RetryError):
+            scraper._fetch_data({})
 
     @patch.object(requests.Session, "get")
     def test_fetch_data_con_json_decode_error(self, mock_get, scraper, mock_response):
