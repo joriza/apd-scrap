@@ -8,8 +8,8 @@ from unittest.mock import MagicMock, Mock, PropertyMock, patch
 import pytest
 
 from apd_scrap.database.connection import DatabaseConnection
-from apd_scrap.exceptions import DatabaseError, SchemaError
 from apd_scrap.database.schema import COLUMNAS, CREATE_TABLE_POSTULANTES_SQL
+from apd_scrap.exceptions import DatabaseError, SchemaError
 
 
 @pytest.fixture

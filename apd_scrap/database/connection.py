@@ -261,12 +261,12 @@ class DatabaseConnection(LoggerMixin):
             apd_scrap.exceptions.DatabaseError: Si falla la escritura
         """
         return OfertaRepository(self).save_ofertas(ofertas, distrito)
+
     def get_distrito_count(self, distrito: str) -> int:
         """Cuenta ofertas de un distrito. Delega en OfertaRepository."""
         return OfertaRepository(self).get_distrito_count(distrito)
-    def save_postulantes(
-        self, postulantes: list[dict[str, Any]], ige: Optional[int] = None
-    ) -> int:
+
+    def save_postulantes(self, postulantes: list[dict[str, Any]], ige: Optional[int] = None) -> int:
         """
         Guarda postulantes de una oferta. Delega en PostulanteRepository.
 
@@ -274,6 +274,7 @@ class DatabaseConnection(LoggerMixin):
             apd_scrap.exceptions.DatabaseError: Si falla la escritura
         """
         return PostulanteRepository(self).save_postulantes(postulantes, ige)
+
     def get_ofertas_paginated(
         self,
         offset: int = 0,
@@ -286,19 +287,21 @@ class DatabaseConnection(LoggerMixin):
         return repo.get_ofertas_paginated(
             offset=offset, limit=limit, distrito=distrito, estado=estado
         )
+
     def get_postulantes_paginated(
         self, ige: int, offset: int = 0, limit: int = 100
     ) -> list[dict[str, Any]]:
         """Postulantes paginados. Delega en PostulanteRepository."""
         return PostulanteRepository(self).get_postulantes_paginated(ige, offset, limit)
-    def get_ofertas_by_estado_distrito(
-        self, estado: str, distrito: str
-    ) -> list[dict[str, Any]]:
+
+    def get_ofertas_by_estado_distrito(self, estado: str, distrito: str) -> list[dict[str, Any]]:
         """Ofertas por estado y distrito. Delega en OfertaRepository."""
         return OfertaRepository(self).get_ofertas_by_estado_distrito(estado, distrito)
+
     def get_ganador_postulante(self, ige: int) -> Optional[dict[str, Any]]:
         """Ganador de una oferta por IGE. Delega en OfertaRepository."""
         return OfertaRepository(self).get_ganador_postulante(ige)
+
     # Whitelist de tablas válidas para consultas genéricas (previene inyección
     # en el nombre de tabla, que no puede ir parametrizado en SQLite).
     TABLAS_VALIDAS = ("ofertas", "postulantes", "estados")
@@ -335,6 +338,7 @@ class DatabaseConnection(LoggerMixin):
     ) -> list[dict[str, Any]]:
         """Todas las ofertas paginadas (exportación). Delega en OfertaRepository."""
         return OfertaRepository(self).get_all_ofertas_paginated(offset, limit)
+
     def get_all_postulantes_paginated(
         self, offset: int = 0, limit: Optional[int] = None
     ) -> list[dict[str, Any]]:
