@@ -20,6 +20,7 @@ from typing import Any, Optional, cast
 
 try:
     import yaml
+
     YAML_AVAILABLE = True
 except ImportError:  # pragma: no cover - degradación controlada
     yaml = None
@@ -27,6 +28,7 @@ except ImportError:  # pragma: no cover - degradación controlada
 
 try:
     from dotenv import load_dotenv as _load_dotenv
+
     DOTENV_AVAILABLE = True
 except ImportError:  # pragma: no cover - degradación controlada
     _load_dotenv = cast("Any", None)
@@ -166,6 +168,7 @@ class Config:
 
     def _override_with_env(self) -> None:
         """Sobrescribe configuración con variables de entorno."""
+
         # Variables vacías (ej. APD_API_TIMEOUT='' por interpolación de shell
         # o placeholder de .env) se tratan como no definidas, como en el
         # comportamiento base, para no crashear int('') al arrancar.

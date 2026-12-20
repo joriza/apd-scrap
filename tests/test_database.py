@@ -8,8 +8,7 @@ from unittest.mock import MagicMock, Mock, PropertyMock, patch
 import pytest
 
 from apd_scrap.database.connection import DatabaseConnection
-from apd_scrap.database.schema import CREATE_TABLE_POSTULANTES_SQL
-from apd_scrap.database.schema import COLUMNAS
+from apd_scrap.database.schema import COLUMNAS, CREATE_TABLE_POSTULANTES_SQL
 
 
 @pytest.fixture
@@ -288,14 +287,26 @@ class TestDatabaseConnection:
         real_conn.execute(CREATE_TABLE_POSTULANTES_SQL)
         real_conn.execute("INSERT INTO ofertas (ige) VALUES (4445751)")
         real_conn.commit()
-        with patch(
-            "apd_scrap.database.connection.sqlite3.connect", return_value=real_conn
-        ), DatabaseConnection() as db:
+        with (
+            patch("apd_scrap.database.connection.sqlite3.connect", return_value=real_conn),
+            DatabaseConnection() as db,
+        ):
             postulantes = [
-                {"ige": 4445751, "cuil": "20217355827", "nombres": "IZAGUIRRE JORGE",
-                 "puntaje": 30.84, "designado": "S", "idpostulacion": 1},
-                {"ige": 4445751, "cuil": "27220868414", "puntaje": 25.0,
-                 "designado": "N", "idpostulacion": 2},
+                {
+                    "ige": 4445751,
+                    "cuil": "20217355827",
+                    "nombres": "IZAGUIRRE JORGE",
+                    "puntaje": 30.84,
+                    "designado": "S",
+                    "idpostulacion": 1,
+                },
+                {
+                    "ige": 4445751,
+                    "cuil": "27220868414",
+                    "puntaje": 25.0,
+                    "designado": "N",
+                    "idpostulacion": 2,
+                },
             ]
             result = db.save_postulantes(postulantes, ige=4445751)
             assert result == 2

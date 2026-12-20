@@ -421,9 +421,7 @@ class DatabaseConnection(LoggerMixin):
                     ),
                 )
                 cuil_masked = self._mask_cuil(str(ganador.get("cuil") or ""))
-                self.logger.info(
-                    f"IGE {ganador_ige}: ganador sincronizado (cuil {cuil_masked})."
-                )
+                self.logger.info(f"IGE {ganador_ige}: ganador sincronizado (cuil {cuil_masked}).")
 
             conn.commit()
 
