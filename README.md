@@ -300,6 +300,9 @@ with DatabaseConnection() as db:
 - `IMPLEMENTACION_MODULAR.md` - Detalles de la implementación modular
 - `REGENERACION_BASE_DE_DATOS.md` - Documentación sobre la base de datos
 - `docs/` - Documentación detallada de cada módulo
+- `odd/tasks/design-refactor.md` - Registro del refactor de diseño por etapas (auditoría, commits, cierre)
+- `docs/RELACION_ACTOSPUBLICOS.md` - Integración con el embudo de elegibilidad compartido con ActosPublicos (asignaturas autorizadas, semántica de filtrado, simulaciones de validación)
+- `docs/BACKLOG_GITHUB_ACTIONS.md` - Backlog de alojamiento en GitHub Actions (corrida diaria, persistencia de estado)
 
 ## 📊 Características de Exportación a Excel
 
