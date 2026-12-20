@@ -56,6 +56,19 @@ El embudo es **determinista** (misma entrada → misma salida, sin aleatoriedad;
 - **Estrategia acordada (a implementar)**: filtrar server-side por estado (`fq=descdistrito:X AND estado:Publicada`); paginar con `start`/`rows` en lotes (dato empirico del usuario: hasta ~5000 filas sin problemas; punto de partida sugerido: 2000 por llamada, tamano exacto a evaluar/testear despues) procesando cada lote antes de pedir el siguiente (memoria acotada); verificar `len(docs)` por lote contra `numFound` y error tipado si difiere; el rate limiter y los reintentos existentes cubren el aumento de llamadas. `cursorMark` solo si la escala creciera.
 - **Estado actual (problema)**: `fetch_all_records` pide TODO en una sola llamada (`rows=total`, hoy sin paginación) y solo loguea en debug la diferencia entre docs recibidos y numFound.
 
+### Regla de ocupacion ajustada (2026-12-20)
+
+- **Solape de horarios es excluyente SIEMPRE**, incluso contra franja ocupada de la misma escuela.
+- **Misma escuela = sin traslado**: terminar y empezar a la misma hora es viable (empalme); no se exige gap.
+- **Escuela distinta**: gap >= 30 min (traslado uniforme; luego real por par de sedes).
+- Pendiente de sincronizar en `ActosPublicos/horarios_ocupados.md` (fuente unica de la regla) al extraer `embudo_actos`.
+
+### Prueba de simulacion del embudo (2026-12-20)
+
+- Caso: fecha_fin 2026-03-16T07:30Z, 294 ofertas simuladas como Publicadas, 45 con asignatura autorizada (19 codigos).
+- Resultado con regla ajustada: **13 elegibles, 32 caidas** (20 solape escuela distinta, 9 traslado < 30 min, 3 solape misma escuela, 1 horario ilegible "17:10 a 16:10").
+- Parser de horarios: tolero variantes reales (9_.20, 12.50 sin "a", Hs/HS, tabulaciones); solo 1/45 ilegible. Evidencia para `embudo_actos`.
+
 ## Orden de migración acordado
 
 1. Terminar el refactor de apd-scrap (separación de responsabilidades) — en curso.
@@ -86,3 +99,4 @@ Pendiente: el usuario aportará la lista de asignaturas a revisar (mucho más am
 - L5 (2026-12-20): toda la ingesta se guarda como histórico; el filtro de elegibles aplica en lectura (consulta), no en ingesta — no descartar nada por no ser elegible.
 - L6 (2026-12-20): anotado para el futuro — histórico de cambios en la tabla ofertas (versionado por ingesta); por ahora solo importan las ofertas Publicadas.
 - L7 (2026-12-20): diseño (lote inicial sugerido: 2000, empírico: hasta ~5000 sin problemas; punto dulce a testear) del proceso principal (distrito default, filtrar autorizadas, embudo) con estrategia de paginación y verificación de truncado; sin implementar aún (modo análisis).
+- L8 (2026-12-20): regla ajustada por el usuario — solape excluyente SIEMPRE (misma escuela incluida); misma escuela sin traslado; escuelas distintas gap >= 30 min. Simulación con 45 autorizadas de una fecha: 13 elegibles, 32 caídas.
