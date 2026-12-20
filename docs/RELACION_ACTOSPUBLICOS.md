@@ -39,6 +39,12 @@ Consecuencia clave pedida por el usuario: **si el embudo cambia, ambos proyectos
 
 El embudo es **determinista** (misma entrada → misma salida, sin aleatoriedad; verificado con regeneración desde cero idéntica celda a celda el 2026-12-20). La variabilidad proviene solo de los datos de entrada (web/API).
 
+
+### Ingesta histórica y filtrado en lectura (2026-12-20)
+
+- **Toda la ingesta va a la base a modo de histórico**: no se descarta nada por no ser elegible. Muchas ofertas no pasan el filtro de elegibles — eso las excluye solo de la *vista de elegibles*, nunca de la base.
+- **El filtro de elegibles es de lectura, no de ingesta**: se aplica al consultar (asignatura autorizada + estado Publicada + fecha_fin vigente), nunca al guardar. La base conserva la verdad completa; los criterios pueden cambiar sin re-ingestar.
+
 ## Orden de migración acordado
 
 1. Terminar el refactor de apd-scrap (separación de responsabilidades) — en curso.
@@ -66,3 +72,4 @@ Pendiente: el usuario aportará la lista de asignaturas a revisar (mucho más am
 - L2 (2026-12-20): aclaraciones del usuario — ige ≡ número de referencia (entero, mayor tamaño); filtro duro previo al embudo por asignaturas autorizadas (no autorizadas nunca ingresan, no compiten); luego marcado de preferencia (gustan/no disgustan). Agrupamiento por fecha_fin con varias asignaturas de interés por fecha es compatible: la unidad del embudo es el Curso (ige), fecha_fin es atributo passthrough, no clave.
 - L3 (2026-12-20): listado de 246 códigos autorizados recibido y persistido (constante + tabla asignaturas_autorizadas, commit b82dffe). La lista también vale como "me gusta" temporalmente (simplificación). Pendiente: marcas de preferencia reales y wiring del filtro al consumir embudo_actos.
 - L4 (2026-12-20): condición de elegibilidad — estado actual = Publicada es necesario, además de asignatura autorizada. fecha_fin = plazo hasta el cual se puede solicitar la oferta (no atributo de ocupación).
+- L5 (2026-12-20): toda la ingesta se guarda como histórico; el filtro de elegibles aplica en lectura (consulta), no en ingesta — no descartar nada por no ser elegible.
