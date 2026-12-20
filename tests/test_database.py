@@ -2,9 +2,10 @@
 Tests unitarios para el módulo apd_scrap.database.connection
 """
 
-import pytest
-from unittest.mock import Mock, patch, MagicMock
 import sqlite3
+from unittest.mock import MagicMock, Mock, PropertyMock, patch
+
+import pytest
 
 from apd_scrap.database.connection import DatabaseConnection
 from apd_scrap.database.schema import COLUMNAS
@@ -213,7 +214,7 @@ class TestDatabaseConnection:
 
             with DatabaseConnection() as db:
                 # Crear oferta con todas las columnas (con valores None)
-                oferta = {col: None for col in COLUMNAS}
+                oferta = dict.fromkeys(COLUMNAS)
                 ofertas = [oferta]
 
                 result = db.save_ofertas(ofertas)
@@ -270,6 +271,114 @@ class TestDatabaseConnection:
             postulantes = [{"ige": 4067362, "cuil": "20217355827", "designado": "N"}]
             result = db.save_postulantes(postulantes)
             assert result == 1
+
+    @patch("apd_scrap.database.connection.sqlite3.connect")
+    def test_save_postulantes_sincroniza_ganador_en_ofertas(self, mock_connect):
+        """Verifica que con designado='S' se actualice el ganador en ofertas."""
+        mock_conn = Mock()
+        mock_cursor = Mock()
+        mock_conn.cursor.return_value = mock_cursor
+        mock_conn.__enter__ = Mock(return_value=mock_conn)
+        mock_conn.__exit__ = Mock(return_value=None)
+        mock_connect.return_value = mock_conn
+
+        with DatabaseConnection() as db:
+            postulantes = [
+                {"ige": 4445751, "cuil": "27220868414", "designado": "N"},
+                {
+                    "ige": 4445751,
+                    "cuil": "20217355827",
+                    "nombres": "IZAGUIRRE JORGE",
+                    "puntaje": 30.84,
+                    "designado": "S",
+                },
+            ]
+            result = db.save_postulantes(postulantes, ige=4445751)
+            assert result == 2
+
+            # La llamada execute() debe ser el UPDATE del ganador
+            mock_cursor.execute.assert_called_once()
+            args = mock_cursor.execute.call_args
+            sql_ejecutado = args[0][0]
+            parametros = args[0][1]
+            assert "UPDATE ofertas" in sql_ejecutado
+            assert "cuil_ganador" in sql_ejecutado
+            assert parametros == (
+                "20217355827",
+                "IZAGUIRRE JORGE",
+                30.84,
+                4445751,
+            )
+
+    @patch("apd_scrap.database.connection.sqlite3.connect")
+    def test_save_postulantes_multiples_designados_no_actualiza_ofertas(self, mock_connect):
+        """Con más de 1 designado distinto, no se elige ganador y se reporta."""
+        mock_conn = Mock()
+        mock_cursor = Mock()
+        mock_conn.cursor.return_value = mock_cursor
+        mock_connect.return_value = mock_conn
+
+        with DatabaseConnection() as db:
+            postulantes = [
+                {"ige": 4086798, "cuil": "20300109854", "puntaje": 48.6, "designado": "S"},
+                {"ige": 4086798, "cuil": "27266216640", "puntaje": 51.14, "designado": "S"},
+            ]
+            with patch(
+                "apd_scrap.database.connection.DatabaseConnection.logger",
+                new_callable=PropertyMock,
+            ) as mock_logger:
+                mock_logger.return_value = MagicMock()
+                result = db.save_postulantes(postulantes, ige=4086798)
+
+            # Guarda los postulantes pero NO elige ganador automáticamente
+            assert result == 2
+            # Los inserts van por executemany; no debe haber ningún execute
+            # (el UPDATE del ganador no se emite)
+            mock_cursor.execute.assert_not_called()
+            # Reporta el conflicto con los CUILs en disputa
+            db_logger = mock_logger.return_value
+            mensajes = " ".join(str(c.args) for c in db_logger.error.call_args_list)
+            assert "20300109854" in mensajes and "27266216640" in mensajes
+
+    @patch("apd_scrap.database.connection.sqlite3.connect")
+    def test_save_postulantes_designados_duplicados_mismo_cuil_actualiza(self, mock_connect):
+        """Designados repetidos del MISMO cuil (duplicados de re-corrida) son un solo ganador."""
+        mock_conn = Mock()
+        mock_cursor = Mock()
+        mock_conn.cursor.return_value = mock_cursor
+        mock_connect.return_value = mock_conn
+
+        with DatabaseConnection() as db:
+            postulantes = [
+                {"ige": 4445751, "cuil": "20217355827", "designado": "S"},
+                {"ige": 4445751, "cuil": "20217355827", "designado": "S"},
+            ]
+            result = db.save_postulantes(postulantes, ige=4445751)
+            assert result == 2
+            args = mock_cursor.execute.call_args
+            assert "UPDATE ofertas" in str(args[0][0])
+            assert args[0][1][0] == "20217355827"
+
+    @patch("apd_scrap.database.connection.sqlite3.connect")
+    def test_save_postulantes_sin_designado_no_actualiza_ofertas(self, mock_connect):
+        """Verifica que sin designado='S' no se toque la tabla ofertas."""
+        mock_conn = Mock()
+        mock_cursor = Mock()
+        mock_conn.cursor.return_value = mock_cursor
+        mock_conn.__enter__ = Mock(return_value=mock_conn)
+        mock_conn.__exit__ = Mock(return_value=None)
+        mock_connect.return_value = mock_conn
+
+        with DatabaseConnection() as db:
+            postulantes = [
+                {"ige": 4106211, "cuil": "20217355827", "designado": "N"},
+                {"ige": 4106211, "cuil": "20238164436", "designado": None},
+            ]
+            result = db.save_postulantes(postulantes, ige=4106211)
+            assert result == 2
+
+            # Solo hubo executemany (INSERT); ningún UPDATE sobre ofertas
+            mock_cursor.execute.assert_not_called()
 
     @patch("apd_scrap.database.connection.sqlite3.connect")
     def test_save_postulantes_con_error_sqlite(self, mock_connect):

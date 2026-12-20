@@ -10,15 +10,15 @@ from typing import Any, Optional
 
 from apd_scrap.database.schema import (
     COLUMNAS,
-    CREATE_TABLE_SQL,
+    COLUMNAS_POSTULANTES,
     CREATE_TABLE_ESTADOS_SQL,
     CREATE_TABLE_POSTULANTES_SQL,
-    COLUMNAS_POSTULANTES,
-    get_insert_sql,
+    CREATE_TABLE_SQL,
+    get_create_indexes_sql,
+    get_estados_values,
     get_insert_estados_sql,
     get_insert_postulantes_sql,
-    get_estados_values,
-    get_create_indexes_sql,
+    get_insert_sql,
 )
 from apd_scrap.utils.logging import LoggerMixin
 
@@ -284,8 +284,6 @@ class DatabaseConnection(LoggerMixin):
         finally:
             self.close()
 
-    
-
     def get_distrito_count(self, distrito: str) -> int:
         """
         Obtiene el número de registros por distrito.
@@ -326,8 +324,18 @@ class DatabaseConnection(LoggerMixin):
 
         Este metodo inserta o reemplaza postulantes en la tabla 'postulantes'
         usando INSERT OR REPLACE con batch insert para mejor rendimiento.
-        La PK es (ige, cuil), por lo que si se repite la consulta con el
-        mismo IGE y CUIL, se pisan los registros.
+        La PK interna es un id autoincremental, pero la unicidad de una
+        postulacion la define (ige, cuil, idpostulacion): si se repite la
+        consulta con la misma combinacion, se pisan los registros.
+        Adicionalmente, si algun postulante trae designado='S', se
+        sincroniza el ganador en la fila correspondiente de 'ofertas'
+        (cuil_ganador, nombre_ganador, puntaje_ganador).
+
+        Salvaguarda: si hay más de un designado con CUIL distinto en la
+        misma oferta, NO se elige ganador automáticamente. Se registra un
+        error con los CUILs en disputa para deduplicar manualmente y el
+        ganador previo de la oferta queda intacto. Designados repetidos
+        del mismo CUIL (duplicados de re-corrida) son un único ganador.
 
         Args:
             postulantes: Lista de diccionarios donde cada diccionario
@@ -364,6 +372,48 @@ class DatabaseConnection(LoggerMixin):
                 for postulante in postulantes
             ]
             cursor.executemany(sql, values_list)
+
+            # Sincronizar ganador: el origen expone cuil_ganador en el endpoint
+            # de encabezados casi siempre en NULL; el ganador real es el
+            # postulante con designado='S' en el endpoint de postulantes.
+            ganador_ige = next(
+                (ige or doc.get("ige") for doc in postulantes if doc.get("ige") is not None),
+                None,
+            )
+            ganadores = [
+                doc for doc in postulantes if str(doc.get("designado") or "").strip().upper() == "S"
+            ]
+            cuils_ganadores = {str(g.get("cuil") or "").strip() for g in ganadores if g.get("cuil")}
+            if len(cuils_ganadores) > 1:
+                # Más de un designado distinto: el origen reporta ganadores en
+                # conflicto (posibles filas duplicadas o más de un cupo). No se
+                # elige ganador automáticamente: se reporta para deduplicar
+                # manualmente y el ganador anterior queda intacto.
+                self.logger.error(
+                    f"IGE {ganador_ige}: {len(cuils_ganadores)} designados distintos "
+                    f"({', '.join(sorted(cuils_ganadores))}). NO se sincroniza ganador "
+                    "automáticamente: deduplicar manualmente la oferta."
+                )
+            elif ganadores and ganador_ige:
+                ganador = ganadores[0]
+                cursor.execute(
+                    """
+                    UPDATE ofertas
+                    SET cuil_ganador = ?,
+                        nombre_ganador = ?,
+                        puntaje_ganador = ?
+                    WHERE ige = ?
+                    """,
+                    (
+                        ganador.get("cuil"),
+                        ganador.get("nombres"),
+                        ganador.get("puntaje"),
+                        ganador_ige,
+                    ),
+                )
+                self.logger.info(
+                    f"IGE {ganador_ige}: ganador sincronizado (cuil {ganador.get('cuil')})."
+                )
 
             conn.commit()
 
@@ -594,17 +644,17 @@ class DatabaseConnection(LoggerMixin):
             self.close()
 
     # Métodos para exportación a Excel
-    
+
     def get_count(self, table_name: str = "ofertas") -> int:
         """
         Obtiene el número total de registros en una tabla específica.
-        
+
         Args:
             table_name: Nombre de la tabla (default: "ofertas")
-            
+
         Returns:
             int: Número total de registros en la tabla especificada
-            
+
         Example:
             >>> with DatabaseConnection() as db:
             ...     total_ofertas = db.get_count("ofertas")
@@ -621,18 +671,20 @@ class DatabaseConnection(LoggerMixin):
             return 0
         finally:
             self.close()
-    
-    def get_all_ofertas_paginated(self, offset: int = 0, limit: Optional[int] = None) -> list[dict[str, Any]]:
+
+    def get_all_ofertas_paginated(
+        self, offset: int = 0, limit: Optional[int] = None
+    ) -> list[dict[str, Any]]:
         """
         Obtiene todas las ofertas con paginación para exportación.
-        
+
         Args:
             offset: Número de registros a saltar (default: 0)
             limit: Límite de registros (None para todos)
-            
+
         Returns:
             list[dict[str, Any]]: Lista de ofertas
-            
+
         Example:
             >>> with DatabaseConnection() as db:
             ...     # Obtener primeros 10000 registros
@@ -643,42 +695,44 @@ class DatabaseConnection(LoggerMixin):
             sql = "SELECT ige, estado, cargo, escuela, descdistrito, iniciooferta, cupof, descripcionarea, descripcioncargo FROM ofertas ORDER BY ige"
         else:
             sql = "SELECT ige, estado, cargo, escuela, descdistrito, iniciooferta, cupof, descripcionarea, descripcioncargo FROM ofertas ORDER BY ige LIMIT ? OFFSET ?"
-            
+
         try:
             conn = self.connect()
             cursor = conn.cursor()
-            
+
             if limit is None:
                 cursor.execute(sql)
             else:
                 cursor.execute(sql, (limit, offset))
-                
+
             rows = cursor.fetchall()
-            
+
             # Convertir a lista de diccionarios
             column_names = [description[0] for description in cursor.description]
             results = [dict(zip(column_names, row)) for row in rows]
-            
+
             self.logger.debug(f"Obtenidos {len(results)} ofertas para exportación")
             return results
-            
+
         except sqlite3.Error as e:
             self.logger.error(f"Error al obtener ofertas para exportación: {e}")
             return []
         finally:
             self.close()
-    
-    def get_all_postulantes_paginated(self, offset: int = 0, limit: Optional[int] = None) -> list[dict[str, Any]]:
+
+    def get_all_postulantes_paginated(
+        self, offset: int = 0, limit: Optional[int] = None
+    ) -> list[dict[str, Any]]:
         """
         Obtiene todos los postulantes con paginación para exportación.
-        
+
         Args:
             offset: Número de registros a saltar (default: 0)
             limit: Límite de registros (None para todos)
-            
+
         Returns:
             list[dict[str, Any]]: Lista de postulantes
-            
+
         Example:
             >>> with DatabaseConnection() as db:
             ...     # Obtener primeros 10000 registros
@@ -689,29 +743,27 @@ class DatabaseConnection(LoggerMixin):
             sql = "SELECT ige, cuil, puntaje, designado, nombres, telefono, email, prioridad, estadopostulacion FROM postulantes ORDER BY ige, cuil"
         else:
             sql = "SELECT ige, cuil, puntaje, designado, nombres, telefono, email, prioridad, estadopostulacion FROM postulantes ORDER BY ige, cuil LIMIT ? OFFSET ?"
-            
+
         try:
             conn = self.connect()
             cursor = conn.cursor()
-            
+
             if limit is None:
                 cursor.execute(sql)
             else:
                 cursor.execute(sql, (limit, offset))
-                
+
             rows = cursor.fetchall()
-            
+
             # Convertir a lista de diccionarios
             column_names = [description[0] for description in cursor.description]
             results = [dict(zip(column_names, row)) for row in rows]
-            
+
             self.logger.debug(f"Obtenidos {len(results)} postulantes para exportación")
             return results
-            
+
         except sqlite3.Error as e:
             self.logger.error(f"Error al obtener postulantes para exportación: {e}")
             return []
         finally:
             self.close()
-    
-    
