@@ -49,6 +49,13 @@ El embudo es **determinista** (misma entrada → misma salida, sin aleatoriedad;
 
 - **Histórico de cambios en la tabla `ofertas`** (pendiente, aún no implementar): versionar por ingesta los cambios de estado/atributos (hoy `INSERT OR REPLACE` conserva solo el último valor conocido). Por ahora solo importan las ofertas `Publicadas` — la necesidad real de versionado aparece cuando se quiera saber el estado anterior y cuándo cambió.
 
+### Proceso principal APD (diseño, 2026-12-20)
+
+- **Flujo**: consultar activas de UN distrito (primero solo el default, MERLO) → filtrar autorizadas → mandar al embudo. Las demás llamadas a la API (historial completo) quedan para después.
+- **Escala**: temporada alta puede tener ~6000 ofertas solo en Publicada, más el resto de estados. Dos riesgos: respuesta truncada y memoria.
+- **Estrategia acordada (a implementar)**: filtrar server-side por estado (`fq=descdistrito:X AND estado:Publicada`); paginar con `start`/`rows` en lotes (p. ej. 500) procesando cada lote antes de pedir el siguiente (memoria acotada); verificar `len(docs)` por lote contra `numFound` y error tipado si difiere; el rate limiter y los reintentos existentes cubren el aumento de llamadas. `cursorMark` solo si la escala creciera.
+- **Estado actual (problema)**: `fetch_all_records` pide TODO en una sola llamada (`rows=total`, hoy sin paginación) y solo loguea en debug la diferencia entre docs recibidos y numFound.
+
 ## Orden de migración acordado
 
 1. Terminar el refactor de apd-scrap (separación de responsabilidades) — en curso.
@@ -78,3 +85,4 @@ Pendiente: el usuario aportará la lista de asignaturas a revisar (mucho más am
 - L4 (2026-12-20): condición de elegibilidad — estado actual = Publicada es necesario, además de asignatura autorizada. fecha_fin = plazo hasta el cual se puede solicitar la oferta (no atributo de ocupación).
 - L5 (2026-12-20): toda la ingesta se guarda como histórico; el filtro de elegibles aplica en lectura (consulta), no en ingesta — no descartar nada por no ser elegible.
 - L6 (2026-12-20): anotado para el futuro — histórico de cambios en la tabla ofertas (versionado por ingesta); por ahora solo importan las ofertas Publicadas.
+- L7 (2026-12-20): diseño del proceso principal (distrito default, filtrar autorizadas, embudo) con estrategia de paginación y verificación de truncado; sin implementar aún (modo análisis).
