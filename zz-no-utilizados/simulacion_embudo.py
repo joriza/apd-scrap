@@ -19,8 +19,8 @@ from apd_scrap.database.schema import ASIGNATURAS_AUTORIZADAS
 GAP_MIN = 30
 DIAS = ["lunes", "martes", "miercoles", "jueves", "viernes", "sabado"]
 RANGO = re.compile(
-    r"(\d{1,2})\s*[:.h_]\s*(\d{1,2})\s*(?:a|A|-|al)\s*"
-    r"(\d{1,2})\s*[:.h_]\s*(\d{1,2})",
+    r"(\d{1,2})(?:\s*[:.h_]\s*(\d{1,2}))?\s*(?:a|A|-|al)\s*"
+    r"(\d{1,2})(?:\s*[:.h_]\s*(\d{1,2}))?",
     re.IGNORECASE,
 )
 RANGO_Horas = re.compile(r"(\d{1,2})\s*(?:a|A|-|al)\s*(\d{1,2})", re.IGNORECASE)
@@ -31,6 +31,8 @@ def parse_rango(txt):
     if not txt or not txt.strip():
         return []
     t = txt.replace("Hs", " ").replace("HS", " ").replace("hs", " ")
+    # hora compacta de 4 digitos sin separador (ej. '0940' = 09:40)
+    t = re.sub(r"\b(\d{2})(\d{2})\b", r"\1:\2", t)
     franjas = []
     for parte in re.split(r"[;,/]| y ", t):
         parte = parte.strip()
@@ -44,7 +46,11 @@ def parse_rango(txt):
             h1, h2 = int(m.group(1)), int(m.group(2))
             m1, m2 = 0, 0
         else:
-            h1, m1, h2, m2 = (int(m.group(i)) for i in range(1, 5))
+            # minutos opcionales en cada lado: '20 A 20:50', '18 A 21.30', '14:50 A 16:50'
+            h1 = int(m.group(1))
+            m1 = int(m.group(2)) if m.group(2) else 0
+            h2 = int(m.group(3))
+            m2 = int(m.group(4)) if m.group(4) else 0
         if h1 > 23 or h2 > 23 or m1 > 59 or m2 > 59:
             return None  # hora invalida (ej. 45:00)
         ini, fin = h1 * 60 + m1, h2 * 60 + m2
