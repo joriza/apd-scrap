@@ -103,8 +103,15 @@ local, actualizada manualmente por el usuario en forma periódica.
   sin BD, pip install, corrida con `--lectura --enviar`, Secrets
   `TELEGRAM_BOT_TOKEN`/`TELEGRAM_CHAT_ID`, cron 02:00 UTC.
 - [x] Los informes diarios no se conservan salvo el log: decidido por el usuario.
-- [ ] Validar la primera corrida del workflow en el runner ubuntu-latest
-  (corrida manual vía `workflow_dispatch` con los Secrets configurados).
+- [x] Validar la primera corrida del workflow en el runner ubuntu-latest
+  — ejecutada manualmente el 2026-12-20 con éxito: 6 Publicadas →
+  1 elegible, PDF con DejaVu en ubuntu, envío Telegram OK tras configurar
+  los Secrets. Validación completa del modo lectura en el runner.
+- Nota operativa (2026-12-21): GitHub desactiva los workflows programados
+  tras 60 días de inactividad del repo, con email de aviso ~7 días antes
+  al propietario. Re-habilitación: Actions → «Reporte diario» → ⋯ →
+  Enable workflow; cualquier push o corrida manual reinicia el contador.
+  El usuario considera razonable ese aviso por email.
 
 ## Criterio de arranque (esta parte)
 
