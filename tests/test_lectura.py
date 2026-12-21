@@ -114,7 +114,7 @@ class TestRunLectura:
         assert any("No hay ofertas Publicadas" in r.message for r in caplog.records)
 
     def test_lectura_sin_ofertas_con_enviar_manda_latido_y_retorna_0(self, monkeypatch, tmp_path):
-        """Sin ofertas y --enviar: envía mensaje de latido y retorna 0."""
+        """Sin ofertas y --enviar: mismo copete que el PDF + latido, retorna 0."""
         import apd_scrap.utils.telegram as telegram_mod
 
         enviados = []
@@ -133,8 +133,10 @@ class TestRunLectura:
         assert len(enviados) == 1
         texto, chat = enviados[0]
         assert chat == 942975546
-        assert "no hay ofertas Publicadas" in texto
-        assert "MERLO" in texto
+        # mismo formato de copete, con 0 Publicadas, y señal de latido
+        assert texto.startswith("Ofertas APD —")
+        assert "0 Publicadas" in texto
+        assert "servicio sigue activo" in texto
 
     def test_lectura_sin_ofertas_con_enviar_fallido_retorna_1(self, monkeypatch):
         """Sin ofertas y envío de latido fallido → código 1."""

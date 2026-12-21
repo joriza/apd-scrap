@@ -164,17 +164,16 @@ class ScrapingPipeline:
         """
         if not enviar:
             return 1
-        from apd_scrap.utils.telegram import send_mensaje
+        from apd_scrap.utils.telegram import construir_caption, send_mensaje
 
         chat_id = os.environ.get("TELEGRAM_CHAT_ID")
         if not chat_id:
             self.logger.error("TELEGRAM_CHAT_ID ausente: no se envía el aviso por Telegram")
             return 1
         fecha = datetime.now().strftime("%Y-%m-%d")
-        texto = (
-            f"APD {distrito} - {fecha}: no hay ofertas Publicadas activas "
-            "para el distrito. El servicio sigue activo."
-        )
+        # mismo formato de copete que el PDF/caption; señal de latido al final
+        texto = construir_caption(fecha, distrito, 0, 0, 0, 0)
+        texto += " — el servicio sigue activo (sin ofertas Publicadas)"
         if not send_mensaje(texto, int(chat_id)):
             self.logger.error("No se pudo enviar el aviso de sin ofertas")
             return 1
