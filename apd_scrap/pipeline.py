@@ -7,9 +7,9 @@ JSON, persistencia en base de datos y exportación opcional a Excel.
 """
 
 import json
-import sqlite3
 import logging
 import os
+import sqlite3
 from datetime import datetime
 from typing import Optional
 
@@ -59,10 +59,13 @@ class ScrapingPipeline:
             rep = auditar_filtrado(con, distrito)
             con.close()
             self.logger.info(
-                "Validador %s: %d verificadas, %d OK, %d errores, %d a revisar, "
-                "%d no verificables",
-                distrito, rep["verificadas"], rep["ok"], len(rep["errores"]),
-                len(rep["revisar"]), len(rep["no_verificables"]),
+                "Validador %s: %d verificadas, %d OK, %d errores, %d a revisar, %d no verificables",
+                distrito,
+                rep["verificadas"],
+                rep["ok"],
+                len(rep["errores"]),
+                len(rep["revisar"]),
+                len(rep["no_verificables"]),
             )
             for e in rep["errores"]:
                 self.logger.warning(
