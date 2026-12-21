@@ -48,6 +48,11 @@ def _fuente_ttf() -> str:
 
 def _fila_oferta(row: Mapping[str, Any], motivo: str = "") -> tuple:
     srev = "Prov." if row["supl_revista"] == "P" else "Supl."
+    reemplazo = ""
+    if srev == "Supl.":
+        nombre = (row.get("reemp_apeynom") or "").strip()
+        if nombre:
+            reemplazo = f"Reemplaza a: {nombre}"
     horario = "; ".join(
         f"{ab} {str(row[dia]).strip()}"
         for dia, ab in [
@@ -67,7 +72,7 @@ def _fila_oferta(row: Mapping[str, Any], motivo: str = "") -> tuple:
         ((row["escuela"] or "").strip())[-6:],
         (row["domiciliodesempeno"] or "").strip(),
         horario,
-        motivo,
+        motivo or reemplazo,
     )
 
 
@@ -146,7 +151,7 @@ def generar_pdf(
     _tabla(
         pdf,
         filas_eleg,
-        ["S.Rev.", "ige", "Materia", "Escuela", "Domicilio", "Horario", ""],
+        ["S.Rev.", "ige", "Materia", "Escuela", "Domicilio", "Horario", "Reemplaza a"],
         fill=False,
     )
     pdf.ln(4)
