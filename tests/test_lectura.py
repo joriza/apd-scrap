@@ -41,7 +41,7 @@ class FakeScraper(APDScraper):  # hereda para satisfacer el tipado del pipeline
         self.data = data if data is not None else {}
         self.calls = []
 
-    def fetch_all_records(self, distrito, estado=None):
+    def fetch_all_records(self, distrito, *args, estado=None, **kwargs):
         self.calls.append((distrito, estado))
         return self.data
 
@@ -111,7 +111,44 @@ class TestRunLectura:
         with caplog.at_level(logging.WARNING, logger="test_lectura_vacio"):
             codigo = pipeline.run_lectura("MERLO")
         assert codigo == 1
-        assert any("Respuesta sin documentos" in r.message for r in caplog.records)
+        assert any("No hay ofertas Publicadas" in r.message for r in caplog.records)
+
+    def test_lectura_sin_ofertas_con_enviar_manda_latido_y_retorna_0(
+        self, monkeypatch, tmp_path
+    ):
+        """Sin ofertas y --enviar: envía mensaje de latido y retorna 0."""
+        import apd_scrap.utils.telegram as telegram_mod
+
+        enviados = []
+        monkeypatch.setattr(
+            telegram_mod,
+            "send_mensaje",
+            lambda texto, chat: enviados.append((texto, chat)) or True,
+        )
+        monkeypatch.setenv("TELEGRAM_CHAT_ID", "942975546")
+        monkeypatch.chdir(tmp_path)
+        pipeline = ScrapingPipeline(
+            logger=logging.getLogger("test_lectura_latido"), scraper=FakeScraper(None)
+        )
+        codigo = pipeline.run_lectura("MERLO", enviar=True)
+        assert codigo == 0
+        assert len(enviados) == 1
+        texto, chat = enviados[0]
+        assert chat == 942975546
+        assert "no hay ofertas Publicadas" in texto
+        assert "MERLO" in texto
+
+    def test_lectura_sin_ofertas_con_enviar_fallido_retorna_1(self, monkeypatch):
+        """Sin ofertas y envío de latido fallido → código 1."""
+        import apd_scrap.utils.telegram as telegram_mod
+
+        monkeypatch.setattr(telegram_mod, "send_mensaje", lambda texto, chat: False)
+        monkeypatch.setenv("TELEGRAM_CHAT_ID", "942975546")
+        pipeline = ScrapingPipeline(
+            logger=logging.getLogger("test_lectura_latido_falla"),
+            scraper=FakeScraper({"response": {"docs": []}}),
+        )
+        assert pipeline.run_lectura("MERLO", enviar=True) == 1
 
     def test_lectura_enviar_sin_chat_id_retorna_1(self, monkeypatch, caplog, tmp_path):
         """--enviar sin TELEGRAM_CHAT_ID → código 1 con error logueado."""

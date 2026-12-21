@@ -17,6 +17,7 @@ import requests
 logger = logging.getLogger(__name__)
 
 TELEGRAM_API = "https://api.telegram.org/bot{token}/sendDocument"
+TELEGRAM_MENSAJE_API = "https://api.telegram.org/bot{token}/sendMessage"
 
 
 def construir_caption(
@@ -27,6 +28,49 @@ def construir_caption(
         f"Embudo APD — {fecha_fin} {distrito}: "
         f"{incumbencias} incumbencias, {elegibles} elegibles, {caidas} caídas"
     )
+
+
+def send_mensaje(
+    texto: str,
+    chat_id: int,
+    token: Optional[str] = None,
+) -> bool:
+    """Envía un mensaje de texto por Telegram. Devuelve True si lo aceptó.
+
+    Usado como latido de actividad: días sin ofertas activas igual deben
+    notificar para que el usuario sepa que el servicio sigue vivo.
+
+    Args:
+        texto: contenido del mensaje.
+        chat_id: chat del destinatario.
+        token: token del bot; si falta, se toma de TELEGRAM_BOT_TOKEN.
+
+    Returns:
+        True si el envío fue aceptado; False en cualquier fallo.
+        Nunca lanza excepciones: el envío es un extra de la corrida.
+    """
+    if token is None:
+        import os
+
+        token = os.environ.get("TELEGRAM_BOT_TOKEN")
+    if not token:
+        logger.error("TELEGRAM_BOT_TOKEN ausente: no se puede enviar por Telegram")
+        return False
+    try:
+        resp = requests.post(
+            TELEGRAM_MENSAJE_API.format(token=token),
+            data={"chat_id": chat_id, "text": texto},
+            timeout=60,
+        )
+        data = resp.json()
+        if data.get("ok"):
+            logger.info("Telegram: mensaje enviado a chat_id %s", chat_id)
+            return True
+        logger.error("Telegram rechazó el envío: %s", data.get("description"))
+        return False
+    except (requests.RequestException, ValueError, OSError) as e:
+        logger.error("Fallo de red/JSON al enviar por Telegram: %s", e)
+        return False
 
 
 def send_document(

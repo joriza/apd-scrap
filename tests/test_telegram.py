@@ -4,7 +4,7 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from apd_scrap.utils.telegram import construir_caption, send_document
+from apd_scrap.utils.telegram import construir_caption, send_document, send_mensaje
 
 
 @pytest.fixture
@@ -12,6 +12,34 @@ def pdf_tmp(tmp_path):
     p = tmp_path / "informe.pdf"
     p.write_bytes(b"%PDF-1.4 simulado")
     return p
+
+
+class TestSendMensaje:
+    def test_envio_exitoso(self):
+        resp = Mock(ok=True, status_code=200, json=lambda: {"ok": True, "result": {}})
+        with patch("apd_scrap.utils.telegram.requests.post", return_value=resp) as mock_post:
+            ok = send_mensaje("sin ofertas hoy", 942975546, token="tok")
+        assert ok is True
+        assert mock_post.call_count == 1
+        kwargs = mock_post.call_args.kwargs
+        assert kwargs["data"] == {"chat_id": 942975546, "text": "sin ofertas hoy"}
+
+    def test_fallo_api_devuelve_false_sin_explotar(self):
+        resp = Mock(
+            ok=True, status_code=200, json=lambda: {"ok": False, "description": "chat not found"}
+        )
+        with patch("apd_scrap.utils.telegram.requests.post", return_value=resp):
+            assert send_mensaje("hola", 1, token="tok") is False
+
+    def test_excepcion_de_red_devuelve_false(self):
+        with patch(
+            "apd_scrap.utils.telegram.requests.post", side_effect=ConnectionError("sin red")
+        ):
+            assert send_mensaje("hola", 1, token="tok") is False
+
+    def test_sin_token_devuelve_false(self, monkeypatch):
+        monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False)
+        assert send_mensaje("hola", 1) is False
 
 
 class TestSendDocument:

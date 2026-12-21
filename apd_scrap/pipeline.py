@@ -101,6 +101,33 @@ class ScrapingPipeline:
         except Exception as e:  # noqa: BLE001 - el validador no debe romper la ingesta
             self.logger.warning(f"Validador no pudo ejecutarse: {e}")
 
+    def _avisar_sin_ofertas(self, distrito: str, enviar: bool) -> int:
+        """Latido de actividad: días sin ofertas activas igual notifican.
+
+        Con enviar=True manda un mensaje de texto por Telegram indicando
+        que no hay ofertas Publicadas y retorna 0 si el envío fue aceptado.
+        Sin enviar (o si el envío falla) retorna 1 para preservar el
+        comportamiento previo en corridas locales.
+        """
+        if not enviar:
+            return 1
+        from apd_scrap.utils.telegram import send_mensaje
+
+        chat_id = os.environ.get("TELEGRAM_CHAT_ID")
+        if not chat_id:
+            self.logger.error("TELEGRAM_CHAT_ID ausente: no se envía el aviso por Telegram")
+            return 1
+        fecha = datetime.now().strftime("%Y-%m-%d")
+        texto = (
+            f"APD {distrito} - {fecha}: no hay ofertas Publicadas activas "
+            "para el distrito. El servicio sigue activo."
+        )
+        if not send_mensaje(texto, int(chat_id)):
+            self.logger.error("No se pudo enviar el aviso de sin ofertas")
+            return 1
+        self.logger.info("Modo lectura completado (sin ofertas): nada fue persistido")
+        return 0
+
     def run_lectura(
         self,
         distrito: str,
@@ -128,14 +155,13 @@ class ScrapingPipeline:
         try:
             with APDScraper() if self._scraper is None else _NullContext(self._scraper) as scraper:
                 api_data = scraper.fetch_all_records(distrito, estado="publicada")
-                if not api_data:
-                    self.logger.warning(f"No hay ofertas Publicadas para el distrito {distrito}.")
-                    return 1
+                if not api_data or not api_data.get("response", {}).get("docs", []):
+                    self.logger.warning(
+                        f"No hay ofertas Publicadas para el distrito {distrito}."
+                    )
+                    return self._avisar_sin_ofertas(distrito, enviar)
 
                 docs = api_data.get("response", {}).get("docs", [])
-                if not docs:
-                    self.logger.warning(f"Respuesta sin documentos para el distrito {distrito}.")
-                    return 1
                 cand, elegidos, causas = evaluar(docs)
                 self.logger.info(
                     "Modo lectura %s: %d Publicadas, %d autorizadas, %d elegibles, %d caídas",
