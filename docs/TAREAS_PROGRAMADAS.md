@@ -117,6 +117,56 @@ Reglas implementadas:
 - Si una oferta cambia de estado **y ya tiene designado**, se congela sin
   consultar la API (caso raro el de revisar).
 
+### Flujo de puesta al día de un mes cerrado (verificado 2026-12-21)
+
+Para completar postulantes y designados de las ofertas con fecha fin de un
+mes ya vencido (ejemplo probado con octubre, noviembre y diciembre 2026):
+
+```bash
+# 1. Generar la lista de IGEs del mes (filtrar por finoferta)
+python - <<'EOF'
+import sqlite3
+c = sqlite3.connect('apd.db')
+iges = [r[0] for r in c.execute(
+    "select ige from ofertas where descdistrito='MERLO' "
+    "and finoferta >= '2026-10-01' and finoferta < '2026-11-01' order by ige")]
+open('pendientes_mes.txt', 'w').write('\n'.join(map(str, iges)))
+print(len(iges), 'ofertas')
+EOF
+
+# 2. Pasada de postulantes de todo el mes (lotes + pausas anti-baneo,
+#    congela automáticamente las cerradas que ya tienen pasada final;
+#    sincroniza designado con el fix R3-005)
+python actualizar_postulantes.py -d merlo --lista-iges pendientes_mes.txt --lote 100
+
+# 3. REFRESCAR ESTADOS (clave: los estados cambian con el tiempo y la
+#    pasada de postulantes NO actualiza encabezados). Refresca todos los
+#    encabezados, congela las cambiadas con designado y deja en
+#    pendientes_cambio_estado.txt solo las que cambiaron sin designado
+python main.py -d merlo --detectar-cambios
+
+# 4. Pasada final de las que cambiaron de estado sin designado
+python actualizar_postulantes.py -d merlo --lista-iges pendientes_cambio_estado.txt
+```
+
+Orden obligatorio: **postulantes primero, estados después** — el paso 3
+puede revelar ofertas que cambiaron de estado después de la pasada de
+postulantes (ej. Publicada → Designada sin designado expuesto aún), y el
+paso 4 las cierra. Al terminar, validar:
+
+```bash
+# RENUNCIADA/DESIGNADA del mes deben tener 1 designado; revisar excepciones
+python -c "import sqlite3; c=sqlite3.connect('apd.db'); print(c.execute(
+    \"select estado, count(*), sum(cuil_ganador is not null) from ofertas \
+    where descdistrito='MERLO' and finoferta >= '2026-10-01' \
+    and finoferta < '2026-11-01' group by estado\").fetchall())"
+```
+
+Resultados verificados con este flujo: diciembre 2026 (246 ofertas, 207
+designados), noviembre (694 ofertas, 0 errores), RENUNCIADA desde 01/11:
+41/41 con designado. Recupera los designados que la API deja de exponer
+gracias al fix R3-005 (`f2e6184`).
+
 Refresco periódico con detección de cambios:
 
 ```bash
