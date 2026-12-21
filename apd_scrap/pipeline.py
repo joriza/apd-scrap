@@ -10,8 +10,9 @@ import json
 import logging
 import os
 import sqlite3
-from datetime import datetime
-from typing import Optional
+from collections.abc import Iterable, Mapping
+from datetime import datetime, timezone
+from typing import Any, Optional
 
 import requests
 
@@ -20,6 +21,28 @@ from apd_scrap.exceptions import APDScrapError
 from apd_scrap.exporters.excel_exporter import ExcelExporter
 from apd_scrap.scrapers.apd_scraper import APDScraper
 from apd_scrap.utils.retry import RetryError
+
+
+def iges_con_cambio_estado(
+    previos: Mapping[int, str], docs: Iterable[Mapping[str, Any]]
+) -> list[int]:
+    """
+    Devuelve los IGE de ofertas que cambiaron de estado en este refresco.
+
+    Solo cuenta ofertas que ya existían en `previos` (snapshot del estado
+    vigente tomado antes de guardar); las nuevas no son un cambio. El
+    resultado va ordenado por ige y sin duplicados.
+    """
+    cambiados: set[int] = set()
+    for doc in docs:
+        ige = doc.get("ige")
+        estado = doc.get("estado")
+        if not ige or not estado:
+            continue
+        anterior = previos.get(int(ige))
+        if anterior is not None and anterior != estado:
+            cambiados.add(int(ige))
+    return sorted(cambiados)
 
 
 class ScrapingPipeline:
@@ -163,6 +186,7 @@ class ScrapingPipeline:
         export_format: str = "ofertas",
         output_file: Optional[str] = None,
         incremental: bool = False,
+        detectar_cambios: bool = False,
     ) -> int:
         """
         Ejecuta el flujo completo de scraping para un distrito.
@@ -174,6 +198,10 @@ class ScrapingPipeline:
             export_excel: Si se debe exportar a Excel al finalizar
             export_format: Formato de exportación (ofertas, postulantes, both)
             output_file: Ruta personalizada de salida para Excel
+            detectar_cambios: Si es True, refresca todas las ofertas del
+                distrito, compara estados antes/después y escribe los IGE
+                que cambiaron en pendientes_cambio_estado.txt (para luego
+                actualizar sus postulantes con --lista-iges)
 
         Returns:
             int: 0 si éxito, 1 si error
@@ -185,9 +213,7 @@ class ScrapingPipeline:
                     with DatabaseConnection(self.db_path) as db:
                         fila = db.connect().execute("SELECT MAX(ige) FROM ofertas").fetchone()
                     ige_minimo = fila[0] if fila and fila[0] is not None else 0
-                    self.logger.info(
-                        "Modo incremental: trayendo ofertas con ige > %d", ige_minimo
-                    )
+                    self.logger.info("Modo incremental: trayendo ofertas con ige > %d", ige_minimo)
 
                 # Obtener datos de la API
                 api_data = scraper.fetch_all_records(distrito, ige_minimo=ige_minimo)
@@ -210,6 +236,18 @@ class ScrapingPipeline:
                     db.initialize_schema()
                     db.populate_estados()
 
+                    previos: dict[int, str] = {}
+                    if detectar_cambios:
+                        previos = {
+                            int(ige): estado
+                            for ige, estado in db.connect()
+                            .execute(
+                                "SELECT ige, estado FROM estado_historico "
+                                "WHERE visto_hasta IS NULL"
+                            )
+                            .fetchall()
+                        }
+
                     registros_guardados = db.save_ofertas(ofertas_docs, distrito)
 
                     if registros_guardados > 0:
@@ -219,6 +257,38 @@ class ScrapingPipeline:
                         self._log_validador(distrito)
                     else:
                         self.logger.warning("No se guardaron ofertas en la base de datos")
+
+                    if detectar_cambios:
+                        cambiados = iges_con_cambio_estado(previos, ofertas_docs)
+                        a_revisar: list[int] = []
+                        congeladas = 0
+                        for ige in cambiados:
+                            fila_g = db.connect().execute(
+                                "SELECT cuil_ganador FROM ofertas WHERE ige = ?", (ige,)
+                            ).fetchone()
+                            ganador = fila_g[0] if fila_g else None
+                            if ganador:
+                                # Cambió de estado y ya tiene designado: la lista
+                                # de postulantes está completa; congelar sin consultar.
+                                db.connect().execute(
+                                    "INSERT OR IGNORE INTO postulantes_congelado "
+                                    "(ige, congelado_en) VALUES (?, ?)",
+                                    (ige, datetime.now(timezone.utc).isoformat()),
+                                )
+                                congeladas += 1
+                            else:
+                                a_revisar.append(int(ige))
+                        ruta_cambios = "pendientes_cambio_estado.txt"
+                        with open(ruta_cambios, "w", encoding="utf-8") as f:
+                            f.write("\n".join(str(i) for i in a_revisar))
+                        self.logger.info(
+                            "Cambios de estado: %d | congeladas con designado: %d | "
+                            "a revisar postulantes: %d (%s)",
+                            len(cambiados),
+                            congeladas,
+                            len(a_revisar),
+                            ruta_cambios,
+                        )
 
                     if export_excel:
                         return self._export_to_excel(db, export_format, output_file)

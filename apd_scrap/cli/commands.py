@@ -29,6 +29,7 @@ class CLIArgs(NamedTuple):
     lectura: bool = False
     enviar: bool = False
     incremental: bool = False
+    detectar_cambios: bool = False
 
 
 def create_parser() -> argparse.ArgumentParser:
@@ -158,6 +159,17 @@ Para más información, visite: https://github.com/joriza/apd-scrap
         ),
     )
 
+    # Detección de cambios de estado (--detectar-cambios)
+    parser.add_argument(
+        "--detectar-cambios",
+        action="store_true",
+        help=(
+            "Refresca todas las ofertas del distrito y escribe en "
+            "pendientes_cambio_estado.txt los IGE cuyo estado cambió, "
+            "para actualizar sus postulantes con actualizar_postulantes.py"
+        ),
+    )
+
     return parser
 
 
@@ -219,4 +231,5 @@ def parse_args(args: Optional[list[str]] = None) -> CLIArgs:
         lectura=parsed_args.lectura,
         enviar=parsed_args.enviar,
         incremental=parsed_args.incremental,
+        detectar_cambios=parsed_args.detectar_cambios,
     )

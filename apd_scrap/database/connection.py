@@ -209,6 +209,14 @@ class DatabaseConnection(LoggerMixin):
             cursor.execute(CREATE_TABLE_SQL)
             cursor.execute(CREATE_TABLE_POSTULANTES_SQL)
             cursor.execute(CREATE_TABLE_ASIGNATURAS_SQL)
+            cursor.execute(
+                """
+                CREATE TABLE IF NOT EXISTS postulantes_congelado (
+                    ige INTEGER PRIMARY KEY,
+                    congelado_en TEXT NOT NULL
+                );
+                """
+            )
 
             # Crear indexes de rendimiento
             for index_sql in get_create_indexes_sql():

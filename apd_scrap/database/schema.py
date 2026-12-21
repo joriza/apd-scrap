@@ -97,6 +97,17 @@ CREATE TABLE IF NOT EXISTS estados (
 );
 """
 
+# SQL para crear la tabla de ofertas congeladas (postulantes definitivos).
+# Una oferta cerrada (Cerrada/Designada/Desierta/Finalizada/Anulada/Renunciada)
+# ya no acepta postulantes: tras la pasada final que captura los inscriptos
+# hasta el cierre, se marca aquí y nunca se vuelve a consultar la API.
+CREATE_TABLE_POSTULANTES_CONGELADO_SQL: str = """
+CREATE TABLE IF NOT EXISTS postulantes_congelado (
+    ige INTEGER PRIMARY KEY,
+    congelado_en TEXT NOT NULL
+);
+"""
+
 # SQL para crear la tabla de historial de estados de ofertas.
 # Se alimenta automáticamente en cada save_ofertas: si una oferta llega con
 # un estado distinto al vigente, se cierra el intervalo anterior (visto_hasta)

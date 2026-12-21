@@ -13,6 +13,7 @@ se pisan los registros (INSERT OR REPLACE).
 import argparse
 import random
 import time
+from datetime import datetime, timezone
 from typing import Any
 
 from apd_scrap.database.connection import DatabaseConnection
@@ -29,6 +30,10 @@ PAUSA_LARGA_MIN = 10  # segundos (mínimo de pausa larga periódica)
 PAUSA_LARGA_MAX = 20  # segundos (máximo de pausa larga periódica)
 CADA_N_CONSULTAS = 100  # cada cuántas consultas hacer la pausa larga
 
+# Estados que implican que la oferta ya no acepta postulantes: tras la
+# pasada final se congelan y no se vuelven a consultar.
+ESTADOS_CERRADOS = {"CERRADA", "DESIGNADA", "DESIERTA", "FINALIZADA", "ANULADA", "RENUNCIADA"}
+
 
 def actualizar_postulantes(
     ige_minimo: int,
@@ -36,10 +41,12 @@ def actualizar_postulantes(
     estado: str | None = None,
     lote: int = 200,
     solo_sin_postulantes: bool = False,
+    lista_iges: str | None = None,
 ) -> dict[str, Any]:
     """
     Actualiza tabla postulantes para ofertas con ige >= IGE_MINIMO
-    (opcionalmente filtradas por distrito y estado), informando avance por lote.
+    (opcionalmente filtradas por distrito, estado o lista de IGEs),
+    informando avance por lote.
 
     Args:
         ige_minimo: IGE mínimo desde el cual comenzar
@@ -47,7 +54,9 @@ def actualizar_postulantes(
         estado: si se indica, procesar solo ese estado (comparación insensible a mayúsculas)
         lote: tamaño de lote para los resúmenes de avance en pantalla
         solo_sin_postulantes: si es True, procesar solo ofertas sin postulantes en la BD
-            (completar pendientes, sin releer las ya actualizadas)
+            y no congeladas (completar pendientes, sin releer las ya actualizadas)
+        lista_iges: ruta a archivo con IGEs (uno por línea, ej. generado por
+            main.py --detectar-cambios); procesar solo esas ofertas
 
     Returns:
         dict: Estadísticas de la actualización
@@ -63,11 +72,12 @@ def actualizar_postulantes(
         cursor = conn.cursor()
 
         # SQL estático: los filtros opcionales se resuelven por parámetro.
-        filtro_sin_post = (
-            " AND NOT EXISTS (SELECT 1 FROM postulantes p WHERE p.ige = ofertas.ige)"
-            if solo_sin_postulantes
-            else ""
-        )
+        filtro_sin_post = ""
+        if solo_sin_postulantes:
+            filtro_sin_post = (
+                " AND NOT EXISTS (SELECT 1 FROM postulantes p WHERE p.ige = ofertas.ige)"
+                " AND NOT EXISTS (SELECT 1 FROM postulantes_congelado c WHERE c.ige = ofertas.ige)"
+            )
         cursor.execute(
             """
             SELECT ige, descdistrito, estado
@@ -82,7 +92,15 @@ def actualizar_postulantes(
             (ige_minimo, distrito, distrito, estado, estado),
         )
 
-        ofertas = cursor.fetchall()
+        iges_objetivo: set[int] | None = None
+        if lista_iges:
+            with open(lista_iges, encoding="utf-8") as f:
+                iges_objetivo = {int(linea) for linea in f if linea.strip()}
+            print(f"Lista de IGEs a procesar: {len(iges_objetivo)}")
+
+        ofertas = [
+            fila for fila in cursor.fetchall() if iges_objetivo is None or fila[0] in iges_objetivo
+        ]
         total_ofertas = len(ofertas)
 
         # NO cerrar la conexión aquí: save_postulantes escribe sobre ella en cada oferta.
@@ -120,6 +138,14 @@ def actualizar_postulantes(
                         lote_ini["ofertas"] += 1
                         lote_ini["postulantes"] += registros
                         print(f"{registros} postulantes")
+                        # Oferta cerrada: pasada final hecha, congelar para
+                        # no volver a consultarla nunca más.
+                        if str(estado).upper() in ESTADOS_CERRADOS:
+                            conn.execute(
+                                "INSERT OR IGNORE INTO postulantes_congelado "
+                                "(ige, congelado_en) VALUES (?, ?)",
+                                (ige, datetime.now(timezone.utc).isoformat()),
+                            )
                     else:
                         print("sin postulantes")
                         lote_ini["sin"] += 1
@@ -188,6 +214,16 @@ def main():
         help="Tamanio de lote para el resumen de avance (defecto: 200)",
     )
     parser.add_argument(
+        "--lista-iges",
+        type=str,
+        default=None,
+        metavar="RUTA",
+        help=(
+            "Archivo con IGEs (uno por linea) a procesar, ej. generado por "
+            "main.py --detectar-cambios"
+        ),
+    )
+    parser.add_argument(
         "--solo-sin-postulantes",
         action="store_true",
         help=(
@@ -217,6 +253,7 @@ def main():
         estado=args.estado,
         lote=args.lote,
         solo_sin_postulantes=args.solo_sin_postulantes,
+        lista_iges=args.lista_iges,
     )
 
     print()
