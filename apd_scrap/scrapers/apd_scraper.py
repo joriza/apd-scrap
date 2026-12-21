@@ -450,13 +450,9 @@ class APDScraper(LoggerMixin):
             )
             response.raise_for_status()
 
-            try:
-                return response.json()  # type: ignore[no-any-return]
-            except json.JSONDecodeError:
-                content = response.content
-                apparent_encoding = response.apparent_encoding
-                decoded = content.decode(apparent_encoding or "utf-8", errors="replace")
-                return json.loads(decoded)  # type: ignore[no-any-return]
+            # La API envía cp1252 sin charset: NUNCA response.json() (produce
+            # U+FFFD). Mismo tratamiento que las ofertas: json_desde_content.
+            return json_desde_content(response)
 
         except (requests.RequestException, KeyError, json.JSONDecodeError) as e:
             self.logger.error(f"Error al obtener postulantes para IGE {ige}: {e}")
