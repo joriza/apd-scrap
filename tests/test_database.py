@@ -89,9 +89,7 @@ class TestSincronizacionGanadorEncabezado:
             "puntajeganador": 52.05,
         }
         cursor = self._guardar(mock_connect, doc)
-        assert cursor.updates_ganador == [
-            ("20329871313", "DE LIMA GERVASIO", 52.05, 4282803)
-        ]
+        assert cursor.updates_ganador == [("20329871313", "DE LIMA GERVASIO", 52.05, 4282803)]
 
     @patch("apd_scrap.database.connection.sqlite3.connect")
     def test_encabezado_sin_ganador_no_toca_la_fila(self, mock_connect):

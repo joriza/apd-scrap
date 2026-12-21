@@ -213,7 +213,6 @@ class TestRunLectura:
         assert codigo == 0
         assert list(tmp_path.glob("*.pdf"))
 
-
     def test_lectura_api_inactiva_con_enviar_avisa_y_retorna_0(self, monkeypatch, tmp_path):
         """API caída tras reintentos + --enviar: avisa por Telegram y retorna 0."""
         import requests as _requests
