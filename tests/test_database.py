@@ -262,8 +262,10 @@ class TestDatabaseConnection:
             mock_connect.return_value = mock_conn
 
             with DatabaseConnection() as db:
-                # Crear oferta con todas las columnas (con valores None)
+                # Crear oferta con todas las columnas (con valores None, salvo ige:
+                # sin ige la oferta no es guardable y se descarta por deduplicación)
                 oferta = dict.fromkeys(COLUMNAS)
+                oferta["ige"] = 100
                 ofertas = [oferta]
 
                 result = db.save_ofertas(ofertas)

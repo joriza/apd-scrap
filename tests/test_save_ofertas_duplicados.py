@@ -29,3 +29,27 @@ def test_save_ofertas_deduplica_ige_repetido_con_estados_alternados(tmp_path):
 
     assert fila[0] == "DESIGNADA"  # gana el último documento
     assert len(abiertos) == 1  # una sola fila de historial abierta
+
+
+def test_save_ofertas_backfill_sin_cambio_de_estado_no_colisiona(tmp_path):
+    """Oferta existente con historial vacío y estado SIN cambio: debe crear la
+    fila abierta del historial sin chocar con la PK (caso real 2026-12-21)."""
+    ruta = str(tmp_path / "test.db")
+    db = DatabaseConnection(ruta)
+    db.initialize_schema()
+    conn = db.connect()
+    conn.execute(
+        "INSERT INTO ofertas (ige, estado, descdistrito) VALUES (300, 'DESIGNADA', 'MERLO')"
+    )
+    conn.commit()
+
+    registros = db.save_ofertas(
+        [{"ige": 300, "estado": "DESIGNADA", "descdistrito": "MERLO"}], "MERLO"
+    )
+
+    assert registros >= 1
+    abiertos = conn.execute(
+        "SELECT estado, visto_hasta FROM estado_historico WHERE ige=300 AND visto_hasta IS NULL"
+    ).fetchall()
+    conn.close()
+    assert abiertos == [("DESIGNADA", None)]

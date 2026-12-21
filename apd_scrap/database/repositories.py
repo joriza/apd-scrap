@@ -136,12 +136,17 @@ class OfertaRepository(LoggerMixin):
                     )
                 elif ige in estados_previos:
                     # había un estado previo que nunca se registró (pre-historico):
-                    # se reconstruye el intervalo anterior con duración cero-ish
-                    cursor.execute(
-                        "INSERT INTO estado_historico (ige, estado, visto_desde, visto_hasta) "
-                        "VALUES (?,?,?,?)",
-                        (ige, estados_previos[ige] or "", ahora, ahora),
-                    )
+                    # se reconstruye el intervalo anterior SOLO si difiere del
+                    # actual; si es el mismo estado, la oferta estuvo ahí todo
+                    # el tiempo y solo corresponde abrir la fila vigente (la
+                    # reconstrucción cerrada usaría la misma PK y colisionaría).
+                    anterior = estados_previos[ige]
+                    if anterior and anterior != estado:
+                        cursor.execute(
+                            "INSERT INTO estado_historico (ige, estado, visto_desde, visto_hasta) "
+                            "VALUES (?,?,?,?)",
+                            (ige, anterior, ahora, ahora),
+                        )
                 cursor.execute(
                     "INSERT INTO estado_historico (ige, estado, visto_desde, visto_hasta) "
                     "VALUES (?,?,?,NULL)",
