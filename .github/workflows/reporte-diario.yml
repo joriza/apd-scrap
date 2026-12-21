@@ -2,8 +2,8 @@ name: Reporte diario
 
 on:
   schedule:
-    # 02:00 UTC = 23:00 AR
-    - cron: '0 2 * * *'
+    # 02:13 UTC = 23:13 AR (minuto impar para evitar la congestion de los cron en punto)
+    - cron: '13 2 * * *'
   workflow_dispatch:
 
 concurrency:
