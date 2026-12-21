@@ -93,6 +93,23 @@ class OfertaRepository(LoggerMixin):
                 }
             iges = iges  # noqa: conservado para conteo
 
+            # Deduplicar por ige conservando la ÚLTIMA aparición: la API puede
+            # devolver el mismo ige varias veces con estados distintos (324
+            # duplicados verificados 2026-12-21). El documento más reciente es
+            # el válido; procesar intermedios choca con la PK del historial.
+            vistos: dict[Any, int] = {}
+            for idx, oferta in enumerate(ofertas):
+                ige_doc = oferta.get("ige")
+                if ige_doc is not None:
+                    vistos[ige_doc] = idx
+            if len(vistos) != len(ofertas):
+                self.logger.warning(
+                    "Respuesta con %d documentos duplicados (de %d); se conserva el último por ige",
+                    len(ofertas) - len(vistos),
+                    len(ofertas),
+                )
+                ofertas = [ofertas[i] for i in sorted(vistos.values())]
+
             # Usar executemany para batch insert (más eficiente)
             values_list = [tuple(oferta.get(col) for col in COLUMNAS) for oferta in ofertas]
             cursor.executemany(sql, values_list)
@@ -456,9 +473,13 @@ class PostulanteRepository(LoggerMixin):
             # El ige del parámetro tiene prioridad: algunos payloads omiten
             # el campo 'ige' en los docs y la sincronización no debe perderse
             # (hallazgo R3-005, verificado 2026-12-21 con el IGE 4443879).
-            ganador_ige = ige if ige is not None else next(
-                (doc.get("ige") for doc in postulantes if doc.get("ige") is not None),
-                None,
+            ganador_ige = (
+                ige
+                if ige is not None
+                else next(
+                    (doc.get("ige") for doc in postulantes if doc.get("ige") is not None),
+                    None,
+                )
             )
             ganadores = [
                 doc for doc in postulantes if str(doc.get("designado") or "").strip().upper() == "S"

@@ -1,0 +1,31 @@
+"""save_ofertas con IGEs duplicados en la respuesta de la API."""
+
+
+from apd_scrap.database.connection import DatabaseConnection
+
+
+def test_save_ofertas_deduplica_ige_repetido_con_estados_alternados(tmp_path):
+    """La API puede repetir un ige con estados distintos; gana el último doc
+    y el historial no debe chocar con la PK (ige, estado, visto_desde)."""
+    ruta = str(tmp_path / "test.db")
+    db = DatabaseConnection(ruta)
+    db.initialize_schema()
+
+    docs = [
+        {"ige": 100, "estado": "DESIGNADA", "descdistrito": "MERLO"},
+        {"ige": 100, "estado": "Desierta", "descdistrito": "MERLO"},
+        {"ige": 100, "estado": "DESIGNADA", "descdistrito": "MERLO"},  # vuelve atrás
+        {"ige": 200, "estado": "Publicada", "descdistrito": "MERLO"},
+    ]
+    registros = db.save_ofertas(docs, "MERLO")
+
+    assert registros >= 1
+    conn = db.connect()
+    fila = conn.execute("SELECT estado FROM ofertas WHERE ige=100").fetchone()
+    abiertos = conn.execute(
+        "SELECT estado FROM estado_historico WHERE ige=100 AND visto_hasta IS NULL"
+    ).fetchall()
+    conn.close()
+
+    assert fila[0] == "DESIGNADA"  # gana el último documento
+    assert len(abiertos) == 1  # una sola fila de historial abierta
