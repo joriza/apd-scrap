@@ -246,9 +246,7 @@ def get_insert_sql() -> str:
     """
     placeholders: str = ", ".join(["?"] * len(COLUMNAS))
     columns: str = ", ".join(COLUMNAS)
-    actualizables: str = ", ".join(
-        f"{col}=excluded.{col}" for col in COLUMNAS if col != "ige"
-    )
+    actualizables: str = ", ".join(f"{col}=excluded.{col}" for col in COLUMNAS if col != "ige")
     return (
         f"INSERT INTO ofertas ({columns}) VALUES ({placeholders}) "
         f"ON CONFLICT(ige) DO UPDATE SET {actualizables}"

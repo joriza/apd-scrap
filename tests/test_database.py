@@ -198,7 +198,9 @@ class TestDatabaseConnection:
             assert db.get_count("asignaturas_autorizadas") == len(ASIGNATURAS_AUTORIZADAS)
 
             cursor = db.connect().cursor()
-            codigos = {row[0] for row in cursor.execute("SELECT codigo FROM asignaturas_autorizadas")}
+            codigos = {
+                row[0] for row in cursor.execute("SELECT codigo FROM asignaturas_autorizadas")
+            }
             assert "EIN" in codigos, "EIN debe estar autorizada"
             assert "CCD" not in codigos, "CCD no debe estar autorizada"
             assert codigos == set(ASIGNATURAS_AUTORIZADAS)

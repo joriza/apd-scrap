@@ -69,9 +69,7 @@ def test_save_ofertas_preserva_ganador_y_puntero(tmp_path):
     )
     conn.commit()
 
-    db.save_ofertas(
-        [{"ige": 400, "estado": "DESIGNADA", "descdistrito": "MERLO"}], "MERLO"
-    )
+    db.save_ofertas([{"ige": 400, "estado": "DESIGNADA", "descdistrito": "MERLO"}], "MERLO")
 
     fila = conn.execute(
         "SELECT cuil_ganador, nombre_ganador, puntaje_ganador, cuil_puntero "

@@ -73,6 +73,7 @@ def main() -> int:
         export_format=args.export_format,
         output_file=args.output_file,
         incremental=args.incremental,
+        detectar_cambios=args.detectar_cambios,
     )
 
 

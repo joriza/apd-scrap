@@ -242,8 +242,7 @@ class ScrapingPipeline:
                             int(ige): estado
                             for ige, estado in db.connect()
                             .execute(
-                                "SELECT ige, estado FROM estado_historico "
-                                "WHERE visto_hasta IS NULL"
+                                "SELECT ige, estado FROM estado_historico WHERE visto_hasta IS NULL"
                             )
                             .fetchall()
                         }
@@ -263,9 +262,11 @@ class ScrapingPipeline:
                         a_revisar: list[int] = []
                         congeladas = 0
                         for ige in cambiados:
-                            fila_g = db.connect().execute(
-                                "SELECT cuil_ganador FROM ofertas WHERE ige = ?", (ige,)
-                            ).fetchone()
+                            fila_g = (
+                                db.connect()
+                                .execute("SELECT cuil_ganador FROM ofertas WHERE ige = ?", (ige,))
+                                .fetchone()
+                            )
                             ganador = fila_g[0] if fila_g else None
                             if ganador:
                                 # Cambió de estado y ya tiene designado: la lista

@@ -2,8 +2,6 @@
 Tests unitarios para el módulo apd_scrap.database.schema
 """
 
-import pytest
-
 from apd_scrap.database.schema import COLUMNAS, CREATE_TABLE_SQL, get_insert_sql
 
 
