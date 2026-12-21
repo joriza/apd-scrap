@@ -30,12 +30,21 @@ PAUSA_LARGA_MAX = 20  # segundos (máximo de pausa larga periódica)
 CADA_N_CONSULTAS = 100  # cada cuántas consultas hacer la pausa larga
 
 
-def actualizar_postulantes(ige_minimo: int) -> dict[str, Any]:
+def actualizar_postulantes(
+    ige_minimo: int,
+    distrito: str | None = None,
+    estado: str | None = None,
+    lote: int = 200,
+) -> dict[str, Any]:
     """
-    Actualiza tabla postulantes para ofertas con ige >= IGE_MINIMO.
+    Actualiza tabla postulantes para ofertas con ige >= IGE_MINIMO
+    (opcionalmente filtradas por distrito y estado), informando avance por lote.
 
     Args:
         ige_minimo: IGE mínimo desde el cual comenzar
+        distrito: si se indica, procesar solo ese distrito (comparación insensible a mayúsculas)
+        estado: si se indica, procesar solo ese estado (comparación insensible a mayúsculas)
+        lote: tamaño de lote para los resúmenes de avance en pantalla
 
     Returns:
         dict: Estadísticas de la actualización
@@ -50,20 +59,23 @@ def actualizar_postulantes(ige_minimo: int) -> dict[str, Any]:
         conn = db.connect()
         cursor = conn.cursor()
 
+        # SQL estático: los filtros opcionales se resuelven por parámetro.
         cursor.execute(
             """
             SELECT ige, descdistrito, estado
             FROM ofertas
             WHERE ige >= ?
+              AND (? IS NULL OR UPPER(descdistrito) = UPPER(?))
+              AND (? IS NULL OR UPPER(estado) = UPPER(?))
             ORDER BY ige
         """,
-            (ige_minimo,),
+            (ige_minimo, distrito, distrito, estado, estado),
         )
 
         ofertas = cursor.fetchall()
         total_ofertas = len(ofertas)
 
-        conn.close()
+        # NO cerrar la conexión aquí: save_postulantes escribe sobre ella en cada oferta.
 
         if not ofertas:
             print(f"No hay ofertas con ige >= {ige_minimo}")
@@ -73,6 +85,7 @@ def actualizar_postulantes(ige_minimo: int) -> dict[str, Any]:
         print()
 
         scraper = APDScraper()
+        lote_ini = {"ofertas": 0, "postulantes": 0, "errores": 0, "sin": 0}
 
         for i, (ige, distrito, estado) in enumerate(ofertas, 1):
             # Pausa larga periódica (más la corta de abajo) para no ser baneado
@@ -94,20 +107,36 @@ def actualizar_postulantes(ige_minimo: int) -> dict[str, Any]:
                         registros = db.save_postulantes(docs, ige=ige)
                         stats["ofertas_procesadas"] += 1
                         stats["postulantes_guardados"] += registros
+                        lote_ini["ofertas"] += 1
+                        lote_ini["postulantes"] += registros
                         print(f"{registros} postulantes")
                     else:
                         print("sin postulantes")
+                        lote_ini["sin"] += 1
                 else:
                     print("error en API")
                     stats["errores"] += 1
+                    lote_ini["errores"] += 1
 
             except Exception as e:
                 print(f"ERROR: {e}")
                 stats["errores"] += 1
+                lote_ini["errores"] += 1
                 continue
             finally:
                 # Pausa aleatoria breve entre consultas
                 time.sleep(random.uniform(PAUSA_MIN, PAUSA_MAX))
+
+            # Resumen de avance por lote
+            if i % lote == 0 or i == total_ofertas:
+                print(
+                    f"\n>>> LOTE completado: {i}/{total_ofertas} | "
+                    f"con postulantes: {lote_ini['ofertas']} | "
+                    f"sin postulantes: {lote_ini['sin']} | "
+                    f"errores: {lote_ini['errores']} | "
+                    f"registros guardados: {lote_ini['postulantes']}\n"
+                )
+                lote_ini = {"ofertas": 0, "postulantes": 0, "errores": 0, "sin": 0}
 
         scraper.close()
         db.close()
@@ -130,6 +159,24 @@ def main():
         default=IGE_MINIMO,
         help=f"IGE minimo desde el cual comenzar (defecto: {IGE_MINIMO})",
     )
+    parser.add_argument(
+        "--distrito",
+        type=str,
+        default=None,
+        help="Filtrar por distrito (ej: MERLO). Opcional.",
+    )
+    parser.add_argument(
+        "--estado",
+        type=str,
+        default=None,
+        help="Filtrar por estado de la oferta (ej: RENUNCIADA). Opcional.",
+    )
+    parser.add_argument(
+        "--lote",
+        type=int,
+        default=200,
+        help="Tamanio de lote para el resumen de avance (defecto: 200)",
+    )
 
     args = parser.parse_args()
 
@@ -137,9 +184,19 @@ def main():
     print("Actualizando tabla postulantes")
     print("=" * 60)
     print(f"IGE minimo: {args.ige_minimo}")
+    if args.distrito:
+        print(f"Distrito: {args.distrito}")
+    if args.estado:
+        print(f"Estado: {args.estado}")
+    print(f"Lote de avance: {args.lote}")
     print()
 
-    stats = actualizar_postulantes(args.ige_minimo)
+    stats = actualizar_postulantes(
+        args.ige_minimo,
+        distrito=args.distrito,
+        estado=args.estado,
+        lote=args.lote,
+    )
 
     print()
     print("=" * 60)
