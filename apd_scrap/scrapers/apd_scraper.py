@@ -18,6 +18,41 @@ from apd_scrap.utils.retry import retry_with_backoff
 from apd_scrap.utils.ssl_adapter import CustomHttpAdapter, LegacyHttpAdapter
 
 
+def json_desde_content(response: "requests.Response") -> dict[str, Any]:
+    """Decodifica el JSON desde response.content con tolerancia de charset.
+
+    La API de ABC envía bytes cp1252 con content-type application/json sin
+    charset: requests.json() decodifica como UTF-8 con errors='replace' y
+    produce U+FFFD en acentos/eñe (diagnóstico 2026-12-20). Aquí se decodifica
+    desde el contenido crudo: UTF-8 estricto primero, cp1252 como fallback
+    (el contenido real de esta API), sin reemplazos silenciosos.
+
+    Raises:
+        json.JSONDecodeError: si el contenido no es JSON válido en ningún
+            charset probado.
+    """
+    content = response.content
+    for encoding in ("utf-8", "cp1252"):
+        try:
+            return json.loads(content.decode(encoding))  # type: ignore[no-any-return]
+        except UnicodeDecodeError:
+            continue
+        except json.JSONDecodeError:
+            continue
+    # último recurso: aparent_encoding con reemplazos; si el contenido no
+    # es JSON válido, json.JSONDecodeError se propaga al caller (_fetch_data
+    # ya lo captura y convierte en FetchError).
+    encoding = getattr(response, "apparent_encoding", None) or "utf-8"
+    try:
+        return json.loads(content.decode(encoding, errors="replace"))  # type: ignore[no-any-return]
+    except json.JSONDecodeError as e:
+        raise json.JSONDecodeError(
+            f"Contenido no decodificable a JSON (utf-8, cp1252 y {encoding}): {e}",
+            e.doc,
+            e.pos,
+        ) from e
+
+
 class APIResponse:
     """
     Estructura de respuesta esperada de la API.
@@ -250,19 +285,15 @@ class APDScraper(LoggerMixin):
             response.raise_for_status()
 
             try:
-                data = response.json()
+                # Decodificación desde content con tolerancia de charset:
+                # la API manda cp1252 sin charset y response.json() produce
+                # U+FFFD (ver json_desde_content). NUNCA usar response.json().
+                data = json_desde_content(response)
                 self.logger.debug("Respuesta JSON decodificada correctamente")
-                return data  # type: ignore[no-any-return]
-            except json.JSONDecodeError:
-                # Fallback para problemas de codificación
-                self.logger.warning("JSON decode error, usando fallback")
-                try:
-                    encoding = response.apparent_encoding or "utf-8"
-                    data = json.loads(response.content.decode(encoding))
-                    return data  # type: ignore[no-any-return]
-                except (UnicodeDecodeError, json.JSONDecodeError) as e:
-                    self.logger.error(f"Fallback de decodificación falló: {e}")
-                    raise FetchError(f"La respuesta de la API no es un JSON válido: {e}") from e
+                return data
+            except json.JSONDecodeError as e:
+                self.logger.error(f"Contenido no decodificable a JSON: {e}")
+                raise FetchError(f"La respuesta de la API no es un JSON válido: {e}") from e
 
         except json.JSONDecodeError as e:
             self.logger.error(
