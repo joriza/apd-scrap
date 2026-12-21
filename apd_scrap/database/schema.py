@@ -230,9 +230,11 @@ def get_insert_sql() -> str:
     """
     Genera la sentencia SQL para insertar/actualizar ofertas.
 
-    Esta función genera dinámicamente la sentencia INSERT OR REPLACE
-    utilizando todas las columnas definidas en COLUMNAS con el
-    número apropiado de placeholders '?'.
+    Esta función genera un UPSERT parametrizado con las columnas de
+    COLUMNAS. Al conflictuar el ige, actualiza SOLO esas columnas: las
+    columnas de ganador/puntero (que la API de encabezados no trae) se
+    preservan intactas. INSERT OR REPLACE las anulaba a NULL en cada
+    refresco de encabezados (bug verificado 2026-12-21).
 
     Returns:
         str: Sentencia SQL preparada con placeholders
@@ -240,11 +242,17 @@ def get_insert_sql() -> str:
     Example:
         >>> sql = get_insert_sql()
         >>> print(sql)
-        INSERT OR REPLACE INTO ofertas (ige, estado, ...) VALUES (?, ?, ...)
+        INSERT INTO ofertas (ige, estado, ...) VALUES (?, ?, ...) ON CONFLICT(ige) DO UPDATE SET ...
     """
     placeholders: str = ", ".join(["?"] * len(COLUMNAS))
     columns: str = ", ".join(COLUMNAS)
-    return f"INSERT OR REPLACE INTO ofertas ({columns}) VALUES ({placeholders})"
+    actualizables: str = ", ".join(
+        f"{col}=excluded.{col}" for col in COLUMNAS if col != "ige"
+    )
+    return (
+        f"INSERT INTO ofertas ({columns}) VALUES ({placeholders}) "
+        f"ON CONFLICT(ige) DO UPDATE SET {actualizables}"
+    )
 
 
 def get_insert_estados_sql() -> str:

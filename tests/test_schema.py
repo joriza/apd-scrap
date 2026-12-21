@@ -95,10 +95,11 @@ class TestGetInsertSQL:
         sql = get_insert_sql()
         assert "INSERT" in sql.upper()
 
-    def test_get_insert_sql_contiene_replace(self):
-        """Verifica que el SQL contenga OR REPLACE."""
+    def test_get_insert_sql_upsert_preserva_ganador(self):
+        """Verifica que el SQL sea un UPSERT que no pise columnas de ganador."""
         sql = get_insert_sql()
-        assert "REPLACE" in sql.upper()
+        assert "ON CONFLICT(IGE) DO UPDATE SET" in sql.upper()
+        assert "REPLACE" not in sql.upper()
 
     def test_get_insert_sql_contiene_ofertas(self):
         """Verifica que el SQL contenga la tabla ofertas."""
