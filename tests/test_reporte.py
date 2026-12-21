@@ -38,7 +38,7 @@ class TestGenerarPdf:
         generar_pdf("2026-12-21", "MERLO", [], [], {}, "test.pdf", publicadas=45)
         assert (tmp_path / "test.pdf").stat().st_size > 0
         texto = PdfReader("test.pdf").pages[0].extract_text()
-        assert "45 Publicadas (API)" in texto
+        assert "45 Publicadas" in texto
 
     def test_pdf_sin_publicadas_mantiene_formato_previo(self, tmp_path, monkeypatch):
         """Sin el total (param opcional), el PDF se genera igual que antes."""

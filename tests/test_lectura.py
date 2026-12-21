@@ -113,9 +113,7 @@ class TestRunLectura:
         assert codigo == 1
         assert any("No hay ofertas Publicadas" in r.message for r in caplog.records)
 
-    def test_lectura_sin_ofertas_con_enviar_manda_latido_y_retorna_0(
-        self, monkeypatch, tmp_path
-    ):
+    def test_lectura_sin_ofertas_con_enviar_manda_latido_y_retorna_0(self, monkeypatch, tmp_path):
         """Sin ofertas y --enviar: envía mensaje de latido y retorna 0."""
         import apd_scrap.utils.telegram as telegram_mod
 
@@ -163,6 +161,57 @@ class TestRunLectura:
         assert codigo == 1
         assert any("TELEGRAM_CHAT_ID" in r.message for r in caplog.records)
         # Nada se envió pero el PDF igual se generó (sin BD)
+        assert list(tmp_path.glob("*.pdf"))
+
+
+    def test_lectura_sin_elegibles_ni_caidas_con_enviar_manda_texto_sin_pdf(
+        self, monkeypatch, tmp_path
+    ):
+        """Reporte vacío (0 elegibles, 0 caídas) + --enviar: mensaje de texto,
+        sin PDF (el copete es suficiente; decisión del usuario 2026-12-21)."""
+        import apd_scrap.utils.telegram as telegram_mod
+
+        enviados = []
+        monkeypatch.setattr(
+            telegram_mod,
+            "send_mensaje",
+            lambda texto, chat: enviados.append((texto, chat)) or True,
+        )
+        monkeypatch.setenv("TELEGRAM_CHAT_ID", "942975546")
+        monkeypatch.chdir(tmp_path)
+        # materia fuera de las autorizadas: cand vacío → 0 elegibles, 0 caídas
+        doc = _doc()
+        doc["areaincumbencia"] = "MATERIA_INEXISTENTE"
+        data = {"response": {"docs": [doc]}}
+        pipeline = ScrapingPipeline(
+            logger=logging.getLogger("test_lectura_vacio_enviar"),
+            scraper=FakeScraper(data),
+        )
+        codigo = pipeline.run_lectura("MERLO", enviar=True)
+        assert codigo == 0
+        assert len(enviados) == 1
+        assert "Publicadas (API)" in enviados[0][0]
+        assert not list(tmp_path.glob("*.pdf"))
+
+    def test_lectura_sin_elegibles_envio_fallido_genera_pdf_respaldo(
+        self, monkeypatch, tmp_path
+    ):
+        """Si el mensaje no se pudo enviar, respaldo con el PDF (que trae
+        el total Publicadas para confirmar que la API devolvió datos)."""
+        import apd_scrap.utils.telegram as telegram_mod
+
+        monkeypatch.setattr(telegram_mod, "send_mensaje", lambda texto, chat: False)
+        monkeypatch.setenv("TELEGRAM_CHAT_ID", "942975546")
+        monkeypatch.chdir(tmp_path)
+        doc = _doc()
+        doc["areaincumbencia"] = "MATERIA_INEXISTENTE"
+        data = {"response": {"docs": [doc]}}
+        pipeline = ScrapingPipeline(
+            logger=logging.getLogger("test_lectura_vacio_falla"),
+            scraper=FakeScraper(data),
+        )
+        codigo = pipeline.run_lectura("MERLO", enviar=True)
+        assert codigo == 0
         assert list(tmp_path.glob("*.pdf"))
 
 

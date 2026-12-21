@@ -137,7 +137,7 @@ def generar_pdf(
     pdf.set_font("uni", "", 10)
     resumen = f"{len(cand)} incumbencias → {len(elegidos)} elegibles, "
     if publicadas is not None:
-        resumen = f"{publicadas} Publicadas (API) · {resumen}"
+        resumen = f"{publicadas} Publicadas · {resumen}"
     resumen += f"{len(causas)} caídas · orden: situación de revista (alfabético), ige"
     pdf.cell(0, 7, resumen, new_x="LMARGIN", new_y="NEXT")
     pdf.ln(3)

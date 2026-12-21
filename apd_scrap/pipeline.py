@@ -101,6 +101,59 @@ class ScrapingPipeline:
         except Exception as e:  # noqa: BLE001 - el validador no debe romper la ingesta
             self.logger.warning(f"Validador no pudo ejecutarse: {e}")
 
+    def _reportar_vacio(
+        self,
+        fecha_label: str,
+        distrito: str,
+        incumbencias: int,
+        publicadas: int,
+        ruta: str,
+        enviar: bool,
+    ) -> int:
+        """Sin elegibles ni caídas: mensaje de texto en vez de PDF vacío.
+
+        Con enviar=True manda el copete como mensaje (el copete basta para
+        confirmar que la API devolvió datos). Si el envío falla, genera el
+        PDF como respaldo. Sin enviar, genera el PDF de siempre.
+        """
+        from apd_scrap.reporte import generar_pdf
+
+        if not enviar:
+            generar_pdf(
+                fecha_label,
+                distrito,
+                [],
+                [],
+                {},
+                ruta,
+                publicadas=publicadas,
+            )
+            self.logger.info("Modo lectura completado (sin elegibles): nada fue persistido")
+            return 0
+        from apd_scrap.utils.telegram import construir_caption, send_mensaje
+
+        chat_id = os.environ.get("TELEGRAM_CHAT_ID")
+        if not chat_id:
+            self.logger.error("TELEGRAM_CHAT_ID ausente: no se envía por Telegram")
+            return 1
+        copete = construir_caption(
+            fecha_label, distrito, incumbencias, 0, 0, publicadas
+        )
+        if send_mensaje(copete, int(chat_id)):
+            self.logger.info("Modo lectura completado (reporte vacío por mensaje): nada fue persistido")
+            return 0
+        self.logger.warning("No se pudo enviar el mensaje; respaldo con PDF")
+        generar_pdf(
+            fecha_label,
+            distrito,
+            [],
+            [],
+            {},
+            ruta,
+            publicadas=publicadas,
+        )
+        return 0
+
     def _avisar_sin_ofertas(self, distrito: str, enviar: bool) -> int:
         """Latido de actividad: días sin ofertas activas igual notifican.
 
@@ -172,6 +225,14 @@ class ScrapingPipeline:
 
                 fecha_label = datetime.now().strftime("%Y-%m-%d")
                 ruta = datetime.now().strftime("%y%m%d-%H%M") + "-Ofertas-APD.pdf"
+
+                if not elegidos and not causas:
+                    # Reporte vacío: el copete es suficiente (decisión del
+                    # usuario 2026-12-21); el PDF sin filas pierde sentido.
+                    return self._reportar_vacio(
+                        fecha_label, distrito, len(cand), len(docs), ruta, enviar
+                    )
+
                 generar_pdf(
                     fecha_label,
                     distrito,
