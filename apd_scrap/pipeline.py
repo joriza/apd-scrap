@@ -136,11 +136,11 @@ class ScrapingPipeline:
         if not chat_id:
             self.logger.error("TELEGRAM_CHAT_ID ausente: no se envía por Telegram")
             return 1
-        copete = construir_caption(
-            fecha_label, distrito, incumbencias, 0, 0, publicadas
-        )
+        copete = construir_caption(fecha_label, distrito, incumbencias, 0, 0, publicadas)
         if send_mensaje(copete, int(chat_id)):
-            self.logger.info("Modo lectura completado (reporte vacío por mensaje): nada fue persistido")
+            self.logger.info(
+                "Modo lectura completado (reporte vacío por mensaje): nada fue persistido"
+            )
             return 0
         self.logger.warning("No se pudo enviar el mensaje; respaldo con PDF")
         generar_pdf(

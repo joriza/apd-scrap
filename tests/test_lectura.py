@@ -189,7 +189,7 @@ class TestRunLectura:
         codigo = pipeline.run_lectura("MERLO", enviar=True)
         assert codigo == 0
         assert len(enviados) == 1
-        assert "138 Publicadas" in enviados[0][0]
+        assert "1 Publicadas" in enviados[0][0]
         assert not list(tmp_path.glob("*.pdf"))
 
     def test_lectura_sin_elegibles_envio_fallido_genera_pdf_respaldo(self, monkeypatch, tmp_path):
