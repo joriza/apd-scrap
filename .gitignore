@@ -94,3 +94,7 @@ dmypy.json
 
 # Helpers locales
 op.bat
+
+# Backups de la base de datos (generados con main.py --backup)
+backups/
+*.sql.gz

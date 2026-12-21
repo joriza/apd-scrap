@@ -30,6 +30,7 @@ class CLIArgs(NamedTuple):
     enviar: bool = False
     incremental: bool = False
     detectar_cambios: bool = False
+    backup: bool = False
 
 
 def create_parser() -> argparse.ArgumentParser:
@@ -170,6 +171,16 @@ Para más información, visite: https://github.com/joriza/apd-scrap
         ),
     )
 
+    # Backup SQL comprimido (--backup)
+    parser.add_argument(
+        "--backup",
+        action="store_true",
+        help=(
+            "Genera un backup SQL comprimido de la base de datos en "
+            "backups/ (ignorado por Git) y finaliza"
+        ),
+    )
+
     return parser
 
 
@@ -232,4 +243,5 @@ def parse_args(args: Optional[list[str]] = None) -> CLIArgs:
         enviar=parsed_args.enviar,
         incremental=parsed_args.incremental,
         detectar_cambios=parsed_args.detectar_cambios,
+        backup=parsed_args.backup,
     )

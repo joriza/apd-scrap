@@ -51,6 +51,13 @@ def main() -> int:
     args = parse_args()
     distrito = args.distrito.upper()
 
+    # Backup y salir (no requiere distrito ni scraping)
+    if args.backup:
+        from apd_scrap.database.backup import crear_backup
+
+        crear_backup(config.DB_PATH if hasattr(config, "DB_PATH") else "apd.db")
+        return 0
+
     logger.info("APD-Scrap iniciado - Versión 2.3.0")
     logger.info(f"Distrito seleccionado: {distrito}")
 
