@@ -1,30 +1,41 @@
 # Preparación para publicar el proyecto en GitHub
 
-Registrado: 2026-12-20 · Rama: `261220-preparacion-publicacion` · Estado: checklist para la limpieza previa al hosteo
+Registrado: 2026-12-20 · Rama: `261220-preparacion-publicacion` · Estado: **limpieza de historial ejecutada** (2026-12-20) — ver sección "Régimen de la base de datos"
 
 ## Objetivo
 
 Publicar apd-scrap como repositorio público en GitHub, ejecutable también
 por GitHub Actions (ver `docs/BACKLOG_GITHUB_ACTIONS.md`).
 
+## Régimen de la base de datos (2026-12-20, ejecutado)
+
+Limpieza de historial realizada en tres partes:
+
+1. **Ramas antiguas eliminadas** (8 locales + sus pares remotas, incluida
+   `feat/show-latest-offers-*`) + `gc --prune=now --aggressive`:
+   `.git` 3,0 GB → 47 MB.
+2. **`git filter-repo --path apd.db --invert-paths`**: 0 versiones de la
+   BD en todo el historial (antes 12 blobs / 523 MB). `.git` final: **19 MB**.
+   Remoto re-alineado por el usuario con push `--force` (filter-repo
+   des-configura `origin`; volver a agregar y pushear a mano).
+3. **Régimen vigente**: `apd.db` vive SOLO local, ignorada (`*.db` en
+   `.gitignore`). Respaldo/versionado por **dump SQL comprimido**:
+   ```bash
+   python -c "import sqlite3;open('apd_dump.sql','w',encoding='utf-8').write('\n'.join(sqlite3.connect('apd.db').iterdump()))"
+   # luego comprimir: apd_dump.sql.gz (11,5 MB con gzip -9; la BD es 60 MB)
+   # restaurar: leer el dump y ejecutar con executescript sobre una BD vacia
+   ```
+   El dump de texto delta-comprime bien en Git/Actions; el binario SQLite no.
+   Referencia: `docs/BACKLOG_GITHUB_ACTIONS.md` (artefactos de la corrida
+   diaria).
+
 ## Checklist antes de publicar (decisión y acción del usuario)
 
 ### 1. Datos personales: `apd.db` NO debe publicarse
 
-- `apd.db` está **trackeada** en el repo y contiene datos reales de
-  postulantes y docentes (CUIL, apellidos y nombres, puntajes). Publicarla
-  en un repo público expone datos personales — **retirarla del repo**:
-  ```bash
-  git rm --cached apd.db          # la des-trackea, conserva el archivo local
-  ```
-  y descomentar `*.db` en `.gitignore` (línea 37, hoy `#*.db`).
-- La BD se preserva localmente; para Actions, el commit-back semanal de la
-  BD (backlog) requiere **repo privado** o un almacenamiento externo —
-  decisión ya anotada como abierta en el backlog.
-- Nota: retirar el archivo del HEAD no borra el historial: en commits
-  anteriores sigue la BD con esos datos. Si eso es inaceptable, la opción
-  es arrancar el repo público sin historial (nuevo repo) o limpiar el
-  historial (git filter-repo). Decisión del usuario.
+- **RESUELTO (2026-12-20)**: la BD y sus 12 versiones históricas fueron
+  retiradas de todo el historial con `git filter-repo`; `*.db` ignorado.
+  El punto queda como registro de la decisión.
 
 ### 2. Secretos
 
@@ -55,14 +66,14 @@ por GitHub Actions (ver `docs/BACKLOG_GITHUB_ACTIONS.md`).
 - Pendiente cuando se publique: LICENSE si se quiere licencia formal
   (hoy no hay).
 
-## Estado de las ramas al 2026-12-20
+## Estado de las ramas al 2026-12-20 (post-rewritura)
 
-- `main` → `71a1db6` (L13: sincronización embudo_actos v3 exacta).
-- `261220-informe-pdf-telegram` → notificador Telegram + PDF + parser v3
-  (merged a main).
+- `main` → `cb14d0f` (L13) — reescrita sin apd.db, forzada al remoto.
+- `261220-informe-pdf-telegram` → mismo árbol que main, sin apd.db.
 - `261220-preparacion-publicacion` → esta documentación (rama actual).
-- Sin commitear por decisión: `apd.db` (datos personales), `.env.example`
-  (bloqueado por política de seguridad), PDFs de prueba locales.
+- Remoto: solo estas 3 ramas; el resto eliminado del histórico.
+- Sin commitear por decisión: `apd.db` (solo local), `.env.example`,
+  PDF/Excel de prueba locales.
 
 ## Próximos pasos sugeridos
 
