@@ -2,6 +2,8 @@
 
 Registrado: 2026-12-20 · Estado: **intención confirmada por el usuario** ("seguro que lo hacemos") · Pendiente de implementar
 
+> Alternativa en evaluación ante la no ejecución programada de Actions: `docs/BACKLOG_VPS_GRATUITO.md`.
+
 ## Objetivo
 
 Ejecutar apd-scrap una vez por día en GitHub Actions (capa gratuita), con persistencia del estado entre corridas para conservar el historial completo de la base de datos.
