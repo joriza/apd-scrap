@@ -7,6 +7,7 @@ embudo ya calculados (apd_scrap.embudo.evaluar) — no consulta la BD.
 """
 
 import logging
+import os
 from collections.abc import Mapping
 from datetime import datetime
 from pathlib import Path
@@ -87,6 +88,16 @@ def _tabla(pdf: FPDF, filas: list[tuple], headers: list[str], fill: bool):
         pdf.ln()
 
 
+def texto_ejecucion() -> str:
+    """Describe el modo real de la ejecución (último renglón del informe)."""
+    evento = os.environ.get("GITHUB_EVENT_NAME", "")
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        if evento == "schedule":
+            return "ejecución automática programada (GitHub Actions)"
+        return "ejecución manual desde GitHub Actions"
+    return "ejecución manual local"
+
+
 def generar_pdf(
     fecha_label: str,
     distrito: str,
@@ -103,7 +114,7 @@ def generar_pdf(
     fuente = _fuente_ttf()
     pdf.add_font("uni", "", fuente)
     pdf.add_font("uni", "B", fuente)
-    pdf.set_title(f"Simulación embudo APD {fecha_label}")
+    pdf.set_title(f"Embudo APD {fecha_label}")
     pdf.alias_nb_pages()
     pdf.add_page()
 
@@ -111,7 +122,7 @@ def generar_pdf(
     pdf.cell(
         0,
         8,
-        f"Simulación embudo APD — {fecha_label}, distrito {distrito} (ofertas Publicadas)",
+        f"Embudo APD — {fecha_label}, distrito {distrito} (ofertas Publicadas)",
         new_x="LMARGIN",
         new_y="NEXT",
     )
@@ -119,7 +130,7 @@ def generar_pdf(
     pdf.cell(
         0,
         7,
-        f"{len(cand)} autorizadas → {len(elegidos)} elegibles, "
+        f"{len(cand)} incumbencias → {len(elegidos)} elegibles, "
         f"{len(causas)} caídas · orden: situación de revista (alfabético), ige",
         new_x="LMARGIN",
         new_y="NEXT",
@@ -174,8 +185,7 @@ def generar_pdf(
     pdf.cell(
         0,
         5,
-        f"Generado: {datetime.now().strftime('%Y-%m-%d %H:%M')} — "
-        f"corrida determinista, solo por orden del usuario",
+        f"Generado: {datetime.now().strftime('%Y-%m-%d %H:%M')} — {texto_ejecucion()}",
         new_x="LMARGIN",
         new_y="NEXT",
     )

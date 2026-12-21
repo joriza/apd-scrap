@@ -20,12 +20,12 @@ TELEGRAM_API = "https://api.telegram.org/bot{token}/sendDocument"
 
 
 def construir_caption(
-    fecha_fin: str, distrito: str, autorizadas: int, elegibles: int, caidas: int
+    fecha_fin: str, distrito: str, incumbencias: int, elegibles: int, caidas: int
 ) -> str:
-    """Copete del informe, formato validado por el usuario (2026-12-20)."""
+    """Copete del informe, formato validado por el usuario (2026-12-21)."""
     return (
-        f"Simulación embudo APD — {fecha_fin} {distrito}: "
-        f"{autorizadas} autorizadas, {elegibles} elegibles, {caidas} caídas"
+        f"Embudo APD — {fecha_fin} {distrito}: "
+        f"{incumbencias} incumbencias, {elegibles} elegibles, {caidas} caídas"
     )
 
 
