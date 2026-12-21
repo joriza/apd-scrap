@@ -124,7 +124,7 @@ class APDScraper(LoggerMixin):
         self.logger.debug("Sesión HTTP configurada con SSL adapter personalizado")
         return session
 
-    def get_total_records(self, distrito: str) -> int:
+    def get_total_records(self, distrito: str, estado: Optional[str] = None) -> int:
         """
         Obtiene el número total de registros para un distrito.
 
@@ -133,6 +133,7 @@ class APDScraper(LoggerMixin):
 
         Args:
             distrito: Nombre del distrito (no sensible a mayúsculas)
+            estado: Filtro server-side por estado (ej. 'publicada')
 
         Returns:
             int: Número total de registros disponibles. Retorna 0 si
@@ -145,22 +146,25 @@ class APDScraper(LoggerMixin):
             Hay 6759 ofertas en Merlo
         """
         self.logger.debug(f"Obteniendo conteo total de registros para distrito: {distrito}")
-        params = self.config.get_api_query_params(distrito, rows=1)
+        params = self.config.get_api_query_params(distrito, rows=1, estado=estado)
         data = self._fetch_data(params)
 
         total = int(data.get("response", {}).get("numFound", 0))
         self.logger.debug(f"Total de registros encontrados: {total}")
         return total
 
-    def fetch_all_records(self, distrito: str) -> Optional[dict[str, Any]]:
+    def fetch_all_records(
+        self, distrito: str, estado: Optional[str] = None
+    ) -> Optional[dict[str, Any]]:
         """
         Obtiene todos los registros de un distrito.
 
-        Este método primero obtiene el conteo total de registros y
+        Este método primero obtiene el conteo total y
         luego descarga todos los datos en una sola solicitud.
 
         Args:
             distrito: Nombre del distrito a consultar
+            estado: Filtro server-side por estado (ej. 'publicada')
 
         Returns:
             Optional[Dict[str, Any]]: Datos completos de la API o
@@ -176,7 +180,7 @@ class APDScraper(LoggerMixin):
             Descargados 6759 documentos
         """
         # Primero obtener el total
-        total = self.get_total_records(distrito)
+        total = self.get_total_records(distrito, estado=estado)
 
         if total == 0:
             self.logger.warning(f"No se encontraron registros para el distrito {distrito}.")
@@ -187,7 +191,7 @@ class APDScraper(LoggerMixin):
         )
 
         # Obtener todos los registros
-        params = self.config.get_api_query_params(distrito, rows=total)
+        params = self.config.get_api_query_params(distrito, rows=total, estado=estado)
         data = self._fetch_data(params)
 
         if data:
@@ -258,9 +262,7 @@ class APDScraper(LoggerMixin):
                     return data  # type: ignore[no-any-return]
                 except (UnicodeDecodeError, json.JSONDecodeError) as e:
                     self.logger.error(f"Fallback de decodificación falló: {e}")
-                    raise FetchError(
-                        f"La respuesta de la API no es un JSON válido: {e}"
-                    ) from e
+                    raise FetchError(f"La respuesta de la API no es un JSON válido: {e}") from e
 
         except json.JSONDecodeError as e:
             self.logger.error(

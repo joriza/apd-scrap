@@ -18,12 +18,16 @@ class CLIArgs(NamedTuple):
         export_excel: Si se debe exportar a formato Excel
         export_format: Formato de exportación (ofertas, postulantes, both)
         output_file: Ruta personalizada para archivo de salida
+        lectura: Modo lectura stateless (sin persistencia en BD ni JSON)
+        enviar: Enviar el informe por Telegram (usa con --lectura)
     """
 
     distrito: str
     export_excel: bool = False
     export_format: str = "ofertas"
     output_file: Optional[str] = None
+    lectura: bool = False
+    enviar: bool = False
 
 
 def create_parser() -> argparse.ArgumentParser:
@@ -96,7 +100,7 @@ Para más información, visite: https://github.com/joriza/apd-scrap
     parser.add_argument(
         "--export-excel",
         action="store_true",
-        help="Exportar datos a formato Excel después de descargar"
+        help="Exportar datos a formato Excel después de descargar",
     )
 
     parser.add_argument(
@@ -120,6 +124,26 @@ Para más información, visite: https://github.com/joriza/apd-scrap
             "Ruta personalizada para archivo Excel de salida. "
             "Si no se especifica, se genera un nombre automático "
             "con timestamp en el directorio actual"
+        ),
+    )
+
+    # Modo lectura stateless (--lectura) y envío por Telegram (--enviar)
+    parser.add_argument(
+        "--lectura",
+        action="store_true",
+        help=(
+            "Modo lectura stateless: trae solo ofertas Publicadas de la API, "
+            "ejecuta el embudo en memoria y genera el informe PDF; "
+            "NO persiste nada en la base de datos ni JSON"
+        ),
+    )
+
+    parser.add_argument(
+        "--enviar",
+        action="store_true",
+        help=(
+            "Enviar el informe por Telegram "
+            "(requiere TELEGRAM_BOT_TOKEN y TELEGRAM_CHAT_ID; usa con --lectura)"
         ),
     )
 
@@ -169,14 +193,18 @@ def parse_args(args: Optional[list[str]] = None) -> CLIArgs:
     # Validar parámetros de exportación
     if parsed_args.export_excel:
         if parsed_args.export_format not in ["ofertas", "postulantes", "both"]:
-            parser.error("Formato de exportación inválido. Debe ser 'ofertas', 'postulantes' o 'both'")
-        
-        if parsed_args.output_file and not parsed_args.output_file.lower().endswith('.xlsx'):
+            parser.error(
+                "Formato de exportación inválido. Debe ser 'ofertas', 'postulantes' o 'both'"
+            )
+
+        if parsed_args.output_file and not parsed_args.output_file.lower().endswith(".xlsx"):
             parser.error("El archivo de salida debe tener extensión .xlsx")
 
     return CLIArgs(
         distrito=parsed_args.distrito.strip(),
         export_excel=parsed_args.export_excel,
         export_format=parsed_args.export_format,
-        output_file=parsed_args.output_file
+        output_file=parsed_args.output_file,
+        lectura=parsed_args.lectura,
+        enviar=parsed_args.enviar,
     )

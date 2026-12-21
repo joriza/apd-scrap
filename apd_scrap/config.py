@@ -288,20 +288,28 @@ class Config:
 
         return value
 
-    def get_api_query_params(self, distrito: str, rows: int = 0) -> dict[str, Any]:
+    def get_api_query_params(
+        self, distrito: str, rows: int = 0, estado: Optional[str] = None
+    ) -> dict[str, Any]:
         """
         Genera los parámetros de consulta para la API.
 
         Args:
             distrito: Nombre del distrito a consultar
             rows: Número de filas a obtener (0 = todas)
+            estado: Filtro server-side por estado (ej. 'publicada').
+                La API indexa el estado en minúsculas (verificado 2026-12-20:
+                fq='descdistrito:MERLO AND estado:publicada' -> 6 resultados).
 
         Returns:
             Diccionario con parámetros de consulta
         """
+        fq = f"descdistrito:{distrito.upper()}"
+        if estado:
+            fq = f"{fq} AND estado:{estado.lower()}"
         params: dict[str, Any] = {
             "q": "*:*",
-            "fq": f"descdistrito:{distrito.upper()}",
+            "fq": fq,
             "wt": "json",
         }
 

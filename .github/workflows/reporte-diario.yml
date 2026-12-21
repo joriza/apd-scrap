@@ -1,0 +1,35 @@
+name: Reporte diario
+
+on:
+  schedule:
+    # 02:00 UTC = 23:00 AR
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: reporte-diario
+  cancel-in-progress: false
+
+jobs:
+  reporte:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Instalar dependencias y fuente para el PDF
+        run: |
+          pip install -r requirements-prod.txt
+          sudo apt-get update -q && sudo apt-get install -y -q fonts-dejavu-core
+
+      - name: Corrida modo lectura (sin persistencia)
+        run: python main.py --lectura --enviar -d merlo
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}

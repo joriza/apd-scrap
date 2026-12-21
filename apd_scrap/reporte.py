@@ -1,0 +1,187 @@
+"""Generación del informe PDF del embudo (formato validado por el usuario).
+
+Puerto a producción de zz-no-utilizados/simulacion_pdf.py: mismo diseño
+(A4 horizontal, fuente TTF embebida, encabezado azul #4472C4, caídas rosa
+#FCE4EC, un Motivo por caída con precedencia). Recibe los resultados del
+embudo ya calculados (apd_scrap.embudo.evaluar) — no consulta la BD.
+"""
+
+import logging
+from collections.abc import Mapping
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+from fpdf import FPDF
+
+logger = logging.getLogger(__name__)
+
+FUENTES = [
+    "C:/Windows/Fonts/aruni.ttf",
+    "C:/Windows/Fonts/ARIALUNI.TTF",
+    "C:/Windows/Fonts/arial.ttf",
+    # runners Linux (GitHub Actions: apt-get install fonts-dejavu-core)
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+]
+AZUL = (68, 114, 196)
+ROSA = (252, 228, 236)
+ANCHOS = [14, 20, 16, 18, 58, 60, 34]
+
+
+class _InformePDF(FPDF):
+    def footer(self):
+        self.set_y(-15)
+        self.set_font("uni", "", 8)
+        self.cell(
+            0, 10, f"Página {self.page_no()}/{{nb}} — informe generado automáticamente", align="C"
+        )
+
+
+def _fuente_ttf() -> str:
+    for f in FUENTES:
+        if Path(f).exists():
+            return f
+    raise FileNotFoundError("No se encontró una fuente TTF para el PDF")
+
+
+def _fila_oferta(row: Mapping[str, Any], motivo: str = "") -> tuple:
+    srev = "Prov." if row["supl_revista"] == "P" else "Supl."
+    horario = "; ".join(
+        f"{ab} {str(row[dia]).strip()}"
+        for dia, ab in [
+            ("lunes", "LU"),
+            ("martes", "MA"),
+            ("miercoles", "MI"),
+            ("jueves", "JU"),
+            ("viernes", "VI"),
+            ("sabado", "SA"),
+        ]
+        if row[dia] and str(row[dia]).strip()
+    )
+    return (
+        srev,
+        row["ige"],
+        row["areaincumbencia"] or "",
+        ((row["escuela"] or "").strip())[-6:],
+        (row["domiciliodesempeno"] or "").strip(),
+        horario,
+        motivo,
+    )
+
+
+def _tabla(pdf: FPDF, filas: list[tuple], headers: list[str], fill: bool):
+    pdf.set_font("uni", "B", 8)
+    pdf.set_fill_color(*AZUL)
+    pdf.set_text_color(255, 255, 255)
+    for h, a in zip(headers, ANCHOS):
+        pdf.cell(a, 6, h, border=1, fill=True)
+    pdf.ln()
+    pdf.set_text_color(0, 0, 0)
+    for fila in filas:
+        if fill:
+            pdf.set_fill_color(*ROSA)
+        pdf.set_font("uni", "", 8)
+        for valor, a in zip(fila, ANCHOS):
+            pdf.cell(a, 6, str(valor), border=1, fill=fill)
+        pdf.ln()
+
+
+def generar_pdf(
+    fecha_label: str,
+    distrito: str,
+    cand: list[Mapping[str, Any]],
+    elegidos: list[tuple[Any, str, dict]],
+    causas: dict[Any, set[str]],
+    ruta: str,
+) -> str:
+    """Genera el informe PDF y devuelve la ruta escrita."""
+    rows_by_ige = {r["ige"]: r for r in cand}
+    wb_orden = sorted(cand, key=lambda r: (r["supl_revista"], r["ige"]))
+
+    pdf = _InformePDF(orientation="L", unit="mm", format="A4")
+    fuente = _fuente_ttf()
+    pdf.add_font("uni", "", fuente)
+    pdf.add_font("uni", "B", fuente)
+    pdf.set_title(f"Simulación embudo APD {fecha_label}")
+    pdf.alias_nb_pages()
+    pdf.add_page()
+
+    pdf.set_font("uni", "B", 13)
+    pdf.cell(
+        0,
+        8,
+        f"Simulación embudo APD — {fecha_label}, distrito {distrito} (ofertas Publicadas)",
+        new_x="LMARGIN",
+        new_y="NEXT",
+    )
+    pdf.set_font("uni", "", 10)
+    pdf.cell(
+        0,
+        7,
+        f"{len(cand)} autorizadas → {len(elegidos)} elegibles, "
+        f"{len(causas)} caídas · orden: situación de revista (alfabético), ige",
+        new_x="LMARGIN",
+        new_y="NEXT",
+    )
+    pdf.ln(3)
+
+    pdf.set_font("uni", "B", 11)
+    pdf.cell(0, 7, "ELEGIBLES", new_x="LMARGIN", new_y="NEXT")
+    filas_eleg = [
+        _fila_oferta(rows_by_ige[ige])
+        for ige, _e, _f in sorted(elegidos, key=lambda e: (rows_by_ige[e[0]]["supl_revista"], e[0]))
+    ]
+    _tabla(
+        pdf,
+        filas_eleg,
+        ["S.Rev.", "ige", "Materia", "Escuela", "Domicilio", "Horario", ""],
+        fill=False,
+    )
+    pdf.ln(4)
+
+    pdf.set_font("uni", "B", 11)
+    pdf.cell(0, 7, "CAÍDAS (verificación manual)", new_x="LMARGIN", new_y="NEXT")
+    filas_caid = []
+    motivos: dict[str, int] = {}
+    from apd_scrap.embudo import motivo_de
+
+    for r in wb_orden:
+        if r["ige"] not in causas:
+            continue
+        txt = motivo_de(causas[r["ige"]])
+        motivos[txt] = motivos.get(txt, 0) + 1
+        filas_caid.append(_fila_oferta(r, txt))
+    _tabla(
+        pdf,
+        filas_caid,
+        ["S.Rev.", "ige", "Materia", "Escuela", "Domicilio", "Horario", "Motivo"],
+        fill=True,
+    )
+    pdf.ln(4)
+
+    pdf.set_font("uni", "B", 10)
+    pdf.cell(45, 6, "Motivo", border=1)
+    pdf.cell(20, 6, "Cantidad", border=1)
+    pdf.ln()
+    pdf.set_font("uni", "", 10)
+    for motivo in sorted(motivos):
+        pdf.cell(45, 6, motivo, border=1)
+        pdf.cell(20, 6, str(motivos[motivo]), border=1)
+        pdf.ln()
+    pdf.ln(3)
+    pdf.set_font("uni", "", 8)
+    pdf.cell(
+        0,
+        5,
+        f"Generado: {datetime.now().strftime('%Y-%m-%d %H:%M')} — "
+        f"corrida determinista, solo por orden del usuario",
+        new_x="LMARGIN",
+        new_y="NEXT",
+    )
+
+    pdf.output(ruta)
+    logger.info(
+        "Informe PDF generado: %s (%d elegibles, %d caídas)", ruta, len(elegidos), len(causas)
+    )
+    return ruta

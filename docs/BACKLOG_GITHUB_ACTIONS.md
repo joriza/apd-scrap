@@ -73,6 +73,39 @@ Registrado: 2026-12-20 · Estado: **decisión del usuario confirmada** · Pendie
 - **Nombre de salida**: `YYMMDD-HHMM-Ofertas-APD.pdf` (análogo al Excel).
 - **Orientación**: horizontal (la tabla Horario es ancha); A4.
 
+## Modo lectura para Actions (2026-12-20): diseño decidido
+
+**Objetivo**: corrida diaria stateless en Actions — sin persistencia de BD,
+sin commit-back, sin artefactos pesados. La BD (`apd.db`) queda exclusivamente
+local, actualizada manualmente por el usuario en forma periódica.
+
+**Decisiones del usuario:**
+1. **Snapshot completo**: cada corrida trae TODAS las ofertas Publicadas
+   abiertas en ese momento (no solo las nuevas del día). El reporte es
+   autocontenido: incluye ofertas abiertas de días previos y evalúa solape/
+   traslado contra todas. El estado real (qué está abierta) lo tiene la API.
+2. **Trazabilidad: solo log** de la corrida (efímero ~90 días). Sin artifacts.
+3. **Telegram automático por corrida**: envío del PDF a chat del usuario,
+   token/chat_id en Secrets de Actions.
+4. **Cron 23:00 AR** (02:00 UTC): reporte válido hasta el cierre 7:30 del
+   día siguiente.
+
+**Implicancias de implementación (2026-12-20):**
+- [x] Migrar embudo v3 de los prototipos (`zz-no-utilizados/`) a producción
+  (`apd_scrap/`): módulo embudo (`apd_scrap/embudo.py`) + entrypoint de lectura
+  (`--lectura`) en el pipeline (`apd_scrap/pipeline.py:run_lectura`), con reporte
+  (`apd_scrap/reporte.py`): API → filtro Publicadas server-side → embudo en
+  memoria → PDF/Excel efímero → Telegram → log. Nada se persiste.
+- [x] Endpoint acepta filtro server-side `estado:publicada` (menos tráfico):
+  verificado en vivo 2026-12-20 (`fq='descdistrito:MERLO AND estado:publicada'`
+  → 6 resultados); implementado en `apd_scrap/config.get_api_query_params`.
+- [x] Workflow Actions creado: `.github/workflows/reporte-diario.yml` — checkout
+  sin BD, pip install, corrida con `--lectura --enviar`, Secrets
+  `TELEGRAM_BOT_TOKEN`/`TELEGRAM_CHAT_ID`, cron 02:00 UTC.
+- [x] Los informes diarios no se conservan salvo el log: decidido por el usuario.
+- [ ] Validar la primera corrida del workflow en el runner ubuntu-latest
+  (corrida manual vía `workflow_dispatch` con los Secrets configurados).
+
 ## Criterio de arranque (esta parte)
 
 Implementar cuando se autorice: (1) `docentes/usuario.yaml` con materias autorizadas + franjas ocupadas + gap + chat_id; (2) módulo `informe_pdf` con fuente TTF embebida; (3) módulo `notificador_telegram` (sendDocument + manejo de error); (4) wiring como paso final opcional de la corrida (`--entregar` o config). Primera validación: PDF de 2026-03-18 revisado por el usuario antes de habilitar el envío automático.

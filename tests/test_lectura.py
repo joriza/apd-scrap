@@ -1,0 +1,149 @@
+"""
+Tests del modo lectura stateless (`ScrapingPipeline.run_lectura`) y de los
+flags `--lectura` / `--enviar` de la CLI.
+
+Cubre S1-S4: modo lectura sin persistencia, envío Telegram opcional,
+y parseo de los nuevos argumentos.
+"""
+
+import logging
+
+import pytest
+
+from apd_scrap.cli.commands import parse_args
+from apd_scrap.pipeline import ScrapingPipeline
+from apd_scrap.scrapers.apd_scraper import APDScraper
+
+
+def _doc(ige=1, escuela="ESC TEST", dia="lunes", valor="8 a 12"):
+    """Documento de oferta Publicada con los campos que usa el embudo."""
+    doc = {
+        "ige": ige,
+        "areaincumbencia": "*RA",
+        "escuela": escuela,
+        "supl_revista": "P",
+        "domiciliodesempeno": "Av. Siempreviva 123",
+        "lunes": "",
+        "martes": "",
+        "miercoles": "",
+        "jueves": "",
+        "viernes": "",
+        "sabado": "",
+    }
+    doc[dia] = valor
+    return doc
+
+
+class FakeScraper(APDScraper):  # hereda para satisfacer el tipado del pipeline
+    """Scraper inyectable que devuelve datos predefinidos."""
+
+    def __init__(self, data=None):
+        self.data = data if data is not None else {}
+        self.calls = []
+
+    def fetch_all_records(self, distrito, estado=None):
+        self.calls.append((distrito, estado))
+        return self.data
+
+
+@pytest.fixture
+def pipeline_sin_db(monkeypatch):
+    """Pipeline con scraper inyectado y DatabaseConnection vigilada."""
+    instancias = []
+    original = __import__("apd_scrap.pipeline", fromlist=["DatabaseConnection"]).DatabaseConnection
+
+    def vigiada(*args, **kwargs):
+        instancias.append((args, kwargs))
+        return original(*args, **kwargs)
+
+    import apd_scrap.pipeline as pipeline_mod
+
+    monkeypatch.setattr(pipeline_mod, "DatabaseConnection", vigiada)
+    return instancias
+
+
+class TestRunLectura:
+    def test_lectura_exitosa_genera_pdf_y_no_persiste(self, monkeypatch, tmp_path, pipeline_sin_db):
+        """Con docs válidos: retorna 0, genera el PDF y NO instancia la BD."""
+        monkeypatch.chdir(tmp_path)
+        data = {"response": {"docs": [_doc(), _doc(ige=2, valor="14 a 18")]}}
+        logger = logging.getLogger("test_lectura_ok")
+        logger.setLevel(logging.INFO)
+        pipeline = ScrapingPipeline(logger=logger, scraper=FakeScraper(data))
+
+        codigo = pipeline.run_lectura("MERLO")
+
+        assert codigo == 0
+        assert pipeline_sin_db == []  # nunca se instanció DatabaseConnection
+        pdfs = list(tmp_path.glob("*.pdf"))
+        assert len(pdfs) == 1
+        assert pdfs[0].stat().st_size > 0
+        # No se persistieron JSON ni DB en el cwd
+        assert not list(tmp_path.glob("*.json"))
+        assert not list(tmp_path.glob("*.db"))
+
+    def test_lectura_pide_estado_publicada(self, monkeypatch, tmp_path):
+        """El scraper se consulta con estado='publicada' (S2)."""
+        monkeypatch.chdir(tmp_path)
+        fake = FakeScraper({"response": {"docs": [_doc()]}})
+        pipeline = ScrapingPipeline(logger=logging.getLogger("test_lectura_estado"), scraper=fake)
+
+        pipeline.run_lectura("MERLO")
+
+        assert fake.calls == [("MERLO", "publicada")]
+
+    def test_lectura_fetch_none_retorna_1(self, caplog):
+        """fetch None → código 1 con warning."""
+        pipeline = ScrapingPipeline(
+            logger=logging.getLogger("test_lectura_none"), scraper=FakeScraper(None)
+        )
+        with caplog.at_level(logging.WARNING, logger="test_lectura_none"):
+            codigo = pipeline.run_lectura("MERLO")
+        assert codigo == 1
+        assert any("No hay ofertas Publicadas" in r.message for r in caplog.records)
+
+    def test_lectura_docs_vacios_retorna_1(self, caplog):
+        """Respuesta sin docs → código 1 con warning."""
+        pipeline = ScrapingPipeline(
+            logger=logging.getLogger("test_lectura_vacio"),
+            scraper=FakeScraper({"response": {"docs": []}}),
+        )
+        with caplog.at_level(logging.WARNING, logger="test_lectura_vacio"):
+            codigo = pipeline.run_lectura("MERLO")
+        assert codigo == 1
+        assert any("Respuesta sin documentos" in r.message for r in caplog.records)
+
+    def test_lectura_enviar_sin_chat_id_retorna_1(self, monkeypatch, caplog, tmp_path):
+        """--enviar sin TELEGRAM_CHAT_ID → código 1 con error logueado."""
+        monkeypatch.delenv("TELEGRAM_CHAT_ID", raising=False)
+        monkeypatch.chdir(tmp_path)
+        logger = logging.getLogger("test_lectura_enviar")
+        pipeline = ScrapingPipeline(
+            logger=logger, scraper=FakeScraper({"response": {"docs": [_doc()]}})
+        )
+        with caplog.at_level(logging.ERROR, logger="test_lectura_enviar"):
+            codigo = pipeline.run_lectura("MERLO", enviar=True)
+        assert codigo == 1
+        assert any("TELEGRAM_CHAT_ID" in r.message for r in caplog.records)
+        # Nada se envió pero el PDF igual se generó (sin BD)
+        assert list(tmp_path.glob("*.pdf"))
+
+
+class TestParseArgsLectura:
+    def test_flags_presentes_en_parser(self):
+        """--lectura y --enviar existen y se parsean (S3, S4)."""
+        args = parse_args(["--lectura", "--enviar"])
+        assert args.lectura is True
+        assert args.enviar is True
+
+    def test_flags_por_defecto_falsos(self):
+        """Sin los flags, quedan en False."""
+        args = parse_args([])
+        assert args.lectura is False
+        assert args.enviar is False
+
+    def test_lectura_solo(self):
+        args = parse_args(["-d", "moreno", "--lectura"])
+        assert args.distrito == "moreno"
+        assert args.lectura is True
+        assert args.enviar is False

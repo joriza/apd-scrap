@@ -8,6 +8,8 @@ JSON, persistencia en base de datos y exportación opcional a Excel.
 
 import json
 import logging
+import os
+from datetime import datetime
 from typing import Optional
 
 import requests
@@ -46,6 +48,84 @@ class ScrapingPipeline:
         self.logger = logger or logging.getLogger("apd_scrap")
         self._scraper = scraper
         self.db_path = db_path
+
+    def run_lectura(
+        self,
+        distrito: str,
+        enviar: bool = False,
+    ) -> int:
+        """
+        Modo lectura (stateless): API -> embudo en memoria -> PDF -> Telegram.
+
+        Trae solo las ofertas Publicadas del distrito (filtro server-side),
+        evalúa el embudo en memoria y genera el informe PDF. NO persiste
+        nada: ni base de datos ni JSON. Trazabilidad solo por log.
+        Pensado para corridas diarias en GitHub Actions y para uso local
+        sin tocar la base de datos.
+
+        Args:
+            distrito: Nombre del distrito (ya normalizado a mayúsculas)
+            enviar: Si se envía el PDF por Telegram (credenciales del entorno)
+
+        Returns:
+            int: 0 si éxito, 1 si error
+        """
+        from apd_scrap.embudo import evaluar
+        from apd_scrap.reporte import generar_pdf
+
+        try:
+            with APDScraper() if self._scraper is None else _NullContext(self._scraper) as scraper:
+                api_data = scraper.fetch_all_records(distrito, estado="publicada")
+                if not api_data:
+                    self.logger.warning(f"No hay ofertas Publicadas para el distrito {distrito}.")
+                    return 1
+
+                docs = api_data.get("response", {}).get("docs", [])
+                if not docs:
+                    self.logger.warning(f"Respuesta sin documentos para el distrito {distrito}.")
+                    return 1
+                cand, elegidos, causas = evaluar(docs)
+                self.logger.info(
+                    "Modo lectura %s: %d Publicadas, %d autorizadas, %d elegibles, %d caídas",
+                    distrito,
+                    len(docs),
+                    len(cand),
+                    len(elegidos),
+                    len(causas),
+                )
+
+                fecha_label = datetime.now().strftime("%Y-%m-%d")
+                ruta = datetime.now().strftime("%y%m%d-%H%M") + "-Ofertas-APD.pdf"
+                generar_pdf(fecha_label, distrito, cand, elegidos, causas, ruta)
+
+                if enviar:
+                    from apd_scrap.utils.telegram import construir_caption, send_document
+
+                    chat_id = os.environ.get("TELEGRAM_CHAT_ID")
+                    if not chat_id:
+                        self.logger.error("TELEGRAM_CHAT_ID ausente: no se envía por Telegram")
+                        return 1
+                    caption = construir_caption(
+                        fecha_label, distrito, len(cand), len(elegidos), len(causas)
+                    )
+                    if not send_document(ruta, int(chat_id), caption):
+                        return 1
+
+            self.logger.info("Modo lectura completado: nada fue persistido")
+            return 0
+
+        except requests.exceptions.RequestException as e:
+            self.logger.critical(f"Error de red: {e}")
+            return 1
+        except RetryError as e:
+            self.logger.critical(f"La API no respondió tras reintentos: {e}")
+            return 1
+        except APDScrapError as e:
+            self.logger.critical(f"Error de scraping: {e}")
+            return 1
+        except Exception as e:  # noqa: BLE001 - barrera final del CLI
+            self.logger.critical(f"Error inesperado en modo lectura: {e}")
+            return 1
 
     def run(
         self,

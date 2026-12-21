@@ -55,6 +55,11 @@ def main() -> int:
     logger.info(f"Distrito seleccionado: {distrito}")
 
     pipeline = ScrapingPipeline(logger=logger)
+
+    # Modo lectura stateless: solo trae Publicadas, embudo en memoria y PDF.
+    if args.lectura:
+        return pipeline.run_lectura(distrito, enviar=args.enviar)
+
     return pipeline.run(
         distrito,
         export_excel=args.export_excel,
