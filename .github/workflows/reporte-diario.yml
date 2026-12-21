@@ -2,8 +2,8 @@ name: Reporte diario
 
 on:
   schedule:
-    # TEMPORAL 03:47 UTC = 00:47 AR - prueba de ejecucion automatica con margen de registro del scheduler
-    - cron: '47 3 * * *'
+    # 00:17 UTC = 21:17 AR - ventana del usuario: 18:00-22:30 AR
+    - cron: '17 0 * * *'
   workflow_dispatch:
 
 concurrency:
