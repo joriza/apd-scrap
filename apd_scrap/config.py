@@ -289,7 +289,11 @@ class Config:
         return value
 
     def get_api_query_params(
-        self, distrito: str, rows: int = 0, estado: Optional[str] = None
+        self,
+        distrito: str,
+        rows: int = 0,
+        estado: Optional[str] = None,
+        ige_minimo: Optional[int] = None,
     ) -> dict[str, Any]:
         """
         Genera los parámetros de consulta para la API.
@@ -300,6 +304,8 @@ class Config:
             estado: Filtro server-side por estado (ej. 'publicada').
                 La API indexa el estado en minúsculas (verificado 2026-12-20:
                 fq='descdistrito:MERLO AND estado:publicada' -> 6 resultados).
+            ige_minimo: Si se indica, traer solo ofertas con ige > ige_minimo
+                (rango server-side, para ingesta incremental).
 
         Returns:
             Diccionario con parámetros de consulta
@@ -307,6 +313,8 @@ class Config:
         fq = f"descdistrito:{distrito.upper()}"
         if estado:
             fq = f"{fq} AND estado:{estado.lower()}"
+        if ige_minimo is not None:
+            fq = f"{fq} AND ige:[{ige_minimo + 1} TO *]"
         params: dict[str, Any] = {
             "q": "*:*",
             "fq": fq,

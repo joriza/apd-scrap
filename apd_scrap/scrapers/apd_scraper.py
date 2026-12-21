@@ -159,7 +159,12 @@ class APDScraper(LoggerMixin):
         self.logger.debug("Sesión HTTP configurada con SSL adapter personalizado")
         return session
 
-    def get_total_records(self, distrito: str, estado: Optional[str] = None) -> int:
+    def get_total_records(
+        self,
+        distrito: str,
+        estado: Optional[str] = None,
+        ige_minimo: Optional[int] = None,
+    ) -> int:
         """
         Obtiene el número total de registros para un distrito.
 
@@ -169,6 +174,7 @@ class APDScraper(LoggerMixin):
         Args:
             distrito: Nombre del distrito (no sensible a mayúsculas)
             estado: Filtro server-side por estado (ej. 'publicada')
+            ige_minimo: Si se indica, contar solo ofertas con ige > ige_minimo
 
         Returns:
             int: Número total de registros disponibles. Retorna 0 si
@@ -181,7 +187,9 @@ class APDScraper(LoggerMixin):
             Hay 6759 ofertas en Merlo
         """
         self.logger.debug(f"Obteniendo conteo total de registros para distrito: {distrito}")
-        params = self.config.get_api_query_params(distrito, rows=1, estado=estado)
+        params = self.config.get_api_query_params(
+            distrito, rows=1, estado=estado, ige_minimo=ige_minimo
+        )
         data = self._fetch_data(params)
 
         total = int(data.get("response", {}).get("numFound", 0))
@@ -189,7 +197,10 @@ class APDScraper(LoggerMixin):
         return total
 
     def fetch_all_records(
-        self, distrito: str, estado: Optional[str] = None
+        self,
+        distrito: str,
+        estado: Optional[str] = None,
+        ige_minimo: Optional[int] = None,
     ) -> Optional[dict[str, Any]]:
         """
         Obtiene todos los registros de un distrito.
@@ -200,6 +211,8 @@ class APDScraper(LoggerMixin):
         Args:
             distrito: Nombre del distrito a consultar
             estado: Filtro server-side por estado (ej. 'publicada')
+            ige_minimo: Si se indica, traer solo ofertas con ige > ige_minimo
+                (ingesta incremental: no relee el histórico)
 
         Returns:
             Optional[Dict[str, Any]]: Datos completos de la API o
@@ -215,7 +228,7 @@ class APDScraper(LoggerMixin):
             Descargados 6759 documentos
         """
         # Primero obtener el total
-        total = self.get_total_records(distrito, estado=estado)
+        total = self.get_total_records(distrito, estado=estado, ige_minimo=ige_minimo)
 
         if total == 0:
             self.logger.warning(f"No se encontraron registros para el distrito {distrito}.")
@@ -226,7 +239,9 @@ class APDScraper(LoggerMixin):
         )
 
         # Obtener todos los registros
-        params = self.config.get_api_query_params(distrito, rows=total, estado=estado)
+        params = self.config.get_api_query_params(
+            distrito, rows=total, estado=estado, ige_minimo=ige_minimo
+        )
         data = self._fetch_data(params)
 
         if data:

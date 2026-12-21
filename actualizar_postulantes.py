@@ -35,6 +35,7 @@ def actualizar_postulantes(
     distrito: str | None = None,
     estado: str | None = None,
     lote: int = 200,
+    solo_sin_postulantes: bool = False,
 ) -> dict[str, Any]:
     """
     Actualiza tabla postulantes para ofertas con ige >= IGE_MINIMO
@@ -45,6 +46,8 @@ def actualizar_postulantes(
         distrito: si se indica, procesar solo ese distrito (comparación insensible a mayúsculas)
         estado: si se indica, procesar solo ese estado (comparación insensible a mayúsculas)
         lote: tamaño de lote para los resúmenes de avance en pantalla
+        solo_sin_postulantes: si es True, procesar solo ofertas sin postulantes en la BD
+            (completar pendientes, sin releer las ya actualizadas)
 
     Returns:
         dict: Estadísticas de la actualización
@@ -60,13 +63,20 @@ def actualizar_postulantes(
         cursor = conn.cursor()
 
         # SQL estático: los filtros opcionales se resuelven por parámetro.
+        filtro_sin_post = (
+            " AND NOT EXISTS (SELECT 1 FROM postulantes p WHERE p.ige = ofertas.ige)"
+            if solo_sin_postulantes
+            else ""
+        )
         cursor.execute(
             """
             SELECT ige, descdistrito, estado
             FROM ofertas
             WHERE ige >= ?
               AND (? IS NULL OR UPPER(descdistrito) = UPPER(?))
-              AND (? IS NULL OR UPPER(estado) = UPPER(?))
+              AND (? IS NULL OR UPPER(estado) = UPPER(?))"""
+            + filtro_sin_post
+            + """
             ORDER BY ige
         """,
             (ige_minimo, distrito, distrito, estado, estado),
@@ -177,6 +187,14 @@ def main():
         default=200,
         help="Tamanio de lote para el resumen de avance (defecto: 200)",
     )
+    parser.add_argument(
+        "--solo-sin-postulantes",
+        action="store_true",
+        help=(
+            "Procesar solo ofertas sin postulantes en la BD "
+            "(completar pendientes, no relee las ya actualizadas)"
+        ),
+    )
 
     args = parser.parse_args()
 
@@ -189,6 +207,8 @@ def main():
     if args.estado:
         print(f"Estado: {args.estado}")
     print(f"Lote de avance: {args.lote}")
+    if args.solo_sin_postulantes:
+        print("Filtro: solo ofertas sin postulantes")
     print()
 
     stats = actualizar_postulantes(
@@ -196,6 +216,7 @@ def main():
         distrito=args.distrito,
         estado=args.estado,
         lote=args.lote,
+        solo_sin_postulantes=args.solo_sin_postulantes,
     )
 
     print()

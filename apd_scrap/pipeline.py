@@ -162,12 +162,15 @@ class ScrapingPipeline:
         export_excel: bool = False,
         export_format: str = "ofertas",
         output_file: Optional[str] = None,
+        incremental: bool = False,
     ) -> int:
         """
         Ejecuta el flujo completo de scraping para un distrito.
 
         Args:
             distrito: Nombre del distrito (ya normalizado a mayúsculas)
+            incremental: Si es True, trae solo ofertas con ige mayor al
+                máximo guardado en la BD (ingesta regular eficiente)
             export_excel: Si se debe exportar a Excel al finalizar
             export_format: Formato de exportación (ofertas, postulantes, both)
             output_file: Ruta personalizada de salida para Excel
@@ -177,8 +180,17 @@ class ScrapingPipeline:
         """
         try:
             with APDScraper() if self._scraper is None else _NullContext(self._scraper) as scraper:
+                ige_minimo: Optional[int] = None
+                if incremental:
+                    with DatabaseConnection(self.db_path) as db:
+                        fila = db.connect().execute("SELECT MAX(ige) FROM ofertas").fetchone()
+                    ige_minimo = fila[0] if fila and fila[0] is not None else 0
+                    self.logger.info(
+                        "Modo incremental: trayendo ofertas con ige > %d", ige_minimo
+                    )
+
                 # Obtener datos de la API
-                api_data = scraper.fetch_all_records(distrito)
+                api_data = scraper.fetch_all_records(distrito, ige_minimo=ige_minimo)
 
                 if not api_data:
                     self.logger.warning(f"No se encontraron registros para el distrito {distrito}.")

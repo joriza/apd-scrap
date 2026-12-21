@@ -28,6 +28,7 @@ class CLIArgs(NamedTuple):
     output_file: Optional[str] = None
     lectura: bool = False
     enviar: bool = False
+    incremental: bool = False
 
 
 def create_parser() -> argparse.ArgumentParser:
@@ -147,6 +148,16 @@ Para más información, visite: https://github.com/joriza/apd-scrap
         ),
     )
 
+    # Ingesta incremental (--incremental): solo ofertas con ige nuevo
+    parser.add_argument(
+        "--incremental",
+        action="store_true",
+        help=(
+            "Ingesta incremental: trae solo ofertas con ige mayor al máximo "
+            "guardado en la base de datos (ejecución regular eficiente)"
+        ),
+    )
+
     return parser
 
 
@@ -207,4 +218,5 @@ def parse_args(args: Optional[list[str]] = None) -> CLIArgs:
         output_file=parsed_args.output_file,
         lectura=parsed_args.lectura,
         enviar=parsed_args.enviar,
+        incremental=parsed_args.incremental,
     )

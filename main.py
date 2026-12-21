@@ -65,6 +65,7 @@ def main() -> int:
         export_excel=args.export_excel,
         export_format=args.export_format,
         output_file=args.output_file,
+        incremental=args.incremental,
     )
 
 
