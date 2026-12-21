@@ -6,7 +6,9 @@ vida de la conexión, que vive en DatabaseConnection.
 """
 
 import sqlite3
+from datetime import datetime, timezone
 from typing import Any, Optional, Protocol
+
 from apd_scrap.database.schema import (
     COLUMNAS,
     COLUMNAS_POSTULANTES,
@@ -31,7 +33,6 @@ class OfertaRepository(LoggerMixin):
 
     def __init__(self, db: DatabaseLike) -> None:
         self.db = db
-
 
     def save_ofertas(self, ofertas: list[dict[str, Any]], distrito: Optional[str] = None) -> int:
         """
@@ -69,9 +70,66 @@ class OfertaRepository(LoggerMixin):
             cursor = conn.cursor()
             sql = get_insert_sql()
 
+            # Capturar estados vigentes ANTES del replace (para el historial)
+            iges = [oferta.get("ige") for oferta in ofertas if oferta.get("ige") is not None]
+            # Estados previos: por distrito (parametrizado) o por ige individual
+            if distrito:
+                estados_previos = dict(
+                    cursor.execute(
+                        "SELECT ige, estado FROM ofertas WHERE descdistrito=?", (distrito,)
+                    )
+                )
+            else:
+                estados_previos = {
+                    oferta.get("ige"): cursor.execute(
+                        "SELECT estado FROM ofertas WHERE ige=?", (oferta.get("ige"),)
+                    ).fetchone()[0]
+                    if cursor.execute(
+                        "SELECT 1 FROM ofertas WHERE ige=?", (oferta.get("ige"),)
+                    ).fetchone()
+                    else None
+                    for oferta in ofertas
+                    if oferta.get("ige") is not None
+                }
+            iges = iges  # noqa: conservado para conteo
+
             # Usar executemany para batch insert (más eficiente)
             values_list = [tuple(oferta.get(col) for col in COLUMNAS) for oferta in ofertas]
             cursor.executemany(sql, values_list)
+
+            # Historial de estados: cerrar intervalo anterior y abrir el nuevo
+            # si el estado cambió (o es la primera vez que se ve la oferta).
+            ahora = datetime.now(timezone.utc).isoformat()
+            for oferta in ofertas:
+                ige = oferta.get("ige")
+                estado = oferta.get("estado")
+                if ige is None or not estado:
+                    continue
+                vigente = cursor.execute(
+                    "SELECT estado FROM estado_historico WHERE ige=? AND visto_hasta IS NULL",
+                    (ige,),
+                ).fetchone()
+                if vigente and vigente[0] == estado:
+                    continue  # mismo estado: el intervalo sigue abierto
+                if vigente:
+                    cursor.execute(
+                        "UPDATE estado_historico SET visto_hasta=? "
+                        "WHERE ige=? AND visto_hasta IS NULL",
+                        (ahora, ige),
+                    )
+                elif ige in estados_previos:
+                    # había un estado previo que nunca se registró (pre-historico):
+                    # se reconstruye el intervalo anterior con duración cero-ish
+                    cursor.execute(
+                        "INSERT INTO estado_historico (ige, estado, visto_desde, visto_hasta) "
+                        "VALUES (?,?,?,?)",
+                        (ige, estados_previos[ige] or "", ahora, ahora),
+                    )
+                cursor.execute(
+                    "INSERT INTO estado_historico (ige, estado, visto_desde, visto_hasta) "
+                    "VALUES (?,?,?,NULL)",
+                    (ige, estado, ahora),
+                )
 
             conn.commit()
 
@@ -89,7 +147,6 @@ class OfertaRepository(LoggerMixin):
         except sqlite3.Error as e:
             self.logger.error(f"Error al interactuar con la base de datos: {e}")
             raise DatabaseError("Fallo al guardar ofertas en la base de datos") from e
-
 
     def get_distrito_count(self, distrito: str) -> int:
         """
@@ -186,7 +243,6 @@ class OfertaRepository(LoggerMixin):
             self.logger.error(f"Error al obtener ofertas paginadas: {e}")
             return []
 
-
     def get_ofertas_by_estado_distrito(
         self, estado: str, distrito: Optional[str] = None
     ) -> list[dict[str, Any]]:
@@ -235,7 +291,6 @@ class OfertaRepository(LoggerMixin):
             self.logger.error(f"Error al obtener ofertas por estado/distrito: {e}")
             return []
 
-
     def get_ganador_postulante(self, ige: int) -> Optional[dict[str, Any]]:
         """
         Obtiene el postulante designado de una oferta.
@@ -278,7 +333,6 @@ class OfertaRepository(LoggerMixin):
     # Whitelist de tablas válidas para consultas genéricas (previene inyección
     # en el nombre de tabla, que no puede ir parametrizado en SQLite).
     TABLAS_VALIDAS = ("ofertas", "postulantes", "estados")
-
 
     def get_all_ofertas_paginated(
         self, offset: int = 0, limit: Optional[int] = None
@@ -327,13 +381,11 @@ class OfertaRepository(LoggerMixin):
             return []
 
 
-
 class PostulanteRepository(LoggerMixin):
     """Acceso a datos de la tabla de postulantes."""
 
     def __init__(self, db: DatabaseLike) -> None:
         self.db = db
-
 
     def save_postulantes(
         self,
@@ -453,7 +505,6 @@ class PostulanteRepository(LoggerMixin):
             self.logger.error(f"Error al guardar postulantes en la base de datos: {e}")
             raise DatabaseError("Fallo al guardar postulantes en la base de datos") from e
 
-
     def get_postulantes_paginated(
         self,
         ige: int,
@@ -503,7 +554,6 @@ class PostulanteRepository(LoggerMixin):
             self.logger.error(f"Error al obtener postulantes paginados para IGE {ige}: {e}")
             return []
 
-
     def get_all_postulantes_paginated(
         self, offset: int = 0, limit: Optional[int] = None
     ) -> list[dict[str, Any]]:
@@ -549,4 +599,3 @@ class PostulanteRepository(LoggerMixin):
         except sqlite3.Error as e:
             self.logger.error(f"Error al obtener postulantes para exportación: {e}")
             return []
-

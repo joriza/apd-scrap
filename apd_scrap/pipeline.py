@@ -7,6 +7,7 @@ JSON, persistencia en base de datos y exportación opcional a Excel.
 """
 
 import json
+import sqlite3
 import logging
 import os
 from datetime import datetime
@@ -48,6 +49,31 @@ class ScrapingPipeline:
         self.logger = logger or logging.getLogger("apd_scrap")
         self._scraper = scraper
         self.db_path = db_path
+
+    def _log_validador(self, distrito: str) -> None:
+        """Loguea el resumen del validador de consistencia tras la ingesta."""
+        from apd_scrap.validador import auditar_filtrado
+
+        try:
+            con = sqlite3.connect(self.db_path)
+            rep = auditar_filtrado(con, distrito)
+            con.close()
+            self.logger.info(
+                "Validador %s: %d verificadas, %d OK, %d errores, %d a revisar, "
+                "%d no verificables",
+                distrito, rep["verificadas"], rep["ok"], len(rep["errores"]),
+                len(rep["revisar"]), len(rep["no_verificables"]),
+            )
+            for e in rep["errores"]:
+                self.logger.warning(
+                    "Validador ERROR  %s  %s: %s", e["ige"], e["estado"], e["detalle"]
+                )
+            for r in rep["revisar"]:
+                self.logger.warning(
+                    "Validador REVISAR %s  %s: sin designado", r["ige"], r["estado"]
+                )
+        except Exception as e:  # noqa: BLE001 - el validador no debe romper la ingesta
+            self.logger.warning(f"Validador no pudo ejecutarse: {e}")
 
     def run_lectura(
         self,
@@ -175,6 +201,7 @@ class ScrapingPipeline:
                         self.logger.info(
                             f"Se guardaron {registros_guardados} ofertas en la base de datos"
                         )
+                        self._log_validador(distrito)
                     else:
                         self.logger.warning("No se guardaron ofertas en la base de datos")
 

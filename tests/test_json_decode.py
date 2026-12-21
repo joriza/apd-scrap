@@ -15,7 +15,9 @@ from apd_scrap.scrapers.apd_scraper import json_desde_content
 class TestJsonDesdeContent:
     def test_bytes_cp1252_sin_perdida(self):
         resp = Mock()
-        resp.content = json.dumps({"domicilio": "GARCÍA VELLOSO"}, ensure_ascii=False).encode("cp1252")
+        resp.content = json.dumps({"domicilio": "GARCÍA VELLOSO"}, ensure_ascii=False).encode(
+            "cp1252"
+        )
         resp.apparent_encoding = None
         data = json_desde_content(resp)
         assert data["domicilio"] == "GARCÍA VELLOSO"

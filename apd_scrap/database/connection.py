@@ -14,6 +14,7 @@ from apd_scrap.database.repositories import (
 )
 from apd_scrap.database.schema import (
     CREATE_TABLE_ASIGNATURAS_SQL,
+    CREATE_TABLE_ESTADO_HISTORICO_SQL,
     CREATE_TABLE_ESTADOS_SQL,
     CREATE_TABLE_POSTULANTES_SQL,
     CREATE_TABLE_SQL,
@@ -204,6 +205,7 @@ class DatabaseConnection(LoggerMixin):
             conn = self.connect()
             cursor = conn.cursor()
             cursor.execute(CREATE_TABLE_ESTADOS_SQL)
+            cursor.execute(CREATE_TABLE_ESTADO_HISTORICO_SQL)
             cursor.execute(CREATE_TABLE_SQL)
             cursor.execute(CREATE_TABLE_POSTULANTES_SQL)
             cursor.execute(CREATE_TABLE_ASIGNATURAS_SQL)
