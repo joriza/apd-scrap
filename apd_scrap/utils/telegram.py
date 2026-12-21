@@ -32,7 +32,7 @@ def construir_caption(
     usuario 2026-12-21; total Publicadas agregado para confirmar que la
     API devolvió datos aunque los filtros den resultado vacío)."""
     return (
-        f"Embudo APD — {fecha_fin} {distrito}: "
+        f"Ofertas APD — {fecha_fin} {distrito}: "
         f"{publicadas} Publicadas (API) → "
         f"{incumbencias} incumbencias, {elegibles} elegibles, {caidas} caídas"
     )
