@@ -156,9 +156,7 @@ class ScrapingPipeline:
             with APDScraper() if self._scraper is None else _NullContext(self._scraper) as scraper:
                 api_data = scraper.fetch_all_records(distrito, estado="publicada")
                 if not api_data or not api_data.get("response", {}).get("docs", []):
-                    self.logger.warning(
-                        f"No hay ofertas Publicadas para el distrito {distrito}."
-                    )
+                    self.logger.warning(f"No hay ofertas Publicadas para el distrito {distrito}.")
                     return self._avisar_sin_ofertas(distrito, enviar)
 
                 docs = api_data.get("response", {}).get("docs", [])
@@ -174,7 +172,15 @@ class ScrapingPipeline:
 
                 fecha_label = datetime.now().strftime("%Y-%m-%d")
                 ruta = datetime.now().strftime("%y%m%d-%H%M") + "-Ofertas-APD.pdf"
-                generar_pdf(fecha_label, distrito, cand, elegidos, causas, ruta)
+                generar_pdf(
+                    fecha_label,
+                    distrito,
+                    cand,
+                    elegidos,
+                    causas,
+                    ruta,
+                    publicadas=len(docs),
+                )
 
                 if enviar:
                     from apd_scrap.utils.telegram import construir_caption, send_document
@@ -184,7 +190,12 @@ class ScrapingPipeline:
                         self.logger.error("TELEGRAM_CHAT_ID ausente: no se envía por Telegram")
                         return 1
                     caption = construir_caption(
-                        fecha_label, distrito, len(cand), len(elegidos), len(causas)
+                        fecha_label,
+                        distrito,
+                        len(cand),
+                        len(elegidos),
+                        len(causas),
+                        len(docs),
                     )
                     if not send_document(ruta, int(chat_id), caption):
                         return 1

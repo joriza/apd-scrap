@@ -1,6 +1,10 @@
-"""Tests de reporte.py: columna de reemplazado en suplencias."""
+"""Tests de reporte.py: columna de reemplazado en suplencias, total de
+Publicadas de la API y equipo en el pie."""
 
-from apd_scrap.reporte import _fila_oferta
+import os
+import socket
+
+from apd_scrap.reporte import _fila_oferta, generar_pdf, texto_ejecucion
 
 
 def _oferta(**overrides):
@@ -23,6 +27,34 @@ def test_suplente_muestra_reemplazado():
     """Suplente con reemp_apeynom: la última columna dice a quién reemplaza."""
     fila = _fila_oferta(_oferta())
     assert fila[-1] == "Reemplaza a: PEREZ JUAN"
+
+
+class TestGenerarPdf:
+    def test_pdf_incluye_total_publicadas_de_api(self, tmp_path, monkeypatch):
+        """El encabezado muestra cuántas Publicadas devolvió la API (S nuevo)."""
+        from pypdf import PdfReader
+
+        monkeypatch.chdir(tmp_path)
+        generar_pdf("2026-12-21", "MERLO", [], [], {}, "test.pdf", publicadas=45)
+        assert (tmp_path / "test.pdf").stat().st_size > 0
+        texto = PdfReader("test.pdf").pages[0].extract_text()
+        assert "45 Publicadas (API)" in texto
+
+    def test_pdf_sin_publicadas_mantiene_formato_previo(self, tmp_path, monkeypatch):
+        """Sin el total (param opcional), el PDF se genera igual que antes."""
+        monkeypatch.chdir(tmp_path)
+        generar_pdf("2026-12-21", "MERLO", [], [], {}, "test.pdf")
+        assert (tmp_path / "test.pdf").stat().st_size > 0
+
+
+class TestTextoEjecucion:
+    def test_local_incluye_nombre_del_equipo(self, monkeypatch):
+        """Fuera de GitHub: el pie indica el equipo que generó el PDF."""
+        monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+        texto = texto_ejecucion()
+        equipo = os.environ.get("COMPUTERNAME") or socket.gethostname()
+        assert texto.startswith("ejecución")
+        assert equipo in texto
 
 
 def test_provisto_no_muestra_reemplazado():

@@ -21,11 +21,19 @@ TELEGRAM_MENSAJE_API = "https://api.telegram.org/bot{token}/sendMessage"
 
 
 def construir_caption(
-    fecha_fin: str, distrito: str, incumbencias: int, elegibles: int, caidas: int
+    fecha_fin: str,
+    distrito: str,
+    incumbencias: int,
+    elegibles: int,
+    caidas: int,
+    publicadas: int,
 ) -> str:
-    """Copete del informe, formato validado por el usuario (2026-12-21)."""
+    """Copete del informe, vista rápida compacta (formato validado por el
+    usuario 2026-12-21; total Publicadas agregado para confirmar que la
+    API devolvió datos aunque los filtros den resultado vacío)."""
     return (
         f"Embudo APD — {fecha_fin} {distrito}: "
+        f"{publicadas} Publicadas (API) → "
         f"{incumbencias} incumbencias, {elegibles} elegibles, {caidas} caídas"
     )
 

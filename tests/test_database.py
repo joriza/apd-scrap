@@ -102,11 +102,20 @@ class TestDatabaseConnection:
         result = db_connection.save_ofertas([])
         assert result == 0
 
+    @staticmethod
+    def _mock_cursor():
+        """Cursor Mock compatible con save_ofertas: SELECT sin filas (dict vacío
+        e fetchone None), como la BD recién creada antes del primer save."""
+        cursor = MagicMock()
+        cursor.execute.return_value.fetchone.return_value = None
+        cursor.execute.return_value.__iter__.return_value = iter([])
+        return cursor
+
     @patch("apd_scrap.database.connection.sqlite3.connect")
     def test_save_ofertas_inserta_registros(self, mock_connect):
         """Verifica que save_ofertas inserte registros."""
         mock_conn = Mock()
-        mock_cursor = Mock()
+        mock_cursor = self._mock_cursor()
         mock_conn.cursor.return_value = mock_cursor
         mock_conn.__enter__ = Mock(return_value=mock_conn)
         mock_conn.__exit__ = Mock(return_value=None)
@@ -121,7 +130,7 @@ class TestDatabaseConnection:
     def test_save_ofertas_con_distrito(self, mock_connect):
         """Verifica logging con distrito."""
         mock_conn = Mock()
-        mock_cursor = Mock()
+        mock_cursor = self._mock_cursor()
         mock_conn.cursor.return_value = mock_cursor
         mock_conn.__enter__ = Mock(return_value=mock_conn)
         mock_conn.__exit__ = Mock(return_value=None)
@@ -257,7 +266,7 @@ class TestDatabaseConnection:
         """Verifica que se usen todas las columnas definidas."""
         with patch("apd_scrap.database.connection.sqlite3.connect") as mock_connect:
             mock_conn = Mock()
-            mock_cursor = Mock()
+            mock_cursor = self._mock_cursor()
             mock_conn.cursor.return_value = mock_cursor
             mock_conn.__enter__ = Mock(return_value=mock_conn)
             mock_conn.__exit__ = Mock(return_value=None)
@@ -500,7 +509,7 @@ class TestDatabaseConnection:
     def test_save_ofertas_error_commit(self, mock_connect):
         """Verifica manejo de error en commit de save_ofertas."""
         mock_conn = Mock()
-        mock_cursor = Mock()
+        mock_cursor = self._mock_cursor()
         mock_conn.cursor.return_value = mock_cursor
         mock_conn.commit.side_effect = sqlite3.Error("Error commit")
         mock_conn.__enter__ = Mock(return_value=mock_conn)

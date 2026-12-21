@@ -194,7 +194,9 @@ def main():
         if not chat_id:
             log.error("TELEGRAM_CHAT_ID ausente: no se envía por Telegram")
             return
-        caption = construir_caption(fecha, "Merlo", len(parsed), len(elegidos), len(causas))
+        caption = construir_caption(
+            fecha, "Merlo", len(parsed), len(elegidos), len(causas), len(parsed)
+        )
         send_document(nombre, int(chat_id), caption)
 
 

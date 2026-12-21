@@ -94,13 +94,15 @@ def _tabla(pdf: FPDF, filas: list[tuple], headers: list[str], fill: bool):
 
 
 def texto_ejecucion() -> str:
-    """Describe el modo real de la ejecución (último renglón del informe)."""
+    """Describe el modo real y el equipo de la ejecución (pie del informe)."""
     evento = os.environ.get("GITHUB_EVENT_NAME", "")
     if os.environ.get("GITHUB_ACTIONS") == "true":
         if evento == "schedule":
             return "ejecución automática programada (GitHub Actions)"
         return "ejecución manual desde GitHub Actions"
-    return "ejecución manual local"
+    import socket
+
+    return f"ejecución manual local — equipo {socket.gethostname()}"
 
 
 def generar_pdf(
@@ -110,6 +112,7 @@ def generar_pdf(
     elegidos: list[tuple[Any, str, dict]],
     causas: dict[Any, set[str]],
     ruta: str,
+    publicadas: int | None = None,
 ) -> str:
     """Genera el informe PDF y devuelve la ruta escrita."""
     rows_by_ige = {r["ige"]: r for r in cand}
@@ -132,14 +135,11 @@ def generar_pdf(
         new_y="NEXT",
     )
     pdf.set_font("uni", "", 10)
-    pdf.cell(
-        0,
-        7,
-        f"{len(cand)} incumbencias → {len(elegidos)} elegibles, "
-        f"{len(causas)} caídas · orden: situación de revista (alfabético), ige",
-        new_x="LMARGIN",
-        new_y="NEXT",
-    )
+    resumen = f"{len(cand)} incumbencias → {len(elegidos)} elegibles, "
+    if publicadas is not None:
+        resumen = f"{publicadas} Publicadas (API) · {resumen}"
+    resumen += f"{len(causas)} caídas · orden: situación de revista (alfabético), ige"
+    pdf.cell(0, 7, resumen, new_x="LMARGIN", new_y="NEXT")
     pdf.ln(3)
 
     pdf.set_font("uni", "B", 11)
