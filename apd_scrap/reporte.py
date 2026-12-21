@@ -114,7 +114,7 @@ def generar_pdf(
     fuente = _fuente_ttf()
     pdf.add_font("uni", "", fuente)
     pdf.add_font("uni", "B", fuente)
-    pdf.set_title(f"Embudo APD {fecha_label}")
+    pdf.set_title(f"Ofertas APD {fecha_label}")
     pdf.alias_nb_pages()
     pdf.add_page()
 
@@ -122,7 +122,7 @@ def generar_pdf(
     pdf.cell(
         0,
         8,
-        f"Embudo APD — {fecha_label}, distrito {distrito} (ofertas Publicadas)",
+        f"Ofertas APD — {fecha_label}, distrito {distrito} (ofertas Publicadas)",
         new_x="LMARGIN",
         new_y="NEXT",
     )
