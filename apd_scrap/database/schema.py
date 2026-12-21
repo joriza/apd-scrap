@@ -170,6 +170,12 @@ CREATE TABLE IF NOT EXISTS ofertas (
     ult_movimiento TEXT,
     _version_ INTEGER,
     timestamp TEXT,
+    cuil_puntero TEXT,
+    puntaje_puntero REAL,
+    nombre_puntero TEXT,
+    cuil_ganador TEXT,
+    puntaje_ganador REAL,
+    nombre_ganador TEXT,
     FOREIGN KEY (estado) REFERENCES estados(estado)
 );
 """

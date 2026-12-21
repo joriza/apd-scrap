@@ -439,18 +439,25 @@ class PostulanteRepository(LoggerMixin):
             cursor = conn.cursor()
             sql = get_insert_postulantes_sql()
 
-            # Usar executemany para batch insert (más eficiente)
-            values_list = [
-                tuple(postulante.get(col) for col in COLUMNAS_POSTULANTES)
-                for postulante in postulantes
-            ]
+            # Usar executemany para batch insert (más eficiente). Si un doc
+            # omite 'ige', se completa con el ige del parámetro: la columna es
+            # NOT NULL y el postulante pertenece a la oferta consultada.
+            values_list = []
+            for postulante in postulantes:
+                fila = dict(postulante)
+                if fila.get("ige") is None and ige is not None:
+                    fila["ige"] = ige
+                values_list.append(tuple(fila.get(col) for col in COLUMNAS_POSTULANTES))
             cursor.executemany(sql, values_list)
 
             # Sincronizar ganador: el origen expone cuil_ganador en el endpoint
             # de encabezados casi siempre en NULL; el ganador real es el
             # postulante con designado='S' en el endpoint de postulantes.
-            ganador_ige = next(
-                (ige or doc.get("ige") for doc in postulantes if doc.get("ige") is not None),
+            # El ige del parámetro tiene prioridad: algunos payloads omiten
+            # el campo 'ige' en los docs y la sincronización no debe perderse
+            # (hallazgo R3-005, verificado 2026-12-21 con el IGE 4443879).
+            ganador_ige = ige if ige is not None else next(
+                (doc.get("ige") for doc in postulantes if doc.get("ige") is not None),
                 None,
             )
             ganadores = [
