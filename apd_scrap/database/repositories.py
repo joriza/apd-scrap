@@ -114,6 +114,39 @@ class OfertaRepository(LoggerMixin):
             values_list = [tuple(oferta.get(col) for col in COLUMNAS) for oferta in ofertas]
             cursor.executemany(sql, values_list)
 
+            # Sincronizar ganador desde el encabezado: la API trae cuilganador
+            # /nombreganador/puntajeganador en los encabezados de ofertas
+            # cerradas (verificado 2026-12-21 con IGE 4282803). Solo completa
+            # filas SIN ganador: nunca pisa el ganador ya registrado por la
+            # sincronización vía postulantes (designado='S').
+            for oferta in ofertas:
+                cuil_api = oferta.get("cuilganador")
+                if not cuil_api:
+                    continue
+                ige_doc = oferta.get("ige")
+                if ige_doc is None:
+                    continue
+                fila = cursor.execute(
+                    "SELECT cuil_ganador FROM ofertas WHERE ige=?", (ige_doc,)
+                ).fetchone()
+                if fila and fila[0]:
+                    continue  # ya tiene ganador registrado
+                cursor.execute(
+                    "UPDATE ofertas SET cuil_ganador=?, nombre_ganador=?, puntaje_ganador=? "
+                    "WHERE ige=?",
+                    (
+                        str(cuil_api).strip(),
+                        (oferta.get("nombreganador") or "").strip() or None,
+                        oferta.get("puntajeganador"),
+                        ige_doc,
+                    ),
+                )
+                self.logger.info(
+                    "IGE %s: ganador sincronizado desde encabezado (cuil %s).",
+                    ige_doc,
+                    mask_cuil(str(cuil_api)),
+                )
+
             # Historial de estados: cerrar intervalo anterior y abrir el nuevo
             # si el estado cambió (o es la primera vez que se ve la oferta).
             ahora = datetime.now(timezone.utc).isoformat()

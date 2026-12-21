@@ -29,6 +29,90 @@ def db_connection():
     return DatabaseConnection(":memory:")
 
 
+class TestSincronizacionGanadorEncabezado:
+    """El encabezado de la API trae cuilganador/nombreganador/puntajeganador.
+
+    save_ofertas debe sincronizarlo cuando la fila de BD no tiene ganador
+    (caso IGE 4282803: congelada sin designado, el ganador apareció después
+    solo en el encabezado y la BD lo perdía). Nunca pisa un ganador ya
+    registrado (ni el sincronizado por postulantes con designado='S').
+    """
+
+    @staticmethod
+    def _cursor_con_ganador(ganador_bd):
+        """Cursor fake: fetchone responde según el SELECT ejecutado."""
+
+        class _Cursor:
+            def __init__(self):
+                self.updates_ganador = []
+                self._ultimo_sql = ""
+
+            def execute(self, sql, params=()):
+                self._ultimo_sql = sql
+                self._ultimos_params = params
+                if "UPDATE ofertas" in sql and "cuil_ganador" in sql:
+                    self.updates_ganador.append(tuple(params))
+                return self
+
+            def fetchone(self):
+                if "cuil_ganador" in self._ultimo_sql and "UPDATE" not in self._ultimo_sql:
+                    return (ganador_bd,) if ganador_bd else None
+                return None
+
+            def __iter__(self):
+                return iter([])
+
+            def executemany(self, sql, values):
+                pass
+
+        return _Cursor()
+
+    def _guardar(self, mock_connect, oferta_doc, ganador_bd=None):
+        mock_conn = Mock()
+        cursor = self._cursor_con_ganador(ganador_bd)
+        mock_conn.cursor.return_value = cursor
+        mock_conn.__enter__ = Mock(return_value=mock_conn)
+        mock_conn.__exit__ = Mock(return_value=None)
+        mock_connect.return_value = mock_conn
+        with DatabaseConnection() as db:
+            db.save_ofertas([oferta_doc])
+        return cursor
+
+    @patch("apd_scrap.database.connection.sqlite3.connect")
+    def test_encabezado_con_ganador_actualiza_fila_sin_ganador(self, mock_connect):
+        """Doc con cuilganador + BD sin ganador: UPDATE con los 3 campos."""
+        doc = {
+            "ige": 4282803,
+            "estado": "RENUNCIADA",
+            "cuilganador": "20329871313",
+            "nombreganador": "DE LIMA GERVASIO",
+            "puntajeganador": 52.05,
+        }
+        cursor = self._guardar(mock_connect, doc)
+        assert cursor.updates_ganador == [
+            ("20329871313", "DE LIMA GERVASIO", 52.05, 4282803)
+        ]
+
+    @patch("apd_scrap.database.connection.sqlite3.connect")
+    def test_encabezado_sin_ganador_no_toca_la_fila(self, mock_connect):
+        """Doc sin cuilganador: nada que sincronizar."""
+        cursor = self._guardar(mock_connect, {"ige": 1, "estado": "Publicada"})
+        assert cursor.updates_ganador == []
+
+    @patch("apd_scrap.database.connection.sqlite3.connect")
+    def test_ganador_existente_no_se_pisa(self, mock_connect):
+        """BD ya tiene ganador (sincronizado por postulantes): no se sobrescribe."""
+        doc = {
+            "ige": 4282803,
+            "estado": "RENUNCIADA",
+            "cuilganador": "20329871313",
+            "nombreganador": "DE LIMA GERVASIO",
+            "puntajeganador": 52.05,
+        }
+        cursor = self._guardar(mock_connect, doc, ganador_bd="20320473838")
+        assert cursor.updates_ganador == []
+
+
 class TestDatabaseConnection:
     """Tests para DatabaseConnection."""
 
