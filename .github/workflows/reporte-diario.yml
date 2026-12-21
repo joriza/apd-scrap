@@ -5,6 +5,7 @@ on:
     # 00:17 UTC = 21:17 AR - ventana del usuario: 18:00-22:30 AR
     - cron: '17 0 * * *'
     # TEMPORALES (quitar tras la prueba): verificar corridas del scheduler
+    - cron: '7 7 * * *'   # 04:07 AR (madrugada)
     - cron: '17 12 * * *' # 09:17 AR
     - cron: '17 14 * * *' # 11:17 AR
     - cron: '17 16 * * *' # 13:17 AR
