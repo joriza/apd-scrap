@@ -93,3 +93,50 @@ decidir el destino de la tabla vieja.
 - Un solo registro por docente (integridad, sin variantes de escritura).
 - PII más contenida y fácil de purgar/exportar.
 - Actualización de datos del docente en un solo lugar.
+
+---
+
+# Plan completo de normalización (orden de realización)
+
+Criterios: impacto (cuánto mejora integridad/reportes), beneficio (ahorro
+real de trabajo), fricción (riesgo y trabajo de migración). Cada fase es
+independiente, no destructiva (tablas nuevas + vistas compatibles + tests) y
+con backup previo (`main.py --backup`).
+
+## Fase 0 — Canonicalización de datos (prerequisito de todo)
+- Impacto: ALTO | Beneficio: ALTO | Fricción: BAJA
+- Normalizar encoding histórico (cp1252/UTF-8), colapsar variantes de
+  descripción de materias y niveles, resolver 44 escuelas multi-domicilio.
+- Sin esto, cualquier catálogo nace sucio. Es trabajo de datos, no de esquema.
+
+## Fase 1 — Catálogos de ofertas (materias, escuelas, operadores, niveles)
+- Impacto: ALTO | Beneficio: ALTO (reportes por escuela/materia sin duplicados
+  de escritura) | Fricción: BAJA
+- Crear `materias`, `escuelas`, `operadores`, `niveles` (PK canónica).
+- `ofertas` CONSERVA sus columnas actuales (escritura dual: al guardar oferta
+  se resuelve el FK al catálogo). Vistas compatibles para los consumidores
+  actuales. Zero riesgo para `main.py --lectura` (no toca la BD).
+
+## Fase 2 — Docentes + postulaciones (normalización de `postulantes`)
+- Impacto: ALTO | Beneficio: ALTO (un registro por docente, PII contenida) |
+  Fricción: MEDIA (toca el camino de escritura `save_postulantes` y varias
+  consultas + tests)
+- Crear `docentes` y `postulaciones` según el análisis de arriba; migrar
+  datos; cambiar `save_postulantes` y consultas paginadas con tests;
+  `postulantes` queda como respaldo hasta verificar un ciclo completo.
+
+## Fase 3 — Limpieza y auditoría de columnas muertas
+- Impacto: MEDIO | Beneficio: MEDIO | Fricción: BAJA
+- `observaciones` (73% vacío), `idsuna` (50%): decidir si se mantienen.
+- Mover `cuilautor` de `postulantes` (ya está en `ofertas`).
+
+## Fase 4 — FKs reales y constraints (cierre)
+- Impacto: MEDIO | Beneficio: ALTO a largo plazo | Fricción: ALTA
+- Activar `PRAGMA foreign_keys=ON`, declarar FKs reales entre postulaciones→
+  ofertas→catálogos, UNIQUE ya existente en postulantes se hereda.
+- Solo después de que las fases 1-3 estén verificadas en producción.
+
+## Fuera de alcance (decidido)
+- Horarios (lunes..sábado): quedan como texto 1:1 en ofertas; tabla `franjas`
+  solo si algún día se necesita cruce horario fino.
+- Suplencia y ganador/puntero: ya son 1:1 correctos en ofertas.
