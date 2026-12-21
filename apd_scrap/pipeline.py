@@ -101,6 +101,32 @@ class ScrapingPipeline:
         except Exception as e:  # noqa: BLE001 - el validador no debe romper la ingesta
             self.logger.warning(f"Validador no pudo ejecutarse: {e}")
 
+    def _avisar_api_caida(self, distrito: str, enviar: bool) -> int:
+        """API inactiva tras reintentos: aviso por Telegram si hay credenciales.
+
+        Con enviar=True manda un mensaje de texto indicando que la API no
+        respondió (diferenciable de un día sin ofertas) y retorna 0 si el
+        envío fue aceptado. Sin enviar (o si el envío falla) retorna 1.
+        """
+        if not enviar:
+            return 1
+        from apd_scrap.utils.telegram import send_mensaje
+
+        chat_id = os.environ.get("TELEGRAM_CHAT_ID")
+        if not chat_id:
+            self.logger.error("TELEGRAM_CHAT_ID ausente: no se envía el aviso de API caída")
+            return 1
+        fecha = datetime.now().strftime("%Y-%m-%d")
+        texto = (
+            f"Ofertas APD — {fecha} {distrito}: la API no respondió tras reintentos. "
+            "Corrida sin datos: revisar el estado del servicio de origen."
+        )
+        if not send_mensaje(texto, int(chat_id)):
+            self.logger.error("No se pudo enviar el aviso de API caída")
+            return 1
+        self.logger.info("Modo lectura completado (aviso de API caída): nada fue persistido")
+        return 0
+
     def _reportar_vacio(
         self,
         fecha_label: str,
@@ -265,10 +291,10 @@ class ScrapingPipeline:
 
         except requests.exceptions.RequestException as e:
             self.logger.critical(f"Error de red: {e}")
-            return 1
+            return self._avisar_api_caida(distrito, enviar)
         except RetryError as e:
             self.logger.critical(f"La API no respondió tras reintentos: {e}")
-            return 1
+            return self._avisar_api_caida(distrito, enviar)
         except APDScrapError as e:
             self.logger.critical(f"Error de scraping: {e}")
             return 1

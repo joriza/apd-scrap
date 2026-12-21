@@ -214,6 +214,51 @@ class TestRunLectura:
         assert list(tmp_path.glob("*.pdf"))
 
 
+    def test_lectura_api_inactiva_con_enviar_avisa_y_retorna_0(self, monkeypatch, tmp_path):
+        """API caída tras reintentos + --enviar: avisa por Telegram y retorna 0."""
+        import requests as _requests
+
+        import apd_scrap.utils.telegram as telegram_mod
+
+        enviados = []
+        monkeypatch.setattr(
+            telegram_mod,
+            "send_mensaje",
+            lambda texto, chat: enviados.append((texto, chat)) or True,
+        )
+        monkeypatch.setenv("TELEGRAM_CHAT_ID", "942975546")
+        monkeypatch.chdir(tmp_path)
+
+        class ScraperCaido(APDScraper):
+            def fetch_all_records(self, distrito, *args, estado=None, **kwargs):
+                raise _requests.exceptions.ConnectionError("API inactiva")
+
+        pipeline = ScrapingPipeline(
+            logger=logging.getLogger("test_lectura_api_caida"), scraper=ScraperCaido()
+        )
+        codigo = pipeline.run_lectura("MERLO", enviar=True)
+        assert codigo == 0
+        assert len(enviados) == 1
+        texto, chat = enviados[0]
+        assert chat == 942975546
+        assert "API" in texto
+        assert "MERLO" in texto
+
+    def test_lectura_api_inactiva_sin_enviar_retorna_1(self, monkeypatch):
+        """API caída sin --enviar: comportamiento previo (error, sin mensaje)."""
+        import requests as _requests
+
+        class ScraperCaido(APDScraper):
+            def fetch_all_records(self, distrito, *args, estado=None, **kwargs):
+                raise _requests.exceptions.ConnectionError("API inactiva")
+
+        pipeline = ScrapingPipeline(
+            logger=logging.getLogger("test_lectura_api_caida_local"),
+            scraper=ScraperCaido(),
+        )
+        assert pipeline.run_lectura("MERLO") == 1
+
+
 class TestParseArgsLectura:
     def test_flags_presentes_en_parser(self):
         """--lectura y --enviar existen y se parsean (S3, S4)."""
