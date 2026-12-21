@@ -86,6 +86,6 @@ class TestConstruirCaption:
     def test_formato_del_copete_validado(self):
         cap = construir_caption("2026-03-18", "Merlo", 20, 3, 17, 45)
         assert cap == (
-            "Ofertas APD — 2026-03-18 Merlo: 45 Publicadas (API) → "
+            "Ofertas APD — 2026-03-18 Merlo: 45 Publicadas → "
             "20 incumbencias, 3 elegibles, 17 caídas"
         )

@@ -163,7 +163,6 @@ class TestRunLectura:
         # Nada se envió pero el PDF igual se generó (sin BD)
         assert list(tmp_path.glob("*.pdf"))
 
-
     def test_lectura_sin_elegibles_ni_caidas_con_enviar_manda_texto_sin_pdf(
         self, monkeypatch, tmp_path
     ):
@@ -190,12 +189,10 @@ class TestRunLectura:
         codigo = pipeline.run_lectura("MERLO", enviar=True)
         assert codigo == 0
         assert len(enviados) == 1
-        assert "Publicadas (API)" in enviados[0][0]
+        assert "138 Publicadas" in enviados[0][0]
         assert not list(tmp_path.glob("*.pdf"))
 
-    def test_lectura_sin_elegibles_envio_fallido_genera_pdf_respaldo(
-        self, monkeypatch, tmp_path
-    ):
+    def test_lectura_sin_elegibles_envio_fallido_genera_pdf_respaldo(self, monkeypatch, tmp_path):
         """Si el mensaje no se pudo enviar, respaldo con el PDF (que trae
         el total Publicadas para confirmar que la API devolvió datos)."""
         import apd_scrap.utils.telegram as telegram_mod

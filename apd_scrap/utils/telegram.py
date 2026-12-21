@@ -33,7 +33,7 @@ def construir_caption(
     API devolvió datos aunque los filtros den resultado vacío)."""
     return (
         f"Ofertas APD — {fecha_fin} {distrito}: "
-        f"{publicadas} Publicadas (API) → "
+        f"{publicadas} Publicadas → "
         f"{incumbencias} incumbencias, {elegibles} elegibles, {caidas} caídas"
     )
 
