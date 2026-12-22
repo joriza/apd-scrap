@@ -7,9 +7,7 @@ on:
     # TEMPORALES (quitar tras la prueba): verificar corridas del scheduler
     - cron: '7 7 * * *'   # 04:07 AR (madrugada)
     - cron: '17 12 * * *' # 09:17 AR
-    - cron: '17 14 * * *' # 11:17 AR
     - cron: '17 16 * * *' # 13:17 AR
-    - cron: '17 18 * * *' # 15:17 AR
     - cron: '47 19 * * *' # 16:47 AR
   workflow_dispatch:
 
