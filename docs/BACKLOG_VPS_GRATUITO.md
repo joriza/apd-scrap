@@ -60,3 +60,21 @@ Reevaluación si el uso del VPS se acota a la corrida diaria + envío del inform
 - Conclusión: ranking Oracle → GCP e2-micro se mantiene; solo cambiaría si se decide separar la BD del envío.
 
 **Estado**: pendiente de revisión posterior, sin fecha definida.
+
+---
+
+## Decisión (2026-12-22): sin necesidad de VPS externo por ahora
+
+El homeserver (192.168.1.200) viene ejecutando todos los reportes **al horario
+exacto** (systemd timers 13:00/17:00/22:00 AR, verificado en `journalctl`) y el
+equipo no tiene carga de trabajo relevante. Con eso:
+
+- La migración a Oracle/GCP/Fly **queda en espera**: no hay motivación operativa
+  actual (el problema a resolver era la falta de ejecución de Actions, ya
+  resuelta por el homeserver como primario).
+- Acciones queda reducido a cron único 21:17 AR + manual, como último respaldo
+  (commit `a940702`).
+- El backlog VPS se reabre solo si: el homeserver deja de estar disponible
+  24/7, crece la carga (más distritos/docentes), o se necesita exposición
+  externa. En ese caso la recomendación vigente sigue siendo Oracle A1 →
+  GCP e2-micro.
