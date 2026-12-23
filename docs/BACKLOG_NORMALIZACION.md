@@ -140,3 +140,65 @@ con backup previo (`main.py --backup`).
 - Horarios (lunes..sábado): quedan como texto 1:1 en ofertas; tabla `franjas`
   solo si algún día se necesita cruce horario fino.
 - Suplencia y ganador/puntero: ya son 1:1 correctos en ofertas.
+
+---
+
+# Backlog: Tabla `docentes` + captura completa de campos del docente
+
+Registrado: 2026-12-22 (pedido del usuario: "deje registrado" la separación
+en tabla docente y "tomar de la api la mayor cantidad de datos del docente").
+Prioridad: antes de la próxima re-ingesta histórica o de la publicación del
+repo. Backup previo obligatorio.
+
+## 1. Normalización persona/postulación
+
+Evidencia: 154.895 filas de postulantes, 13.046 CUILs distintos — el mismo
+docente aparece ~12 veces y sus datos de persona (nombre, teléfono, email,
+fecha de nacimiento) están duplicados en cada fila.
+
+- **Tabla nueva `docentes`** (PK `cuil`): `nombres`, `snombres`, `apellido`,
+  `email`, `telefono`, `fechanacimiento`, `domicilio`, `localidad`,
+  `distritoresidencia`, `reside`, `pdistrito`, `tienehojaruta`, `hojaruta`,
+  `TieneCargoTitular`, `recalificadoart`, `art139140`, `cambiofunciones121`,
+  `ddjjsalud`, `esforte`, `excedido`, `licenciamaternidad`, `certificadocarrera1`,
+  `certificadocarrera2`, `perteneceatr`, + `actualizado_en`.
+- **Tabla `postulantes` queda** (PK `(ige, cuil)`): `puntaje`, `pun_titu`,
+  `pun_res`, `prioridad`, `orden`, `vuelta`, `designado`, `estadopostulacion`,
+  `idpostulacion`, `areaincumbencia`, `cargo`, `cupof`, `listadoorigen`,
+  `postulacionfechacarga`.
+- `save_postulantes`: upsert en ambas (docentes por cuil con
+  INSERT OR REPLACE; postulantes igual que hoy). El embudo no cambia:
+  sigue leyendo `postulantes` con los mismos campos.
+- Migración con backup previo: crear tabla, `INSERT ... SELECT` por cuil
+  (conservar el registro más reciente por persona), ajustar
+  `save_postulantes` + tests (test_database, test_winner_sync_sin_ige,
+  test_reparacion_ganador).
+- Ganancia de privacidad: permite publicar/anonimizar datos de persona
+  por separado de las postulaciones.
+
+## 2. Captura completa de campos del docente desde la API
+
+El endpoint `apd.oferta.postulante` devuelve **~70 campos por doc** y hoy
+`COLUMNAS_POSTULANTES` guarda solo ~18. Campos disponibles hoy NO guardados
+(verificado 2026-12-22 con IGE 4109146):
+
+`apellido`, `snombres`, `domicilio`, `localidad`, `distritoresidencia`,
+`reside`, `pdistrito`, `hojaruta`, `art139140`, `cambiofunciones121`,
+`ddjjsalud`, `esforte`, `excedido`, `licenciamaternidad`,
+`certificadocarrera1`, `certificadocarrera2`, `perteneceatr`, `orden`,
+`vuelta`, `postulacionfechacarga`, `cursodivision` (y campos de oferta ya
+cubiertos por la tabla ofertas: estado, fechas, escuela, etc. — no
+duplicar).
+
+Tarea: comparar `COLUMNAS_POSTULANTES` contra los campos reales del
+endpoint, ampliar el esquema y el mapeo, y repartirlos entre `docentes`
+(datos de persona) y `postulantes` (datos de la postulación) según el
+punto 1. Verificar que `fetch_postulantes` paginado trae todos los docs
+(fix de paginación ya aplicado 2026-12-22).
+
+## Nota sobre la ventana API
+
+El endpoint de postulantes sigue sirviendo datos de ofertas viejas
+(verificado con IGEs 381xxxx y 3.794.xxx-4.456.xxx en la reparación
+U+FFFD), a diferencia de lo observado el 2026-12-21. Aprovechar para el
+backfill de `docentes` en la primera pasada de captura completa.
