@@ -87,9 +87,23 @@ Resultado esperado tras la reparación de la parte 1: `ofertas` baja de
     sincronizador de ganador salta filas con cuil. Fix: ahora repara
     nombre/puntaje cuando el nombre está dañado (U+FFFD) o vacío, sin
     tocar el cuil (tests/test_reparacion_ganador.py).
-  - Resultado MERLO: filas U+FFFD con ige >= 3794000 → 0.
-  - Estado restante (no reparado, por decisión del usuario): fuera de
-    ventana (irreparable por API): MERLO 9.049, ITUZAINGO 2.773,
-    MORON 4.124; otros distritos dentro de ventana: MORON 158,
-    ITUZAINGO 99. Postulantes: sin tocar (35.279 filas históricas;
-    los campos dañados son descriptivos).
+  - Resultado MERLO ofertas: filas U+FFFD con ige >= 3794000 → 0.
+- 2026-12-22 (misma sesión): reparación parte 2 (postulantes de MERLO)
+  EJECUTADA con actualizar_postulantes --lista-iges, en 3 pasadas.
+  - Backup previo: backups/apd_261222-2340_pre_reparacion_postulantes.db
+    (quick_check ok).
+  - Pasadas 1-2 repararon las primeras 10 filas por oferta. Hallazgo:
+    fetch_postulantes NO paginaba — sin 'rows' el server trae solo los
+    primeros 10 docs (default Solr) aunque numFound sea mayor, así que
+    las filas 11+ nunca se re-fetched. Fix: paginar hasta numFound
+    (commit posterior, tests/test_fetch_postulantes_paginado.py).
+  - Pasada 3 con paginación: 34.360 postulantes guardados, 0 errores.
+  - RESULTADO FINAL postulantes: 35.247 filas dañadas → quedan
+    15.606 filas, TODAS de ofertas que hoy son MORON (2.125 IGEs) e
+    ITUZAINGO (1.035 IGEs) o fuera de ventana irreparable
+    (2 IGEs Merlo históricos: 3184344, 3615563). MERLO pivót: 0 filas
+    reparables pendientes. Nota: varios IGEs listados antes como Merlo
+    hoy son MORON/ITUZAINGO en ofertas (la re-ingesta de encabezados
+    trajo el distrito actual de la API; mismos idoferta).
+- Regla del usuario: tareas retroactivas para otros distritos SOLO bajo
+  pedido explícito; Merlo es el pivót.
