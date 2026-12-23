@@ -139,6 +139,20 @@ class APDScraper(LoggerMixin):
         self.config: Config = config or Config()
         self.session: requests.Session = session or self._create_session()
         self.rate_limiter = create_rate_limiter("APD_MAIN")
+        # Sesion legacy de postulantes: se crea lazily en la primera llamada
+        # y se cierra en close() (H6: antes se creaba una por llamada sin cerrar).
+        self._postulantes_session: Optional[requests.Session] = None
+        self.rate_limiter_postulantes = create_rate_limiter("APD_POSTULANTES")
+
+    def _sesion_postulantes(self) -> requests.Session:
+        """Sesion legacy cacheada para la API de postulantes."""
+        # getattr: instancias creadas sin __init__ (tests) no tienen el attr
+        session = getattr(self, "_postulantes_session", None)
+        if session is None:
+            session = requests.Session()
+            session.mount("https://", LegacyHttpAdapter())
+            self._postulantes_session = session
+        return session
 
     def _create_session(self) -> requests.Session:
         """
@@ -394,6 +408,11 @@ class APDScraper(LoggerMixin):
         if self.session:
             self.session.close()
             self.logger.debug("Sesión HTTP cerrada")
+        postulantes = getattr(self, "_postulantes_session", None)
+        if postulantes:
+            postulantes.close()
+            self._postulantes_session = None
+            self.logger.debug("Sesión HTTP de postulantes cerrada")
 
     def __enter__(self) -> "APDScraper":
         """
@@ -453,9 +472,9 @@ class APDScraper(LoggerMixin):
             >>> postulantes = data['response']['docs']
         """
         try:
-            # Crear sesión temporal con adaptador SSL legacy
-            session = requests.Session()
-            session.mount("https://", LegacyHttpAdapter())
+            # Sesion legacy cacheada (se crea en la primera llamada y se
+            # cierra en close()); rate limiting igual que las ofertas.
+            session = self._sesion_postulantes()
 
             params: dict[str, Any] = {
                 "q": "*:*",
@@ -468,6 +487,9 @@ class APDScraper(LoggerMixin):
             if designado is not None:
                 params["fq"] = f"designado:{designado}"
 
+            limiter = getattr(self, "rate_limiter_postulantes", None)
+            if limiter:
+                limiter.wait_if_needed()
             response = session.get(
                 self.config.POSTULANTES_API_URL,
                 params=params,
@@ -488,6 +510,8 @@ class APDScraper(LoggerMixin):
             docs = resp.get("docs", [])
             if docs and total and len(docs) < total:
                 params["rows"] = total
+                if limiter:
+                    limiter.wait_if_needed()
                 response2 = session.get(
                     self.config.POSTULANTES_API_URL,
                     params=params,
