@@ -1,0 +1,9 @@
+# Ejemplo de perfil de docente (multi-docente).
+# Copiar a docentes/<nombre>.yaml y completar.
+# Ver docs/IMPLEMENTACION_MULTIDOCENTE.md para el esquema completo.
+
+nombre: "Apellido, Nombre"
+chat_id: 123456789            # el docente debe escribirle al bot primero
+distritos: ["MERLO"]          # 1 a 3 distritos
+materias: []                  # vacío = todas; ej: ["*RA", "MAT"]
+activo: true

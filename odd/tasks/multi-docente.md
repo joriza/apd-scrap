@@ -13,11 +13,11 @@ Implementación de la opción A del análisis (docentes/*.yaml): modo lectura mu
 
 ## Tasks
 
-- T1 (S2): loader docentes/*.yaml + tests RED→GREEN. commit:
-- T2 (S3): unión de distritos + ingesta una vez por distrito en modo lectura. commit:
-- T3 (S4+S5): embudo/informe/envío por docente (fallo suave, caption con nombre). commit:
-- T4 (S6): CLI --docentes + retrocompatibilidad verificada (diferencial). commit:
-- T5: docs (IMPLEMENTACION_MULTIDOCENTE.md) + ejemplo docentes/ejemplo.yaml.example. commit:
+- T1 (S2): loader docentes/*.yaml + tests RED→GREEN. commit: 708b89c
+- T2 (S3): unión de distritos + ingesta una vez por distrito en modo lectura. commit: 82cb84b
+- T3 (S4+S5): embudo/informe/envío por docente (fallo suave, caption con nombre). commit: 82cb84b
+- T4 (S6): CLI --docentes + retrocompatibilidad verificada (diferencial). commit: 82cb84b
+- T5: docs (IMPLEMENTACION_MULTIDOCENTE.md) + ejemplo docentes/ejemplo.yaml.example. commit: 867dcbd
 
 ## Log
 
