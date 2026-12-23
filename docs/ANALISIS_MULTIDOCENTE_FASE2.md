@@ -249,9 +249,89 @@ escuela.
    blacklist de descarte; vacío = todas, default documentado). Así el
    criterio se elige por caso, no por convención.
 
+## 7. Ajuste del usuario (2026-12-23, 4ª ronda): CUIL como id natural y equipo con estado
+
+### CUIL como id natural del docente
+
+El CUIL vuelve a primer plano: es el **id natural** y es **necesario**
+para funciones futuras — la ingesta de incumbencias/puntajes por parte
+del sistema necesita el DNI (incluido en el CUIL), y las materias
+autorizadas las dará el informe de la plataforma web cuyo endpoint el
+usuario todavía no identificó empíricamente.
+
+Ajuste a S1/T1: el docente lleva `cuil` (dato real del docente, dato
+personal — sigue excluido de logs e informes que no lo necesiten) y el
+id interno corto queda como referencia operativa del archivo (nombre del
+YAML), no como identidad de persona. La identidad de persona es el CUIL;
+la identidad de configuración es el slug.
+
+### Equipo definitivo con estado: la BD como recipiente
+
+Posición del usuario: si el equipo definitivo que procesa los envíos
+**conserva estado**, el recipiente temporario deja de ser necesario:
+
+1. **La tabla `ofertas` funciona de recipiente** para el armado de los
+   PDF: la ingesta guarda las Publicadas en la BD y los informes se
+   arman leyendo de la tabla, no de memoria/temporal.
+2. **La tabla `postulantes` enriquece el informe**: cuántos postulantes
+   hay en cada oferta, el puesto del docente destinatario del informe
+   (escalafón real), o si directamente no tiene postulantes — buena
+   oportunidad para postularse. (Conecta con el diseño de puntajes por
+   materia de la Fase 1.)
+3. **Ventana de cierre de ~3 hs**: todas las ofertas cierran en una
+   franja pequeña de 3 hs consecutivas, así que la tabla ofertas puede
+   servir además de **cache temporal**, cotejando solo si hay ofertas
+   nuevas (lectura incremental por ige) dentro de la ventana.
+
+Implicancia arquitectónica: existen dos modos de operación y hay que
+definir su convivencia:
+
+- **Modo stateless (actual)**: modo lectura sin BD, pensado para GitHub
+  Actions y pruebas. Sigue existiendo.
+- **Modo stateful (equipo definitivo)**: ingesta con BD + informes desde
+  la tabla + enriquecimiento con postulantes. Requiere BD en el equipo
+  que procesa envíos y corro en ventanas (la franja de cierre).
+
+El diseño de Fase 2 (recipiente temporario, paginación aleatoria, rate
+limiter) aplica al modo stateless y a la INGESTA del modo stateful: en
+el stateful el recipiente es la tabla, pero la paginación aleatoria y el
+espaciado de lecturas siguen siendo la política de acceso a la API.
+
 ## Cierre del análisis
 
-Con las tres rondas resueltas, el análisis de Fase 2 queda CERRADO. Las
-decisiones se convierten en el plan de tareas de
-odd/tasks/multi-docente-fase2.md (pendiente de aprobación del usuario).
+Reabierto y actualizado por la 4ª ronda (CUIL natural + equipo con
+estado). El plan de odd/tasks/multi-docente-fase2.md queda DETENIDO
+hasta resolver las zonas grises de la 4ª ronda (ver sección siguiente).
 - L3 (usuario, 2026-12-23): 3ª ronda — (1) ige duplicado: sin política a priori, se investiga con pruebas/evidencia; (2) opción (b) mensaje diferenciado; (3) criterio de aceptación/negación elegible por caso → `materias_modo: incluir|excluir`.
+- L4 (usuario, 2026-12-23, 4ª ronda): «El cuil es el id natural para identificar docentes... se necesita dni (incluido en el cuil). Las materias autorizadas te lo da el informe que me queda pendiente identificar empiricamente el endpoint.» + «si el equipo definitivo que va a procesar los envíos es mejor que conserve estado... la propia tabla de ofertas funciona de recipiente... tabla postulantes... cuantos hay en la oferta, si el puesto del docente... o si directamente todavía no tiene postulantes» + «todas las ofertas cierran en una pequeña franja de 3hs consecutivas, la tabla ofertas hasta puede servir de cache temporal además de recipiente, solo debiendo cotejar si hay ofertas nuevas».
+
+## Zonas grises de la 4ª ronda (bloquean el plan)
+
+1. **Dónde corre el equipo definitivo**: ¿el equipo con BD (estado) es el
+   home server/VPS actual con tareas programadas, o otro? Determina si
+   el modo stateful reemplaza al stateless en producción o conviven
+   (Actions stateless de respaldo + home server stateful).
+2. **Frescura de estados en la tabla como cache**: dentro de la ventana
+   de 3 hs, ¿cómo se coteja el estado de ofertas ya guardadas? La
+   lectura incremental por ige trae ofertas NUEVAS, pero una oferta ya
+   en BD puede pasar de Publicada a Adjudicada sin cambiar de ige.
+   ¿Se re-lee el estado de todas las ofertas de la ventana en cada
+   corrida (fetch de refresco), o se confía en la franja (una corrida
+   por ventana que re-lee todo)? Recomendación: en cada corrida del
+   stateful, re-consultar el ESTADO de las ofertas Publicadas vigentes
+   de los distritos activos (pedido liviano) y luego lo nuevo por ige.
+3. **Frescura de postulantes para el puesto en el informe**: el puesto
+   del docente / cantidad de postulantes es tan fresco como la última
+   corrida de `actualizar_postulantes`. ¿Se acepta esa frescura (y se
+   indica en el informe "datos al <fecha>") o la corrida stateful
+   dispara también la actualización de postulantes de las ofertas
+   elegibles? Recomendación: aceptar frescura + indicar la fecha, y
+   dejar el disparo automático como fase posterior.
+4. **CUIL obligatorio desde cuándo**: la ingesta de incumbencias por el
+   sistema no existe todavía (endpoint pendiente). ¿El YAML exige cuil
+   desde Fase 2 (preparar el terreno) o se mantiene opcional hasta que
+   exista el cliente del endpoint? Recomendación: opcional con campo
+   reservado; obligatorio recién al conectar la ingesta de incumbencias.
+5. **Ventana de cierre y cadencia de corridas**: ¿cuántas corridas por
+   ventana (una al inicio, una al cierre, cada X minutos)? Depende de
+   la franja real (¿cuáles 3 hs?) y del timer actual del home server.
