@@ -142,3 +142,37 @@ activos); la capa de EMBUDO se parametriza por docente. Hoy el flujo ya
 está cerca de esto: la ingesta lee ofertas por distrito y `evaluar()` es
 una función pura sobre los docs — solo falta el paso "unión de
 distritos" y el loop de embudos por docente.
+
+## Puntajes por materia y escalafón del docente (2026-12-22, usuario)
+
+Otras variables a contemplar (afectan al embudo y al informe):
+
+1. **Puntaje por materia, por docente.** Para cada docente, cada materia
+   tiene un puntaje distinto: se compone de varios parciales
+   (título, antecedentes, residencia — hoy `pun_titu`, `pun_res`,
+   `puntaje` en la tabla postulantes son ejemplos de esa composición).
+   Diseño: en `docentes/*.yaml`, una tabla `puntajes` claveada por
+   código de materia (ej. `*RA: 78.5, MAT: 82.0`) con los parciales que
+   hagan falta (`titu`, `res`, ...), no solo el total. Los parciales
+   importan porque el orden de mérito de la API puede desempatar por
+   componentes, no solo por el total.
+
+2. **Escalafón del docente en el informe de Publicadas.** Al consultar
+   las ofertas Publicadas, para cada oferta postulable indicar:
+   - si el docente YA está postulado: su **puesto real** en el
+     escalafón (posición de su cuil dentro de `postulantes` de esa
+     oferta, ordenada por el criterio de mérito de la API: `orden` /
+     `prioridad` / `puntaje`);
+   - si NO está postulado: **simulación de puesto**: en qué posición
+     quedaría insertando su puntaje de esa materia entre los postulantes
+     actuales (contar cuántos superan su puntaje + 1).
+   - Mostrar también el tamaño del listado (N postulantes) para que el
+     puesto tenga contexto (ej. "puesto 7 de 45").
+
+Datos necesarios: puntaje por materia del docente (punto 1) + tabla
+`postulantes` con `puntaje`/`orden` por oferta (ya disponible). El
+cálculo es local, sin llamadas extra a la API.
+
+Impacto en el informe: el copete/PDF puede incluir por oferta elegible
+una columna "puesto" (real o simulado, marcado con *). Es información
+accionable para decidir si tomar la suplencia o dejar pasar la oferta.
