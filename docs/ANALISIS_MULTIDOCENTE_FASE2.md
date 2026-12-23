@@ -213,27 +213,39 @@ escuela.
 - L1 (usuario, 2026-12-23): «Datalle de punto 3. Me refiero a ir realizando la union a demanda en un archivo o recipiente temporario para espaciar naturalmente las lecturas... realizar de forma aleatoria de a 5000 +/- 10%.» + cadencia manual también para materias (200+ posibles, algunas no interesan) + códigos de escuela sin repetición (el código de distrito está contenido en el código de escuela). «El resto de los puntos creo que no contienen correcciones».
 - L2 (usuario, 2026-12-23): respuestas a las zonas grises — (1) 5000 aceptado, si no: techo −20 % aleatorio; (2) prioridad 1 = más importante, ascendente; (3) materia no deseada excluida ANTES de la combinación, sin aparecer en el reporte; (4) tamaño del recipiente se comprueba empíricamente con revisión periódica (puede haber 2 docentes o 20; distritos ya ingestados no lo hacen crecer).
 
-## Zonas grises restantes (para resolver antes de Fase 2)
+## Zonas grises resueltas (2ª ronda, usuario 2026-12-23)
 
-1. **Deduplicación por ige en la unión**: ya se observaron mismos
-   idoferta/ige con `descdistrito` distinto en datos reales. Al unir
-   varios distritos, ¿duplicados por ige se deduplican (quedando el doc
-   vigente) o pueden convivir? Recomendación: deduplicar por ige al
-   agregar al recipiente (el ige es el identificador de la oferta).
-2. **Contadores del copete con filtro de materias del docente**: el
-   copete muestra "N Publicadas → M incumbencias...". ¿Ese N es el total
-   Publicadas crudo de la API (como hoy) o el total después de excluir
-   las materias no deseadas del docente? Recomendación: mantener N crudo
-   (confirma que la API devolvió datos) y que los conteos internos
-   (incumbencias/elegibles/caídas) sean post-filtro del docente.
-3. **Fallo de lectura de un distrito a mitad de la unión**: ¿reintento de
-   corrida completa (comportamiento actual, simple) o informe parcial con
-   los distritos ya leídos? Recomendación: mantener el reintento completo
-   (el recipiente a demanda se descarta y se re-lee; la API ya tolera
-   releer el mismo día).
-4. **Distrito inactivo (activo: false)**: ¿completamente invisible para
-   el docente (recomendado: sí, como una materia excluida) o se menciona
-   en algún lado que quedó sin buscar?
-5. **Columna Distrito en el PDF**: ¿columna nueva en la tabla (ajusta
-   anchos del formato validado) o prefijo/código junto a la escuela?
-   Recomendación: columna nueva con código corto de distrito.
+1. **ige**: es la clave de la oferta y crece indefinidamente; los ige
+   repetidos observados fueron errores de la BBDD (anomalía). Regla en
+   la unión: ante un ige duplicado en el recipiente, **conservar la
+   primera lectura y loguear warning** (anomalía a investigar), sin
+   cortar la corrida.
+2. **Contadores del copete**: **post-filtro, particular de cada
+   docente** — el caption de cada informe refleja lo que ese docente ve
+   tras sus exclusiones de materias.
+3. **Fallo a mitad de unión**: reintento de corrida completa (lo
+   recomendado). El recipiente se descarta y se re-lee.
+4. **Distrito inactivo**: completamente invisible (lo recomendado),
+   igual que las materias excluidas.
+5. **Columna Distrito en el PDF**: **no es necesaria** — el código de
+   escuela ya incluye el distrito y cada docente conoce sus pocas
+   escuelas. Descartada.
+
+## Zonas grises restantes (3ª ronda)
+
+1. **Regla ante ige duplicado en el recipiente**: ¿conservar la primera
+   lectura y warning (recomendado) o conservar la última? La diferencia
+   importa solo si la anomalía es de la API (dos versiones del mismo
+   ige); conservar la primera es determinista y estable entre corridas.
+2. **Definición de "sin ofertas" con filtro de materias**: el latido
+   "sin ofertas" actual sale cuando la API no devuelve nada. Con filtro
+   por docente, ¿un docente cuya API trajo ofertas pero TODAS de materias
+   que no declaró recibe el latido "sin ofertas" (para saber que el
+   servicio vivo), un "sin ofertas de tus materias" diferenciado, o nada?
+   Recomendación: diferenciar el mensaje ("sin ofertas de tus materias") —
+   evita confundir servicio caído con filtro restrictivo.
+3. **`materias` vacío = todas**: con 200+ materias posibles, ¿se
+   mantiene vacío = todas (compatibilidad con el docente actual) o para
+   nuevos docentes se exige lista explícita para evitar un informe
+   inundado por defecto? Recomendación: mantener vacío = todas como
+   default documentado; el control queda en la revisión anual manual.
