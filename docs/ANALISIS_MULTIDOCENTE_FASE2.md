@@ -320,6 +320,19 @@ espaciado de lecturas siguen siendo la política de acceso a la API.
    investigación empírica (observar el tráfico con DevTools al ingresar
    a la app) sin usarla hasta validarla.
 
+## Resolución 6ª ronda (usuario 2026-12-23)
+
+1. **(a)**: embudo simplificado a solo solapes; capa de traslados
+   **desactivada por config** (módulo, JSON de coords y tests se
+   conservan para reactivación futura).
+2. **Empalme**: se conserva el único chequeo gap < 30 min entre escuelas
+   distintas, sin configuración adicional.
+3. **Investigación de carga masiva**: queda en Fase 2, y el usuario pide
+   ayuda para **encontrar primero el endpoint** que devuelve el universo
+   completo de ofertas en una sola llamada — gran ganancia y
+   simplificación (observación con DevTools del tráfico al ingresar a la
+   app web; sin automatizar nada hasta validar).
+
 ## Zonas grises de la 6ª ronda
 
 1. **Destino de la capa de traslados haversine** (ya implementada y con
@@ -430,3 +443,4 @@ Plan detenido a la espera de resolver las 3 zonas grises de la 6ª ronda.
    ventana (una al inicio, una al cierre, cada X minutos)? Depende de
    la franja real (¿cuáles 3 hs?) y del timer actual del home server.
 - L5 (usuario, 2026-12-23, 6ª ronda): consulta mínima = un partido por vez (volumen); simplificación del embudo a solapes (horarios ocupados + empalme entre escuelas) porque cada docente conoce su recorrido; hipótesis de carga masiva de la app web (frontend aparentemente carga todas las ofertas de una vez; fuera de horario sin recargar se sigue filtrando) — por ahora seguir con cuidado, registrar como investigación.
+- L6 (usuario, 2026-12-23): resoluciones — traslados (a) desactivado por config, empalme gap 30 min sin config, y ayuda para encontrar el endpoint del universo de ofertas (investigación DevTools, fase 2).
