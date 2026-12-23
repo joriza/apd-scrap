@@ -60,9 +60,7 @@ class ExportSource(Protocol):
         """Cantidad total de filas de una tabla."""
         return 0
 
-    def get_all_ofertas_paginated(
-        self, offset: int = 0, limit: int = 1000
-    ) -> list[dict[str, Any]]:
+    def get_all_ofertas_paginated(self, offset: int = 0, limit: int = 1000) -> list[dict[str, Any]]:
         """Lote de ofertas para paginación."""
         return []
 

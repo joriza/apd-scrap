@@ -63,7 +63,8 @@ def create_parser() -> argparse.ArgumentParser:
     """
     parser = argparse.ArgumentParser(
         prog="APD-Scrap",
-        description="Scraper de ofertas educativas del sistema APD del gobierno argentino.",        formatter_class=argparse.RawDescriptionHelpFormatter,
+        description="Scraper de ofertas educativas del sistema APD del gobierno argentino.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Ejemplos:
   # Descargar ofertas de Merlo (distrito por defecto)

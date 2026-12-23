@@ -42,7 +42,8 @@ class TestAvisos:
     def _mock_send(self, monkeypatch, retorno=True, captura=None):
         llamadas = captura if captura is not None else []
         monkeypatch.setattr(
-            "apd_scrap.utils.telegram.send_mensaje", lambda texto, chat: llamadas.append((texto, chat)) or retorno
+            "apd_scrap.utils.telegram.send_mensaje",
+            lambda texto, chat: llamadas.append((texto, chat)) or retorno,
         )
         return llamadas
 
@@ -88,9 +89,7 @@ class TestReporteConDocumento:
             lambda ruta, chat, caption: enviados.append((ruta, chat, caption)) or True,
         )
         n = Notificador(logger=logging.getLogger("test"))
-        ok = n.reporte(
-            "2026-12-23", "MERLO", 3, 1, 2, 10, "reporte.pdf"
-        )
+        ok = n.reporte("2026-12-23", "MERLO", 3, 1, 2, 10, "reporte.pdf")
         assert ok is True
         ruta, chat, caption = enviados[0]
         assert ruta == "reporte.pdf"

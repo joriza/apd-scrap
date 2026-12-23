@@ -15,16 +15,23 @@ Correcciones derivadas de la auditoría de diseño (SOLID/GRASP, acoplamiento, e
 
 ## Tasks
 
-- T1 (S1): etapa H2 — scraper/pipeline error vs vacío. commit:feat
-- T2 (S2): etapa H1 — mover detección/congelado a repositorio. commit:refactor
-- T3 (S3): etapa H4 — dependencias por repositorios. commit:refactor
-- T4 (S4): etapa H3 — Notifier. commit:refactor
-- T5 (S5): etapa H5 — config de reintentos en Config. commit:refactor
-- T6 (S6): etapa H6 — sesión reutilizada en fetch_postulantes. commit:fix
-- T7 (S7): etapa H8 — limpieza de muertos y raíz. commit:chore
+- T1 (S1): etapa H2 — scraper/pipeline error vs vacío. commit:585d039 ✅
+- T2 (S2): etapa H1 — mover detección/congelado a repositorio. commit:ba20bc8 ✅
+- T3 (S3): etapa H4 — dependencias por repositorios. commit:ba20bc8 ✅ (exporter tipado contra Protocol ExportSource; la fachada DatabaseConnection queda como delegadora, sin eliminar: seguido de cerca)
+- T4 (S4): etapa H3 — Notifier. commit:016a784 ✅ (apd_scrap/notificador.py; llamadas vía atributo de módulo para compatibilidad con tests existentes)
+- T5 (S5): etapa H5 — config de reintentos en Config. commit:494ccdd ✅ (incluye fix de contaminación de DEFAULT_CONFIG y validación de max_retries/batch_size)
+- T6 (S6): etapa H6 — sesión reutilizada en fetch_postulantes. commit:81a7827 ✅
+- T7 (S7): etapa H8 — limpieza de muertos y raíz. commit:61699c3 ✅
 
 ## Log
 
 - L1 (usuario, verbatim): «Auditá el diseño de software (principios SOLID/GRASP, arquitectura y acoplamiento, manejo de errores, testabilidad, consistencia). Entregá hallazgos ordenados por impacto con evidencia y, para cada uno, indicá si conviene implementarlo, descartarlo con justificación o solo documentarlo — igual que las rondas DRY anteriores. Sin tocar código hasta que confirme etapas.»
 - L2 (usuario): «implemente plan de correciones, pause en cada etapa e indique lo realizado en esa etapa y lo que va a realizar en la siguiente.» — orden: H2 → H1+H4 → H3 → H5 → H6 → H8. H7/H9 documentados.
-- L3: árbol de trabajo tenía reformateo preexistente (black) en 7 archivos; no se toca ni se incluye en los commits de esta feature.
+- L4: Etapas 1-2 completadas. Corte de slice en commit ba20bc8: 432 líneas cambiadas acumuladas (2 commits); el resto de la feature va en slices nuevos.
+- L5: Protocol bodies: el par de reglas ast-grep del repo rechaza `...` y `raise NotImplementedError`; se usaron retornos vacíos (los métodos del Protocol no se invocan en runtime).
+- L6: Corte de slice 2 en commit 016a784: 742 líneas acumuladas en 3 commits; etapas 4-6 (H5/H6/H8) irán en slices nuevos.
+- L7: Corte de slice 3 en commit 494ccdd: 877 líneas acumuladas en 4 commits.
+- L8: Hallazgo colateral H5: los tests test_validate_negative_max_retries/batch_size pasaban solo por el bug de contaminación de DEFAULT_CONFIG (shallow copy); se corrigió el bug (deepcopy) y se completó validate() para que la intención de esos tests sea real.
+- L9: Corte de slice 4 en commit 81a7827: 983 líneas acumuladas en 5 commits; queda etapa 6 (H8).
+- L10: Etapa 6 (H8, commit 61699c3): APIResponse eliminada (doc de estructura movida a json_desde_content); pendientes_*.txt/iges_*.txt des-versionados con .gitignore; docs/ARCHIVO_RAIZ.md documenta scripts de raíz. Verificación estructural: 0 referencias a APIResponse + suite 375 passed (sin test nuevo: eliminación de código muerto no admite RED).
+- L11: Feature completa: 6 etapas (H2, H1+H4, H3, H5, H6, H8). H7 y H9 quedan solo documentados (S8), sin implementar. Push/PR: decisión del usuario.

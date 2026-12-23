@@ -447,7 +447,6 @@ class OfertaRepository(LoggerMixin):
             self.logger.error(f"Error al obtener ofertas para exportación: {e}")
             return []
 
-
     def estados_vigentes(self) -> dict[int, str]:
         """Snapshot ige -> estado vigente (visto_hasta IS NULL).
 
@@ -455,9 +454,11 @@ class OfertaRepository(LoggerMixin):
         lo consulta antes de guardar y compara con los docs entrantes.
         """
         try:
-            filas = self.db.connect().execute(
-                "SELECT ige, estado FROM estado_historico WHERE visto_hasta IS NULL"
-            ).fetchall()
+            filas = (
+                self.db.connect()
+                .execute("SELECT ige, estado FROM estado_historico WHERE visto_hasta IS NULL")
+                .fetchall()
+            )
             return {int(ige): estado for ige, estado in filas}
         except sqlite3.Error as e:
             self.logger.error(f"Error al obtener estados vigentes: {e}")

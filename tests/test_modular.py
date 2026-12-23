@@ -43,7 +43,6 @@ def test_config():
 
     config = Config()
 
-
     config.get_api_query_params("merlo", rows=10)
 
     config.get_output_filename("merlo")
@@ -51,7 +50,6 @@ def test_config():
 
 def test_database_schema():
     """Verifica el esquema de base de datos."""
-
 
     get_insert_sql()
 
@@ -122,7 +120,6 @@ def run_all_tests():
     # Resumen
     passed = sum(results)
     total = len(results)
-
 
     if passed == total:
         return 0

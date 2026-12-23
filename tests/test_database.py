@@ -675,8 +675,8 @@ class TestClasificacionCambiosEstado:
         repo.save_ofertas([{"ige": 1, "estado": "Publicada", "cuilganador": "20300000001"}])
         repo.clasificar_cambios_estado([1], "t1")
         repo.clasificar_cambios_estado([1], "t2")
-        filas = db.connect().execute(
-            "SELECT ige, congelado_en FROM postulantes_congelado"
-        ).fetchall()
+        filas = (
+            db.connect().execute("SELECT ige, congelado_en FROM postulantes_congelado").fetchall()
+        )
         assert len(filas) == 1
         assert filas[0][1] == "t1"

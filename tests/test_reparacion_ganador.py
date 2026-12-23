@@ -55,9 +55,7 @@ def test_no_pisa_nombre_limpio_existente(tmp_path):
 def test_completa_nombre_vacio(tmp_path):
     db, conn = _db_con_oferta(tmp_path, "23357246474", None)
     db.save_ofertas([DOC_CON_GANADOR], "MERLO")
-    fila = conn.execute(
-        "SELECT nombre_ganador FROM ofertas WHERE ige=3796249"
-    ).fetchone()
+    fila = conn.execute("SELECT nombre_ganador FROM ofertas WHERE ige=3796249").fetchone()
     assert fila[0] == "DOMINGUEZ MARIA BELÉN"
 
 
