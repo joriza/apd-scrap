@@ -22,3 +22,5 @@ Implementación de la opción A del análisis (docentes/*.yaml): modo lectura mu
 ## Log
 
 - L1 (usuario, verbatim): "ok. comience el punto 1" — punto 1 = decisiones: «Cerrar: solo documentados» (H7/H9), «No publicar por ahora» (LICENSE), «Arrancar ahora» (multi-docente).
+- L2: Slice de 3 commits (708b89c, 82cb84b, 5dd5dc7), 776 líneas acumuladas: corte de slice. Suite 403 passed; retrocompatibilidad diferencial verificada vs origin/main (help/parseo/CLI sin cambios salvo opción aditiva).
+- L3: Feature completa (T1-T5). Push/PR: decisión del usuario.
