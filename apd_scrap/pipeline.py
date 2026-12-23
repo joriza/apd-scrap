@@ -319,6 +319,177 @@ class ScrapingPipeline:
             self.logger.critical(f"Error inesperado en modo lectura: {e}")
             return 1
 
+    def run_lectura_docentes(
+        self,
+        docentes: list,
+        enviar: bool = False,
+    ) -> int:
+        """Modo lectura multi-docente (opción --docentes).
+
+        Ingesta UNA vez por distrito de la unión de distritos de los
+        docentes activos; luego un embudo/informe/envío por docente
+        sobre el conjunto de sus distritos (S3-S5 del feature doc).
+        Fallo suave: un docente cuyo envío o embudo falla no corta a los
+        demás; el código de retorno es 0 solo si a todos les fue bien.
+        Reintentos de corrida completa idénticos a run_lectura.
+        """
+        if not docentes:
+            self.logger.error("No hay docentes activos para procesar")
+            return 1
+        esperas = self._esperas_corrida()
+        intentos = len(esperas) + 1
+        for intento in range(1, intentos + 1):
+            try:
+                return self._correr_docentes(docentes, enviar)
+            except (requests.exceptions.RequestException, RetryError) as e:
+                if intento == intentos:
+                    self.logger.critical("La API no respondió tras %d corridas: %s", intentos, e)
+                    return self._avisar_api_caida_docentes(docentes, enviar)
+                espera = esperas[intento - 1]
+                self.logger.warning(
+                    "API caída (corrida %d/%d): %s. Reintentando en %.0f min...",
+                    intento,
+                    intentos,
+                    e,
+                    espera / 60,
+                )
+                time.sleep(espera)
+        return 1  # inalcanzable: el bucle siempre retorna o lanza
+
+    def _notificador_para(self, chat_id: int) -> Notificador:
+        """Notificador con el chat de un docente (credenciales del entorno)."""
+        return Notificador(logger=self.logger, chat_id=chat_id)
+
+    def _avisar_api_caida_docentes(self, docentes: list, enviar: bool) -> int:
+        """API caída en modo docentes: latido a cada docente activo."""
+        if not enviar:
+            return 1
+        ok = True
+        for docente in docentes:
+            if not self._notificador_para(docente.chat_id).api_caida(
+                "+".join(docente.distritos)
+            ):
+                ok = False
+        return 0 if ok else 1
+
+    @staticmethod
+    def _slug_docente(nombre: str) -> str:
+        """Slug ascii de un nombre de docente para el nombre del PDF."""
+        import re
+        import unicodedata
+
+        normalizado = unicodedata.normalize("NFKD", nombre).encode("ascii", "ignore").decode()
+        return re.sub(r"[^A-Za-z0-9]+", "-", normalizado).strip("-").lower() or "docente"
+
+    def _correr_docentes(
+        self,
+        docentes: list,
+        enviar: bool = False,
+    ) -> int:
+        """Un intento del modo lectura multi-docente (stateless).
+
+        Trae las ofertas Publicadas de la unión de distritos UNA vez por
+        distrito y evalúa el embudo por docente sobre sus distritos.
+        """
+        from apd_scrap.embudo import evaluar
+        from apd_scrap.reporte import generar_pdf
+
+        try:
+            with APDScraper() if self._scraper is None else _NullContext(self._scraper) as scraper:
+                distritos_union = sorted({d for doc in docentes for d in doc.distritos})
+                docs_por_distrito: dict[str, list] = {}
+                for distrito in distritos_union:
+                    api_data = scraper.fetch_all_records(distrito, estado="publicada")
+                    docs_por_distrito[distrito] = (
+                        api_data.get("response", {}).get("docs", []) if api_data else []
+                    )
+
+                fecha_label = datetime.now().strftime("%Y-%m-%d")
+                todo_ok = True
+
+                for docente in docentes:
+                    etiqueta = "+".join(docente.distritos)
+                    try:
+                        docs = [x for d in docente.distritos for x in docs_por_distrito[d]]
+                        if not docs:
+                            # Latido por docente: sus distritos no trajeron ofertas
+                            if enviar and not self._notificador_para(docente.chat_id).sin_ofertas(
+                                etiqueta
+                            ):
+                                todo_ok = False
+                            continue
+
+                        cand, elegidos, causas = evaluar(docs)
+                        self.logger.info(
+                            "Modo lectura %s [%s]: %d Publicadas, %d autorizadas, "
+                            "%d elegibles, %d caídas",
+                            etiqueta,
+                            docente.nombre,
+                            len(docs),
+                            len(cand),
+                            len(elegidos),
+                            len(causas),
+                        )
+
+                        ruta = (
+                            datetime.now().strftime("%y%m%d-%H%M")
+                            + f"-{self._slug_docente(docente.nombre)}-Ofertas-APD.pdf"
+                        )
+                        notif = self._notificador_para(docente.chat_id)
+
+                        if not elegidos and not causas:
+                            # Reporte vacío por mensaje; respaldo PDF si falla.
+                            if enviar and not notif.reporte_vacio(
+                                fecha_label, etiqueta, len(cand), len(docs)
+                            ):
+                                self.logger.warning(
+                                    "No se pudo enviar el mensaje de %s; respaldo con PDF",
+                                    docente.nombre,
+                                )
+                                generar_pdf(fecha_label, etiqueta, [], [], {}, ruta,
+                                            publicadas=len(docs))
+                            continue
+
+                        generar_pdf(
+                            fecha_label,
+                            etiqueta,
+                            cand,
+                            elegidos,
+                            causas,
+                            ruta,
+                            publicadas=len(docs),
+                        )
+
+                        if enviar and not notif.reporte(
+                            fecha_label,
+                            etiqueta,
+                            len(cand),
+                            len(elegidos),
+                            len(causas),
+                            len(docs),
+                            ruta,
+                        ):
+                            todo_ok = False
+                    except Exception as e:  # noqa: BLE001 - fallo suave por docente
+                        self.logger.error(
+                            "Error procesando a %s: %s", docente.nombre, e, exc_info=True
+                        )
+                        todo_ok = False
+
+            self.logger.info("Modo lectura multi-docente completado: nada fue persistido")
+            return 0 if todo_ok else 1
+
+        except (requests.exceptions.RequestException, RetryError):
+            # Se propagan al wrapper de run_lectura_docentes para los
+            # reintentos crecientes de corrida completa.
+            raise
+        except APDScrapError as e:
+            self.logger.critical(f"Error de scraping: {e}")
+            return 1
+        except Exception as e:  # noqa: BLE001 - barrera final del CLI
+            self.logger.critical(f"Error inesperado en modo lectura multi-docente: {e}")
+            return 1
+
     def run(
         self,
         distrito: str,

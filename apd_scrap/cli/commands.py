@@ -28,6 +28,7 @@ class CLIArgs(NamedTuple):
     output_file: Optional[str] = None
     lectura: bool = False
     enviar: bool = False
+    docentes: Optional[str] = None
     incremental: bool = False
     detectar_cambios: bool = False
     backup: bool = False
@@ -178,6 +179,20 @@ Para más información, visite: https://github.com/joriza/apd-scrap
         ),
     )
 
+    # Modo multi-docente (--docentes [DIR])
+    parser.add_argument(
+        "--docentes",
+        nargs="?",
+        const="docentes",
+        default=None,
+        metavar="DIR",
+        help=(
+            "Modo lectura multi-docente: lee docentes/*.yaml (o el DIR dado), "
+            "ingesta una vez por distrito de la unión y envía un informe por "
+            "docente a su chat_id. Usar con --lectura --enviar"
+        ),
+    )
+
     # Backup SQL comprimido (--backup)
     parser.add_argument(
         "--backup",
@@ -248,6 +263,7 @@ def parse_args(args: Optional[list[str]] = None) -> CLIArgs:
         output_file=parsed_args.output_file,
         lectura=parsed_args.lectura,
         enviar=parsed_args.enviar,
+        docentes=parsed_args.docentes,
         incremental=parsed_args.incremental,
         detectar_cambios=parsed_args.detectar_cambios,
         backup=parsed_args.backup,

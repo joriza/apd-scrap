@@ -63,6 +63,23 @@ def main() -> int:
 
     pipeline = ScrapingPipeline(logger=logger)
 
+    # Modo multi-docente: docentes/*.yaml -> un informe por docente.
+    if args.docentes is not None:
+        from apd_scrap.docentes import cargar_docentes
+
+        docentes = cargar_docentes(args.docentes)
+        if not docentes:
+            logger.warning(
+                "No se encontraron docentes activos en %s: nada para procesar", args.docentes
+            )
+            return 1
+        logger.info(
+            "Modo multi-docente: %d docentes, distritos %s",
+            len(docentes),
+            sorted({d for doc in docentes for d in doc.distritos}),
+        )
+        return pipeline.run_lectura_docentes(docentes, enviar=args.enviar)
+
     # Modo lectura stateless: solo trae Publicadas, embudo en memoria y PDF.
     if args.lectura:
         return pipeline.run_lectura(distrito, enviar=args.enviar)
