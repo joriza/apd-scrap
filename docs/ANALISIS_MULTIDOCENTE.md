@@ -77,3 +77,41 @@ Costo estimado: 0 unidades (solo documentación).
 Diseño clave a respetar en A: el envío falla suave (un docente cuyo chat
 está inactivo no corta el envío a los demás), y el loop de envío no
 rompe la corrida (mismo contrato actual de `send_document`).
+
+---
+
+## Requisitos futuros del usuario (2026-12-22, registrar para el diseño)
+
+Al agregar más docentes, cada docente aporta SU PROPIO conjunto de:
+
+1. **Materias de interés** (conjunto de incumbencias a filtrar).
+2. **Horarios ocupados** (disponibilidad: días y franjas que NO sirven).
+3. **Tiempo promedio estimado de traslado**:
+   - desde su domicilio hasta cada escuela;
+   - entre escuelas (para combinar más de un cargo/suplencia el mismo día).
+4. **Distritos: hasta 3 por docente.** Los distritos de un mismo docente
+   se tratan como **una sola unidad de búsqueda**: el embudo evalúa las
+   ofertas de todos sus distritos como un único conjunto (una escuela en
+   el límite de dos distritos puede competir entre sí en la selección).
+
+Contexto: hoy hay un solo docente con 1 distrito (Merlo) por preferencia
+personal de concentrar la búsqueda, NO como limitación del diseño. El
+esquema (`docentes/*.yaml` o equivalente) debe contemplar desde el
+principio:
+
+- `materias: [...]`, `horarios_ocupados: {...}`, `distritos: [...]`
+  (1 a 3), `domicilio` (lat/lng o referencia para estimar traslados).
+- Matriz de traslados: estimación domicilio→escuela y escuela↔escuela
+  (distancias/tiempos; candidato: API de georreferenciación de ABC o
+  Google/OSRM). Es un dato por docente+escuela, cacheable.
+- El filtro de horarios ocupados interacciona con los días/horarios de
+  la oferta (campos lunes..sabado de `ofertas`): una oferta que pisa un
+  horario ocupado del docente se descarta o marca como caída con causa
+  específica (nueva causa en el embudo: p. ej. `horario_ocupado`).
+- La unidad "distritos del docente" también aplica al reporte: un solo
+  informe por docente que agrega sus distritos (no uno por distrito).
+
+Impacto estimado: el embudo (`evaluar`) pasa de evaluar un distrito a
+evaluar el conjunto del docente; el filtro de horarios y el traslado son
+nuevas capas de causalidad en las caídas. Diseñar `docentes/*.yaml` con
+estos campos desde el día uno para no migrar dos veces.
