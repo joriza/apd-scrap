@@ -297,11 +297,51 @@ limiter) aplica al modo stateless y a la INGESTA del modo stateful: en
 el stateful el recipiente es la tabla, pero la paginación aleatoria y el
 espaciado de lecturas siguen siendo la política de acceso a la API.
 
+## 9. Datos adicionales (6ª ronda, usuario 2026-12-23)
+
+1. **Unidad mínima de consulta**: para el reporte PDF se consulta las
+   Publicadas de **un partido por vez** (no por restricción de la API
+   sino por volumen). Confirma el diseño: la unión se construye
+   distrito por distrito.
+2. **Simplificación del embudo**: para el armado del reporte PDF
+   **bastaría con controlar** (a) superposición horaria entre
+   `horarios_ocupados` del docente y las ofertas, y (b) situación de
+   empalme entre escuelas distintas — «cada docente conoce su recorrido
+   diario, y eso simplifica muchísimo el embudo». Pone en revisión la
+   capa de traslados haversine ya implementada (ver zonas grises).
+3. **Hipótesis de carga masiva de la aplicación web**: el frontend
+   parecería cargar **todas las ofertas de una sola vez** al ingresar
+   (sensación: fuera del horario activo (~1 am), sin recargar la página
+   se sigue filtrando sin problema; al recargar ya no hay acceso). Si es
+   cierto, permitiría cargar los datos de los 125 distritos de una vez
+   simulando ser la aplicación, con riesgo bajo de detección/baneo.
+   **Posición acordada: por ahora continuar con lo conocido (un partido
+   por vez, con cuidado)**; la hipótesis se registra como línea de
+   investigación empírica (observar el tráfico con DevTools al ingresar
+   a la app) sin usarla hasta validarla.
+
+## Zonas grises de la 6ª ronda
+
+1. **Destino de la capa de traslados haversine** (ya implementada y con
+   tests): ¿(a) se simplifica el embudo a solo solapes y se DEGRADA la
+   capa de traslados a desactivada por config (queda disponible para
+   cuando se necesite), (b) se elimina del embudo y queda como módulo
+   standalone, o (c) se conserva activa como hoy? Recomendación: (a) —
+   off por default en el embudo, el JSON de coords y el módulo quedan
+   para el futuro, cero pérdida del trabajo hecho.
+2. **Empalme entre escuelas distintas**: la regla vigente es gap < 30 min
+   → caída (proxy). En la simplificación, ¿se conserva el gap de 30 min
+   como único chequeo entre escuelas distintas? Recomendación: sí, sin
+   gap configurable por ahora (cada docente conoce su recorrido).
+3. **Investigación de carga masiva**: ¿se agrega como tarea de
+   exploración (DevTools sobre la app, sin automatizar nada aún) o se
+   deja fuera del alcance de Fase 2? Recomendación: tarea de
+   investigación manual del usuario (él ya maneja DevTools), sin cambios
+   de código hasta validar.
+
 ## Cierre del análisis
 
-Cerrado tras la 5ª ronda (arquitectura definida: home server stateful
-principal, Actions stateless de respaldo). Plan actualizado en
-odd/tasks/multi-docente-fase2.md, pendiente de aprobación.
+Plan detenido a la espera de resolver las 3 zonas grises de la 6ª ronda.
 - L3 (usuario, 2026-12-23): 3ª ronda — (1) ige duplicado: sin política a priori, se investiga con pruebas/evidencia; (2) opción (b) mensaje diferenciado; (3) criterio de aceptación/negación elegible por caso → `materias_modo: incluir|excluir`.
 - L4 (usuario, 2026-12-23, 4ª ronda): «El cuil es el id natural para identificar docentes... se necesita dni (incluido en el cuil). Las materias autorizadas te lo da el informe que me queda pendiente identificar empiricamente el endpoint.» + «si el equipo definitivo que va a procesar los envíos es mejor que conserve estado... la propia tabla de ofertas funciona de recipiente... tabla postulantes... cuantos hay en la oferta, si el puesto del docente... o si directamente todavía no tiene postulantes» + «todas las ofertas cierran en una pequeña franja de 3hs consecutivas, la tabla ofertas hasta puede servir de cache temporal además de recipiente, solo debiendo cotejar si hay ofertas nuevas».
 
@@ -389,3 +429,4 @@ odd/tasks/multi-docente-fase2.md, pendiente de aprobación.
 5. **Ventana de cierre y cadencia de corridas**: ¿cuántas corridas por
    ventana (una al inicio, una al cierre, cada X minutos)? Depende de
    la franja real (¿cuáles 3 hs?) y del timer actual del home server.
+- L5 (usuario, 2026-12-23, 6ª ronda): consulta mínima = un partido por vez (volumen); simplificación del embudo a solapes (horarios ocupados + empalme entre escuelas) porque cada docente conoce su recorrido; hipótesis de carga masiva de la app web (frontend aparentemente carga todas las ofertas de una vez; fuera de horario sin recargar se sigue filtrando) — por ahora seguir con cuidado, registrar como investigación.
