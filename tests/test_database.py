@@ -55,7 +55,10 @@ class TestSincronizacionGanadorEncabezado:
                 return self
 
             def fetchone(self):
-                if "cuil_ganador, nombre_ganador" in self._ultimo_sql and "UPDATE" not in self._ultimo_sql:
+                if (
+                    "cuil_ganador, nombre_ganador" in self._ultimo_sql
+                    and "UPDATE" not in self._ultimo_sql
+                ):
                     return (ganador_bd, "NOMBRE BD") if ganador_bd else None
                 return None
 
@@ -618,3 +621,62 @@ class TestDatabaseConnection:
             postulantes = [{"ige": 4067362, "cuil": "20217355827", "designado": "N"}]
             with pytest.raises(DatabaseError):
                 db.save_postulantes(postulantes)
+
+
+class TestClasificacionCambiosEstado:
+    """La deteccion de cambios de estado vive en el repositorio (H1).
+
+    El pipeline no escribe SQL de dominio: pide el snapshot de estados
+    vigentes y delega la particion congelar/a-revisar en OfertaRepository.
+    """
+
+    @staticmethod
+    def _repo():
+        from apd_scrap.database.connection import DatabaseConnection
+        from apd_scrap.database.repositories import OfertaRepository
+
+        db = DatabaseConnection(":memory:")
+        db.connect()
+        db.initialize_schema()
+        return OfertaRepository(db), db
+
+    def test_estados_vigentes_snapshot_inicial(self):
+        repo, _ = self._repo()
+        repo.save_ofertas(
+            [
+                {"ige": 1, "estado": "Publicada"},
+                {"ige": 2, "estado": "Publicada"},
+            ]
+        )
+        assert repo.estados_vigentes() == {1: "Publicada", 2: "Publicada"}
+
+    def test_estados_vigentes_refleja_cambio_de_estado(self):
+        repo, _ = self._repo()
+        repo.save_ofertas([{"ige": 1, "estado": "Publicada"}])
+        repo.save_ofertas([{"ige": 1, "estado": "Renunciada"}])
+        assert repo.estados_vigentes() == {1: "Renunciada"}
+
+    def test_clasificar_congela_solo_con_ganador(self):
+        repo, db = self._repo()
+        repo.save_ofertas(
+            [
+                {"ige": 1, "estado": "Publicada", "cuilganador": "20300000001"},
+                {"ige": 2, "estado": "Publicada"},
+            ]
+        )
+        congeladas, a_revisar = repo.clasificar_cambios_estado([1, 2], "2026-12-23T00:00:00Z")
+        assert congeladas == [1]
+        assert a_revisar == [2]
+        filas = db.connect().execute("SELECT ige FROM postulantes_congelado").fetchall()
+        assert [f[0] for f in filas] == [1]
+
+    def test_clasificar_es_idempotente(self):
+        repo, db = self._repo()
+        repo.save_ofertas([{"ige": 1, "estado": "Publicada", "cuilganador": "20300000001"}])
+        repo.clasificar_cambios_estado([1], "t1")
+        repo.clasificar_cambios_estado([1], "t2")
+        filas = db.connect().execute(
+            "SELECT ige, congelado_en FROM postulantes_congelado"
+        ).fetchall()
+        assert len(filas) == 1
+        assert filas[0][1] == "t1"

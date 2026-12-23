@@ -18,6 +18,7 @@ from typing import Any, Optional
 import requests
 
 from apd_scrap.database.connection import DatabaseConnection
+from apd_scrap.database.repositories import OfertaRepository
 from apd_scrap.exceptions import APDScrapError
 from apd_scrap.exporters.excel_exporter import ExcelExporter
 from apd_scrap.scrapers.apd_scraper import APDScraper
@@ -430,17 +431,11 @@ class ScrapingPipeline:
                 with DatabaseConnection(self.db_path) as db:
                     db.initialize_schema()
                     db.populate_estados()
+                    repo = OfertaRepository(db)
 
                     previos: dict[int, str] = {}
                     if detectar_cambios:
-                        previos = {
-                            int(ige): estado
-                            for ige, estado in db.connect()
-                            .execute(
-                                "SELECT ige, estado FROM estado_historico WHERE visto_hasta IS NULL"
-                            )
-                            .fetchall()
-                        }
+                        previos = repo.estados_vigentes()
 
                     registros_guardados = db.save_ofertas(ofertas_docs, distrito)
 
@@ -454,26 +449,9 @@ class ScrapingPipeline:
 
                     if detectar_cambios:
                         cambiados = iges_con_cambio_estado(previos, ofertas_docs)
-                        a_revisar: list[int] = []
-                        congeladas = 0
-                        for ige in cambiados:
-                            fila_g = (
-                                db.connect()
-                                .execute("SELECT cuil_ganador FROM ofertas WHERE ige = ?", (ige,))
-                                .fetchone()
-                            )
-                            ganador = fila_g[0] if fila_g else None
-                            if ganador:
-                                # Cambió de estado y ya tiene designado: la lista
-                                # de postulantes está completa; congelar sin consultar.
-                                db.connect().execute(
-                                    "INSERT OR IGNORE INTO postulantes_congelado "
-                                    "(ige, congelado_en) VALUES (?, ?)",
-                                    (ige, datetime.now(timezone.utc).isoformat()),
-                                )
-                                congeladas += 1
-                            else:
-                                a_revisar.append(int(ige))
+                        congeladas, a_revisar = repo.clasificar_cambios_estado(
+                            cambiados, datetime.now(timezone.utc).isoformat()
+                        )
                         ruta_cambios = "pendientes_cambio_estado.txt"
                         with open(ruta_cambios, "w", encoding="utf-8") as f:
                             f.write("\n".join(str(i) for i in a_revisar))
@@ -481,7 +459,7 @@ class ScrapingPipeline:
                             "Cambios de estado: %d | congeladas con designado: %d | "
                             "a revisar postulantes: %d (%s)",
                             len(cambiados),
-                            congeladas,
+                            len(congeladas),
                             len(a_revisar),
                             ruta_cambios,
                         )
