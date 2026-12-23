@@ -8,7 +8,6 @@ JSON, persistencia en base de datos y exportación opcional a Excel.
 
 import json
 import logging
-import os
 import sqlite3
 import time
 from collections.abc import Iterable, Mapping
@@ -160,9 +159,7 @@ class ScrapingPipeline:
                 publicadas=publicadas,
             )
             return 0
-        self.logger.info(
-            "Modo lectura completado (reporte vacío por mensaje): nada fue persistido"
-        )
+        self.logger.info("Modo lectura completado (reporte vacío por mensaje): nada fue persistido")
         return 0
 
     def _avisar_sin_ofertas(self, distrito: str, enviar: bool) -> int:
@@ -189,31 +186,18 @@ class ScrapingPipeline:
     def _esperas_corrida(self) -> list[float]:
         """Esperas entre reintentos de corrida completa (segundos).
 
-        Configurable en config.yaml (lectura.reintentos_corrida_min, en
-        minutos); por defecto 5, 15 y 30 minutos (límite total ~50 min
-        adicionales, para no solapar la corrida siguiente del timer).
+        Fuente única: Config (yaml lectura.reintentos_corrida_min + env
+        APD_LECTURA_REINTENTOS_MIN); por defecto 5, 15 y 30 minutos
+        (límite total ~50 min adicionales, para no solapar la corrida
+        siguiente del timer).
         """
-        defecto = [5.0, 15.0, 30.0]
-        override = os.environ.get("APD_LECTURA_REINTENTOS_MIN")
-        if override is not None:
-            if override.strip().lower() in ("0", "none", "off"):
-                return []
-            try:
-                return [float(m) * 60 for m in override.split(",") if m.strip()]
-            except ValueError:
-                self.logger.warning(
-                    "APD_LECTURA_REINTENTOS_MIN invalida (%r): uso valores por defecto",
-                    override,
-                )
         try:
-            import yaml
+            from apd_scrap.config import Config
 
-            with open("config.yaml", encoding="utf-8") as fh:
-                cfg = yaml.safe_load(fh) or {}
-            minutos = cfg.get("lectura", {}).get("reintentos_corrida_min", defecto)
-            return [float(m) * 60 for m in minutos]
-        except Exception:  # noqa: BLE001 - sin config.yaml: valores por defecto
-            return [m * 60 for m in defecto]
+            return [m * 60 for m in Config().LECTURA_REINTENTOS_CORRIDA_MIN]
+        except Exception:  # noqa: BLE001 - sin config disponible: valores por defecto
+            self.logger.warning("Config no disponible: uso esperas de corrida por defecto")
+            return [5.0 * 60, 15.0 * 60, 30.0 * 60]
 
     def run_lectura(
         self,
