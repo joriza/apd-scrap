@@ -215,6 +215,17 @@ class ScrapingPipeline:
         adicionales, para no solapar la corrida siguiente del timer).
         """
         defecto = [5.0, 15.0, 30.0]
+        override = os.environ.get("APD_LECTURA_REINTENTOS_MIN")
+        if override is not None:
+            if override.strip().lower() in ("0", "none", "off"):
+                return []
+            try:
+                return [float(m) * 60 for m in override.split(",") if m.strip()]
+            except ValueError:
+                self.logger.warning(
+                    "APD_LECTURA_REINTENTOS_MIN invalida (%r): uso valores por defecto",
+                    override,
+                )
         try:
             import yaml
 

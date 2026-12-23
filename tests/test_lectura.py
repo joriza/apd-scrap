@@ -340,3 +340,43 @@ class TestReintentosCorrida:
     def test_esperas_por_defecto_5_15_30_min(self):
         esperas = ScrapingPipeline(logger=logging.getLogger("test_esperas"))._esperas_corrida()
         assert esperas == [300.0, 900.0, 1800.0]
+
+    def test_override_por_entorno_desactiva_reintentos(self, monkeypatch):
+        monkeypatch.setenv("APD_LECTURA_REINTENTOS_MIN", "0")
+        pipeline = ScrapingPipeline(logger=logging.getLogger("test_override"))
+        assert pipeline._esperas_corrida() == []
+
+    def test_override_por_entorno_valores_personalizados(self, monkeypatch):
+        monkeypatch.setenv("APD_LECTURA_REINTENTOS_MIN", "2,10")
+        pipeline = ScrapingPipeline(logger=logging.getLogger("test_override"))
+        assert pipeline._esperas_corrida() == [120.0, 600.0]
+
+    def test_override_invalido_usa_defecto(self, monkeypatch):
+        monkeypatch.setenv("APD_LECTURA_REINTENTOS_MIN", "abc")
+        pipeline = ScrapingPipeline(logger=logging.getLogger("test_override"))
+        assert pipeline._esperas_corrida() == [300.0, 900.0, 1800.0]
+
+    def test_sin_reintentos_falla_directo(self, monkeypatch, tmp_path):
+        """Con APD_LECTURA_REINTENTOS_MIN=0 no hay corridas extra ni esperas."""
+        import requests as rq
+
+        monkeypatch.chdir(tmp_path)
+
+        class ScraperCaido(APDScraper):
+            llamadas = 0
+
+            def fetch_all_records(self, distrito, *args, estado=None, **kwargs):
+                ScraperCaido.llamadas += 1
+                raise rq.exceptions.ConnectionError("API caída")
+
+        pipeline = ScrapingPipeline(
+            logger=logging.getLogger("test_sin_reintentos"), scraper=ScraperCaido()
+        )
+        monkeypatch.setenv("APD_LECTURA_REINTENTOS_MIN", "0")
+        avisos = []
+        monkeypatch.setattr(
+            pipeline, "_avisar_api_caida", lambda d, e: avisos.append(d) or 1
+        )
+        assert pipeline.run_lectura("MERLO") == 1
+        assert ScraperCaido.llamadas == 1
+        assert len(avisos) == 1
