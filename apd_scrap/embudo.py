@@ -19,7 +19,7 @@ Parser v3 de horarios: minutos opcionales en cada lado del rango
 """
 
 import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from typing import Any, Optional
 
 from apd_scrap.database.schema import ASIGNATURAS_AUTORIZADAS
@@ -36,6 +36,16 @@ RANGO_HORAS = re.compile(r"(\d{1,2})\s*(?:a|A|-|al)\s*(\d{1,2})", re.IGNORECASE)
 
 Franja = tuple[int, int]
 Franjas = dict[str, list[Franja]]
+
+
+def _clave_escuela(escuela: str) -> str:
+    """Identidad de escuela para comparar solapes: últimas 6 letras.
+
+    La API trae '0136DM0453' (código + sede); el código de escuela real
+    es el sufijo (formato ActosPublicos). Cadenas cortas quedan iguales.
+    """
+    s = (escuela or "").strip()
+    return s[-6:] if len(s) > 6 else s
 
 
 def parse_rango(txt: Optional[str]) -> Optional[list[Franja]]:
@@ -120,6 +130,7 @@ def evaluar(
     gap_min: int = GAP_MIN,
     autorizadas: set[str] = ASIGNATURAS_AUTORIZADAS,  # type: ignore[assignment]
     traslados: Optional[Any] = None,
+    ocupacion_previa: Optional[Sequence[tuple[Optional[str], Franjas]]] = None,
 ) -> tuple[list[Mapping[str, Any]], list[tuple[Any, str, Franjas]], dict[Any, set[str]]]:
     """Ejecuta el embudo sobre ofertas en memoria (greedy por orden de entrada).
 
@@ -131,6 +142,10 @@ def evaluar(
             (apd_scrap.traslados.traslado_entre); None o None de retorno
             por escuela sin coords -> proxy de hueco de reloj.
 
+        ocupacion_previa: bloqueos iniciales del docente [(escuela, franjas)],
+            p. ej. su cargo actual u horarios_ocupados del YAML; compiten
+            como si fueran ofertas ya elegidas pero NO aparecen en el informe.
+
     Returns:
         (autorizadas, elegidos, causas):
         - autorizadas: ofertas que pasaron el filtro previo.
@@ -139,6 +154,9 @@ def evaluar(
     """
     cand = [r for r in ofertas if (r["areaincumbencia"] or "") in autorizadas]
     elegidos: list[tuple[Any, str, Franjas]] = []
+    # Ocupación previa del docente: bloquea solapes/traslados pero nunca
+    # sale en el informe (no se agrega a elegidos).
+    bloqueos: list[tuple[Optional[str], Franjas]] = list(ocupacion_previa or [])
     causas: dict[Any, set[str]] = {}
     for r in cand:
         fr = franjas_de(r)
@@ -146,14 +164,16 @@ def evaluar(
             causas.setdefault(r["ige"], set()).add("CAUSA_ILEGIBLE")
             continue
         esc = (r["escuela"] or "").strip()
+        esc_clave = _clave_escuela(esc)
         por_que: set[str] = set()
-        for _eig, eesc, efr in elegidos:
+        for eesc, efr in bloqueos + [(e[1], e[2]) for e in elegidos]:
+            misma = esc_clave == _clave_escuela(eesc or "")
             solapa_algo, mejor = hueco_mismo_dia(fr, efr)
             if solapa_algo:
                 por_que.add(
-                    "CAUSA_SOLAPE_MISMA_ESCUELA" if esc == eesc else "CAUSA_SOLAPE_DISTINTA"
+                    "CAUSA_SOLAPE_MISMA_ESCUELA" if misma else "CAUSA_SOLAPE_DISTINTA"
                 )
-            elif mejor is not None and esc != eesc:
+            elif mejor is not None and not misma:
                 estimado = traslados(esc, eesc) if traslados is not None else None
                 if estimado is None:
                     # Sin coords: proxy de hueco de reloj (comportamiento previo)

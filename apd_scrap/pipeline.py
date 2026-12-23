@@ -380,6 +380,32 @@ class ScrapingPipeline:
         normalizado = unicodedata.normalize("NFKD", nombre).encode("ascii", "ignore").decode()
         return re.sub(r"[^A-Za-z0-9]+", "-", normalizado).strip("-").lower() or "docente"
 
+    @staticmethod
+    def _ocupacion_docente(docente) -> list[tuple[Optional[str], dict[str, list[tuple[int, int]]]]]:
+        """Ocupación previa del docente para el embudo (horarios_ocupados YAML).
+
+        Cada día con franjas declaradas se parsea con el parser del embudo;
+        la escuela ancla es `escuela_actual` si está declarada (puede ser
+        None: sigue bloqueando solapes, con escuela desconocida).
+        """
+        from apd_scrap.embudo import DIAS, parse_rango
+
+        franjas: dict[str, list[tuple[int, int]]] = {}
+        for dia in DIAS:
+            val = (docente.horarios_ocupados or {}).get(dia)
+            if not val:
+                continue
+            if isinstance(val, list):
+                # formato estructurado [(inicio, fin), ...] ya en minutos
+                franjas[dia] = [(int(a), int(b)) for a, b in val]
+                continue
+            p = parse_rango(str(val))
+            if p:
+                franjas[dia] = p
+        if not franjas:
+            return []
+        return [(docente.escuela_actual, franjas)]
+
     def _correr_docentes(
         self,
         docentes: list,
@@ -419,7 +445,11 @@ class ScrapingPipeline:
                                 todo_ok = False
                             continue
 
-                        cand, elegidos, causas = evaluar(docs, traslados=traslado_entre)
+                        cand, elegidos, causas = evaluar(
+                            docs,
+                            traslados=traslado_entre,
+                            ocupacion_previa=self._ocupacion_docente(docente),
+                        )
                         self.logger.info(
                             "Modo lectura %s [%s]: %d Publicadas, %d autorizadas, "
                             "%d elegibles, %d caídas",

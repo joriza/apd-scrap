@@ -42,6 +42,7 @@ class Docente:
     horarios_ocupados: dict[str, Any] = field(default_factory=dict)
     domicilio: dict[str, Any] = field(default_factory=dict)
     puntajes: dict[str, Any] = field(default_factory=dict)
+    escuela_actual: Optional[str] = None
     archivo: Optional[str] = None
 
 
@@ -84,6 +85,7 @@ def _validar(datos: Any, archivo: str) -> Docente:
         horarios_ocupados=datos.get("horarios_ocupados") or {},
         domicilio=datos.get("domicilio") or {},
         puntajes=datos.get("puntajes") or {},
+        escuela_actual=(datos.get("escuela_actual") or None),
         archivo=archivo,
     )
 
