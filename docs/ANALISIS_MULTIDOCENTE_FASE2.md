@@ -84,6 +84,17 @@ dejar una firma de paginación constante:
   `fetch_postulantes`), sin dormir fijo.
 - Los reintentos de corrida completa ya cubren el caso "API caída".
 
+### Recipiente temporario: tamaño (decisión 2026-12-23)
+
+El tamaño se comprueba **empíricamente con revisión periódica**: la
+cantidad puede tardar en crecer y luego crecer rápido según los
+distritos que aporten los docentes nuevos (puede haber solo 2 docentes,
+o 20, y los docentes con distritos ya ingestados no hacen crecer el
+recipiente). Regla operativa: la corrida **loguea el tamaño del
+recipiente** (docentes y docs por distrito) en cada corrida para seguir
+la evolución; el salto memoria→archivo se decide con esos datos, no por
+anticipación.
+
 ### Temporal de ofertas publicadas (resuelto)
 
 **Recipiente temporario de la corrida, a demanda**: la unión se arma
@@ -180,21 +191,49 @@ escuela.
    para el orden de informes; `cuil` opcional, excluido de logs. **OK**
 2. Política de geolocalización: Merlo obligatorio progresivo; resto y
    faltantes → proxy de hueco de 30 min. **OK**
+   Prioridad de informes: **prioridad 1 es la más importante; a mayor
+   número, menor importancia** (orden ascendente). **OK**
 3. Ingesta: **unión a demanda en recipiente temporario**, bloques
-   paginados de tamaño **aleatorio 5000 ± 10 %**, esperas del rate
-   limiter entre bloques; informes al final desde el recipiente. **OK
-   (con detalle del usuario)** — validar contra la API el techo real de
-   registros por respuesta.
+   paginados de tamaño **aleatorio 5000 ± 10 %** (5000 aceptado como
+   pedido; si la API lo rechaza, **techo real − 20 % aleatorio**),
+   esperas del rate limiter entre bloques; informes al final desde el
+   recipiente. **OK**
 4. BD: persistencia completa por lista explícita `persistencia_distritos`. **OK**
 5. Distritos por docente: lista de objetos `codigo` + `activo` (cadencia
    anual, máx. 3); **materias con la misma cadencia manual anual**
-   (lista explícita de interés, vacío = todas), filtro del docente al
-   embudo. **OK**
+   (lista explícita de interés, vacío = todas). La materia no deseada
+   **no se incluye en el reporte y se excluye ANTES de la combinación**
+   (filtro previo, optimiza tiempos y recursos). **OK**
 6. Código de escuela completo en BD (ya cumple); **unicidad del sufijo
-   validada por el usuario** (el código de distrito está contenido en el
-   de la escuela); columna Distrito en el informe. **OK — resta decidir
-   la columna Distrito en el PDF (la marco como tarea pequeña de Fase 2)**
+   validada por el usuario**; columna Distrito en el informe como tarea
+   pequeña de Fase 2. **OK**
 
 ## Log
 
 - L1 (usuario, 2026-12-23): «Datalle de punto 3. Me refiero a ir realizando la union a demanda en un archivo o recipiente temporario para espaciar naturalmente las lecturas... realizar de forma aleatoria de a 5000 +/- 10%.» + cadencia manual también para materias (200+ posibles, algunas no interesan) + códigos de escuela sin repetición (el código de distrito está contenido en el código de escuela). «El resto de los puntos creo que no contienen correcciones».
+- L2 (usuario, 2026-12-23): respuestas a las zonas grises — (1) 5000 aceptado, si no: techo −20 % aleatorio; (2) prioridad 1 = más importante, ascendente; (3) materia no deseada excluida ANTES de la combinación, sin aparecer en el reporte; (4) tamaño del recipiente se comprueba empíricamente con revisión periódica (puede haber 2 docentes o 20; distritos ya ingestados no lo hacen crecer).
+
+## Zonas grises restantes (para resolver antes de Fase 2)
+
+1. **Deduplicación por ige en la unión**: ya se observaron mismos
+   idoferta/ige con `descdistrito` distinto en datos reales. Al unir
+   varios distritos, ¿duplicados por ige se deduplican (quedando el doc
+   vigente) o pueden convivir? Recomendación: deduplicar por ige al
+   agregar al recipiente (el ige es el identificador de la oferta).
+2. **Contadores del copete con filtro de materias del docente**: el
+   copete muestra "N Publicadas → M incumbencias...". ¿Ese N es el total
+   Publicadas crudo de la API (como hoy) o el total después de excluir
+   las materias no deseadas del docente? Recomendación: mantener N crudo
+   (confirma que la API devolvió datos) y que los conteos internos
+   (incumbencias/elegibles/caídas) sean post-filtro del docente.
+3. **Fallo de lectura de un distrito a mitad de la unión**: ¿reintento de
+   corrida completa (comportamiento actual, simple) o informe parcial con
+   los distritos ya leídos? Recomendación: mantener el reintento completo
+   (el recipiente a demanda se descarta y se re-lee; la API ya tolera
+   releer el mismo día).
+4. **Distrito inactivo (activo: false)**: ¿completamente invisible para
+   el docente (recomendado: sí, como una materia excluida) o se menciona
+   en algún lado que quedó sin buscar?
+5. **Columna Distrito en el PDF**: ¿columna nueva en la tabla (ajusta
+   anchos del formato validado) o prefijo/código junto a la escuela?
+   Recomendación: columna nueva con código corto de distrito.
