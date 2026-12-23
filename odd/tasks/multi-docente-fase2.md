@@ -6,13 +6,14 @@ aprobación: NO implementar hasta que el usuario apruebe el plan.
 
 ## Specs
 
-- S1: PK de docente = ID interno (slug del archivo) + `prioridad` opcional (1 = más importante, orden ascendente) para el armado de informes PDF; `cuil` opcional, excluido de logs.
+- S1: Identidad de docente: `cuil` opcional (id natural de persona; obligatorio recién al automatizar ingesta de incumbencias; sin él, materias se cargan manualmente), id interno = slug del archivo, `prioridad` opcional (1 = más importante, ascendente) para el orden de informes. Cuil excluido de logs.
 - S2: Política de coords: Merlo obligatorio progresivo; escuela sin coords → proxy de hueco 30 min (ya implementado; solo documentar/pulir aviso).
 - S3: Ingesta multi-distrito: unión a demanda en recipiente temporario; bloques paginados aleatorios 5000 ± 10 % (si la API rechaza: techo real − 20 % aleatorio); rate limiter entre bloques; informes al final desde el recipiente; log de tamaño del recipiente por corrida (revisión periódica empírica). ige duplicado: solo warning, sin política de deduplicación.
 - S4: Persistencia BD por lista explícita `persistencia_distritos` (hoy ["MERLO"]); distritos fuera de la lista = lectura efímera sin BD.
 - S5: Distritos por docente: lista de objetos {codigo, activo} (formato string sigue válido); cadencia anual, máx. 3; distrito inactivo = invisible.
 - S6: Materias por docente con cadencia manual anual: lista `materias` + `materias_modo: incluir|excluir` (vacío = todas); exclusión ANTES de la combinación/embudo; la materia excluida no aparece en el reporte.
-- S7: Copete post-filtro por docente; latido diferenciado «sin ofertas de tus materias» cuando la API trajo ofertas pero ninguna de las materias declaradas del docente.
+- S7: Copete post-filtro por docente; latido diferenciado «sin ofertas de tus materias».
+- S9 (stateful, equipo principal = home server): modo con BD como recipiente — corrida re-lee el set completo de Publicadas de los distritos activos (patrón detectar_cambios: nuevos + cambios de estado por ige), guarda en la tabla ofertas, y arma los informes desde la tabla enriqueciendo con tabla postulantes (cantidad de postulantes, puesto del docente, sin postulantes → oportunidad de postularse), indicando «datos al <fecha>». GitHub Actions queda como respaldo stateless (mismo núcleo compartido: embudo/traslados/informes puros).
 - S8: Todo lo anterior sin cambios funcionales para el modo lectura single-docente actual (retrocompatibilidad diferencial).
 
 ## Tasks
@@ -24,7 +25,9 @@ aprobación: NO implementar hasta que el usuario apruebe el plan.
 - T5 (S7): copete post-filtro + latido diferenciado «sin ofertas de tus materias». commit:
 - T6 (S4): persistencia_distritos en config (BD solo para la lista). commit:
 - T7 (S2+S8): verificación diferencial single-docente + docs de Fase 2. commit:
+- T8 (S9): modo stateful en home server: ingesta completa a BD + informes desde tabla + enriquecimiento postulantes (con fecha de datos). commit:
 
 ## Log
 
 - L1: Análisis en docs/ANALISIS_MULTIDOCENTE_FASE2.md cerrado tras 3 rondas de zonas grises (usuario 2026-12-23). Plan presentado para aprobación.
+- L2 (usuario, 2026-12-23, 5ª ronda): arquitectura definida — home server stateful principal (recipiente alimenta la tabla ofertas; re-lectura completa por corrida porque el ige cambia de estado), Actions stateless de respaldo; cuil opcional con limitaciones aceptadas; flujo real: cierre 7:30-10:00, reportes fin de día, ofertas válidas con ≥12 hs de publicación.

@@ -299,13 +299,67 @@ espaciado de lecturas siguen siendo la política de acceso a la API.
 
 ## Cierre del análisis
 
-Reabierto y actualizado por la 4ª ronda (CUIL natural + equipo con
-estado). El plan de odd/tasks/multi-docente-fase2.md queda DETENIDO
-hasta resolver las zonas grises de la 4ª ronda (ver sección siguiente).
+Cerrado tras la 5ª ronda (arquitectura definida: home server stateful
+principal, Actions stateless de respaldo). Plan actualizado en
+odd/tasks/multi-docente-fase2.md, pendiente de aprobación.
 - L3 (usuario, 2026-12-23): 3ª ronda — (1) ige duplicado: sin política a priori, se investiga con pruebas/evidencia; (2) opción (b) mensaje diferenciado; (3) criterio de aceptación/negación elegible por caso → `materias_modo: incluir|excluir`.
 - L4 (usuario, 2026-12-23, 4ª ronda): «El cuil es el id natural para identificar docentes... se necesita dni (incluido en el cuil). Las materias autorizadas te lo da el informe que me queda pendiente identificar empiricamente el endpoint.» + «si el equipo definitivo que va a procesar los envíos es mejor que conserve estado... la propia tabla de ofertas funciona de recipiente... tabla postulantes... cuantos hay en la oferta, si el puesto del docente... o si directamente todavía no tiene postulantes» + «todas las ofertas cierran en una pequeña franja de 3hs consecutivas, la tabla ofertas hasta puede servir de cache temporal además de recipiente, solo debiendo cotejar si hay ofertas nuevas».
 
-## Zonas grises de la 4ª ronda (bloquean el plan)
+## 8. Resolución 5ª ronda (usuario 2026-12-23): arquitectura definida
+
+1. **Equipo principal: home server stateful; GitHub Actions de respaldo**
+   (stateless, con sus limitaciones). El recipiente, una vez alimentado
+   por completo y hechos los informes, **alimenta la tabla ofertas**
+   (registros nuevos y cambios) — parte de la ingesta de la tabla queda
+   pre-procesada por el recipiente.
+2. **Frescura de estados**: el ige es el id de la oferta y es la oferta
+   (su ige) la que cambia de estado. Por lo tanto la lectura incremental
+   por ige_minimo NO alcanza para detectar cambios de estado: en el modo
+   stateful cada corrida **re-lee el set completo de Publicadas** de los
+   distritos activos (mismo patrón que `detectar_cambios`, que ya existe)
+   y la BD registra nuevos y cambios de estado. El volumen por distrito y
+   día lo permite.
+3. **Frescura de postulantes**: aceptada, indicando "datos al <fecha>"
+   en el informe.
+4. **CUIL**: opcional, aceptando las limitaciones — sin cuil no hay
+   automatización (materias se cargan manualmente para ese id de docente).
+5. **Flujo real del día** (dato del usuario): las ofertas **cierran entre
+   7:30 y 10:00**; las escuelas cargan ofertas de día y **al final del
+   día ya no se cargan más** (escuelas cerradas); los reportes se envían
+   al final del día; una oferta debe estar **publicada al menos 12 hs**
+   para ser considerada válida (hora de carga vs hora de cierre).
+
+### Flujo stateful recomendado (día tipo)
+
+- **Corrida de mañana (post-cierre ~10:00-10:30)**: re-lectura completa
+  de Publicadas de los distritos activos → BD (nuevos + cambios de
+  estado, patrón detectar_cambios). El recipiente en memoria alimenta la
+  tabla al terminar la unión.
+- **Corrida de cierre de día (tarde/noche)**: re-lectura completa de
+  nuevo (por si algo cambió de estado o se cargó tarde) + armado de
+  informes desde la tabla ofertas + enriquecimiento con postulantes
+  (cantidad, puesto del docente, sin postulantes → oportunidad) +
+  envío por Telegram. Sin recipiente: la tabla es el recipiente.
+- La regla de **12 hs de publicación** se evalúa como filtro de calidad
+  (una oferta cargada a última hora y cerrada al día siguiente 7:30 ya
+  cumple; una oferta de cierre mismo día con < 12 hs se marca/cae con
+  causa propia — a definir en implementación con datos reales).
+
+### Costo de tener dos caminos armados
+
+- El núcleo compartido (docentes loader, embudo, traslados, filtro de
+  materias, generadores de informe) es único: los dos caminos difieren
+  SOLO en la fuente de datos (recipiente en memoria vs tabla ofertas) y
+  en el enriquecimiento con postulantes.
+- Costo de mantenimiento: bajo mientras el modo stateless siga siendo el
+  modo lectura actual (ya armado y con paridad CLI). El stateful se agrega
+  como nuevo flujo con sus propios tests; el riesgo de divergencia se
+  controla porque evaluar()/generar_pdf() son funciones puras compartidas.
+- Conclusión: conviene mantener ambos (Actions stateless como respaldo de
+  disponibilidad; home server stateful como producto principal con
+  enriquecimiento). NO se descarta ninguno.
+
+## Cierre del análisis
 
 1. **Dónde corre el equipo definitivo**: ¿el equipo con BD (estado) es el
    home server/VPS actual con tareas programadas, o otro? Determina si
