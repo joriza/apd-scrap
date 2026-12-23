@@ -214,7 +214,8 @@ class TestRunLectura:
         assert list(tmp_path.glob("*.pdf"))
 
     def test_lectura_api_inactiva_con_enviar_avisa_y_retorna_0(self, monkeypatch, tmp_path):
-        """API caída tras reintentos + --enviar: avisa por Telegram y retorna 0."""
+        """API caída en todas las corridas: avisa por Telegram al agotar
+        los reintentos de corrida completa y retorna 0 (S2)."""
         import requests as _requests
 
         import apd_scrap.utils.telegram as telegram_mod
@@ -229,14 +230,22 @@ class TestRunLectura:
         monkeypatch.chdir(tmp_path)
 
         class ScraperCaido(APDScraper):
+            llamadas = 0
+
             def fetch_all_records(self, distrito, *args, estado=None, **kwargs):
+                ScraperCaido.llamadas += 1
                 raise _requests.exceptions.ConnectionError("API inactiva")
 
         pipeline = ScrapingPipeline(
             logger=logging.getLogger("test_lectura_api_caida"), scraper=ScraperCaido()
         )
+        pipeline._esperas_corrida = lambda: [0.0, 0.0, 0.0]
+        monkeypatch.setattr("apd_scrap.pipeline.time.sleep", lambda s: None)
         codigo = pipeline.run_lectura("MERLO", enviar=True)
         assert codigo == 0
+        # Reintentó la corrida completa: 1 intento inicial + 3 reintentos.
+        assert ScraperCaido.llamadas == 4
+        # El aviso sale UNA sola vez, al agotar todos los reintentos.
         assert len(enviados) == 1
         texto, chat = enviados[0]
         assert chat == 942975546
@@ -244,7 +253,7 @@ class TestRunLectura:
         assert "MERLO" in texto
 
     def test_lectura_api_inactiva_sin_enviar_retorna_1(self, monkeypatch):
-        """API caída sin --enviar: comportamiento previo (error, sin mensaje)."""
+        """API caída sin --enviar: error tras agotar reintentos, sin mensaje."""
         import requests as _requests
 
         class ScraperCaido(APDScraper):
@@ -255,6 +264,8 @@ class TestRunLectura:
             logger=logging.getLogger("test_lectura_api_caida_local"),
             scraper=ScraperCaido(),
         )
+        pipeline._esperas_corrida = lambda: [0.0, 0.0, 0.0]
+        monkeypatch.setattr("apd_scrap.pipeline.time.sleep", lambda s: None)
         assert pipeline.run_lectura("MERLO") == 1
 
 
@@ -276,3 +287,56 @@ class TestParseArgsLectura:
         assert args.distrito == "moreno"
         assert args.lectura is True
         assert args.enviar is False
+
+
+@pytest.mark.unit
+class TestReintentosCorrida:
+    """Reintentos crecientes de la corrida completa cuando la API está caída."""
+
+    def _pipeline_con_scraper_inestable(self, fallos, datos):
+        import requests as rq
+
+        class ScraperInestable(FakeScraper):
+            def __init__(self):
+                super().__init__(datos)
+                self.intentos = 0
+
+            def fetch_all_records(self, distrito, *args, estado=None, **kwargs):
+                self.intentos += 1
+                if self.intentos <= fallos:
+                    raise rq.exceptions.ConnectionError("API caída")
+                return {"response": {"docs": self.data}} if self.data else self.data
+
+        return ScrapingPipeline(
+            logger=logging.getLogger("test_reintento_corrida"),
+            scraper=ScraperInestable(),
+        )
+
+    def test_reintenta_y_recupera_con_espera_creciente(self, monkeypatch, tmp_path):
+        monkeypatch.chdir(tmp_path)
+        pipeline = self._pipeline_con_scraper_inestable(1, [_doc()])
+        pipeline._esperas_corrida = lambda: [0.0, 0.0, 0.0]
+        dormidos = []
+        monkeypatch.setattr(
+            "apd_scrap.pipeline.time.sleep", lambda s: dormidos.append(s)
+        )
+        codigo = pipeline.run_lectura("MERLO")
+        assert codigo == 0
+        assert len(dormidos) == 1
+
+    def test_agota_reintentos_y_avisa_una_sola_vez(self, monkeypatch, tmp_path):
+        monkeypatch.chdir(tmp_path)
+        pipeline = self._pipeline_con_scraper_inestable(99, {"response": {"docs": []}})
+        pipeline._esperas_corrida = lambda: [0.0, 0.0, 0.0]
+        monkeypatch.setattr("apd_scrap.pipeline.time.sleep", lambda s: None)
+        avisos = []
+        monkeypatch.setattr(
+            pipeline, "_avisar_api_caida", lambda d, e: avisos.append(d) or 1
+        )
+        codigo = pipeline.run_lectura("MERLO")
+        assert codigo == 1
+        assert len(avisos) == 1
+
+    def test_esperas_por_defecto_5_15_30_min(self):
+        esperas = ScrapingPipeline(logger=logging.getLogger("test_esperas"))._esperas_corrida()
+        assert esperas == [300.0, 900.0, 1800.0]

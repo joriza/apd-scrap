@@ -19,6 +19,11 @@ logging:
   backup_count: 3
   console_output: true
 
+# Modo lectura (--lectura): reintentos de corrida completa si la API está
+# caída; esperas en minutos entre reintentos (5+15+30 = límite ~50 min).
+lectura:
+  reintentos_corrida_min: [5, 15, 30]
+
 # Output Configuration
 output:
   directory: "."

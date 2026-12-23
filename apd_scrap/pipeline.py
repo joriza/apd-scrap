@@ -10,6 +10,7 @@ import json
 import logging
 import os
 import sqlite3
+import time
 from collections.abc import Iterable, Mapping
 from datetime import datetime, timezone
 from typing import Any, Optional
@@ -206,13 +207,68 @@ class ScrapingPipeline:
         self.logger.info("Modo lectura completado (sin ofertas): nada fue persistido")
         return 0
 
+    def _esperas_corrida(self) -> list[float]:
+        """Esperas entre reintentos de corrida completa (segundos).
+
+        Configurable en config.yaml (lectura.reintentos_corrida_min, en
+        minutos); por defecto 5, 15 y 30 minutos (límite total ~50 min
+        adicionales, para no solapar la corrida siguiente del timer).
+        """
+        defecto = [5.0, 15.0, 30.0]
+        try:
+            import yaml
+
+            with open("config.yaml", encoding="utf-8") as fh:
+                cfg = yaml.safe_load(fh) or {}
+            minutos = cfg.get("lectura", {}).get(
+                "reintentos_corrida_min", defecto
+            )
+            return [float(m) * 60 for m in minutos]
+        except Exception:  # noqa: BLE001 - sin config.yaml: valores por defecto
+            return [m * 60 for m in defecto]
+
     def run_lectura(
         self,
         distrito: str,
         enviar: bool = False,
     ) -> int:
         """
-        Modo lectura (stateless): API -> embudo en memoria -> PDF -> Telegram.
+        Modo lectura con reintentos crecientes de la corrida completa.
+
+        Si la API no responde (error de red o agotamiento de los reintentos
+        HTTP internos), repite la corrida completa con espera creciente
+        (5 -> 15 -> 30 min por defecto). El aviso de Telegram "API no
+        respondió" sale solo al agotar TODOS los reintentos de corrida.
+        """
+        esperas = self._esperas_corrida()
+        intentos = len(esperas) + 1
+        for intento in range(1, intentos + 1):
+            try:
+                return self._correr_lectura(distrito, enviar)
+            except (requests.exceptions.RequestException, RetryError) as e:
+                if intento == intentos:
+                    self.logger.critical(
+                        "La API no respondió tras %d corridas: %s", intentos, e
+                    )
+                    return self._avisar_api_caida(distrito, enviar)
+                espera = esperas[intento - 1]
+                self.logger.warning(
+                    "API caída (corrida %d/%d): %s. Reintentando en %.0f min...",
+                    intento,
+                    intentos,
+                    e,
+                    espera / 60,
+                )
+                time.sleep(espera)
+        return 1  # inalcanzable: el bucle siempre retorna o lanza
+
+    def _correr_lectura(
+        self,
+        distrito: str,
+        enviar: bool = False,
+    ) -> int:
+        """
+        Un intento del modo lectura (stateless): API -> embudo -> PDF -> Telegram.
 
         Trae solo las ofertas Publicadas del distrito (filtro server-side),
         evalúa el embudo en memoria y genera el informe PDF. NO persiste
@@ -289,12 +345,10 @@ class ScrapingPipeline:
             self.logger.info("Modo lectura completado: nada fue persistido")
             return 0
 
-        except requests.exceptions.RequestException as e:
-            self.logger.critical(f"Error de red: {e}")
-            return self._avisar_api_caida(distrito, enviar)
-        except RetryError as e:
-            self.logger.critical(f"La API no respondió tras reintentos: {e}")
-            return self._avisar_api_caida(distrito, enviar)
+        except (requests.exceptions.RequestException, RetryError):
+            # Se propagan al wrapper de run_lectura para los reintentos
+            # crecientes de corrida completa.
+            raise
         except APDScrapError as e:
             self.logger.critical(f"Error de scraping: {e}")
             return 1
