@@ -49,6 +49,10 @@ class TestCargarDocentes:
         _escribir(tmp_path, "a.yaml", "nombre: A\nchat_id: 1\ndistritos: [MERLO]\n")
         assert cargar_docentes(str(tmp_path))[0].materias == []
 
+    def test_chat_id_opcional_falla_al_entorno(self, tmp_path):
+        _escribir(tmp_path, "a.yaml", "nombre: A\ndistritos: [MERLO]\n")
+        assert cargar_docentes(str(tmp_path))[0].chat_id is None
+
     def test_inactivo_filtrado(self, tmp_path):
         _escribir(tmp_path, "a.yaml", VALIDO)
         _escribir(
@@ -64,8 +68,6 @@ class TestCargarDocentes:
         [
             # sin nombre
             "chat_id: 1\ndistritos: [MERLO]\n",
-            # sin chat_id
-            "nombre: A\ndistritos: [MERLO]\n",
             # chat_id no numérico
             "nombre: A\nchat_id: abc\ndistritos: [MERLO]\n",
             # sin distritos
@@ -137,8 +139,7 @@ class TestHorariosOcupadosBloques:
 
     def test_bloque_sin_dia_o_horario_levanta_valor(self, tmp_path):
         (tmp_path / "a.yaml").write_text(
-            "nombre: A\nchat_id: 1\ndistritos: [MERLO]\n"
-            "horarios_ocupados:\n  - escuela: MS0005\n",
+            "nombre: A\nchat_id: 1\ndistritos: [MERLO]\nhorarios_ocupados:\n  - escuela: MS0005\n",
             encoding="utf-8",
         )
         with pytest.raises(ValueError):

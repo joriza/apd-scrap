@@ -1,5 +1,5 @@
 nombre: "Jorge Izaguirre"
-chat_id: 0   # TODO: reemplazar por tu chat_id de Telegram
+# chat_id omitido: el envio usa TELEGRAM_CHAT_ID del entorno (docente unico)
 distritos: ["MERLO"]
 materias: []
 activo: true

@@ -27,7 +27,7 @@ import yaml
 logger = logging.getLogger(__name__)
 
 MAX_DISTRITOS = 3
-CAMPOS_OBLIGATORIOS = ("nombre", "chat_id", "distritos")
+CAMPOS_OBLIGATORIOS = ("nombre", "distritos")
 
 
 @dataclass
@@ -35,8 +35,8 @@ class Docente:
     """Perfil de un docente (docentes/*.yaml)."""
 
     nombre: str
-    chat_id: int
     distritos: list[str]
+    chat_id: Optional[int] = None  # None/ausente: usa TELEGRAM_CHAT_ID del entorno (docente único)
     materias: list[str] = field(default_factory=list)
     activo: bool = True
     # horarios_ocupados: dos formatos válidos —
@@ -56,16 +56,21 @@ def _validar(datos: Any, archivo: str) -> Docente:
     if faltantes:
         raise ValueError(f"{archivo}: faltan campos obligatorios: {', '.join(faltantes)}")
 
-    chat_id = datos["chat_id"]
-    if not isinstance(chat_id, int) or isinstance(chat_id, bool):
-        # acepta str numérico, rechaza cualquier otra cosa
-        if isinstance(chat_id, str):
-            try:
-                chat_id = int(chat_id)
-            except ValueError:
-                raise ValueError(f"{archivo}: chat_id inválido ({datos['chat_id']!r})") from None
-        else:
-            raise ValueError(f"{archivo}: chat_id inválido ({datos['chat_id']!r})")
+    chat_id = datos.get("chat_id")
+    if chat_id not in (None, ""):
+        if not isinstance(chat_id, int) or isinstance(chat_id, bool):
+            # acepta str numérico, rechaza cualquier otra cosa
+            if isinstance(chat_id, str):
+                try:
+                    chat_id = int(chat_id)
+                except ValueError:
+                    raise ValueError(
+                        f"{archivo}: chat_id inválido ({datos['chat_id']!r})"
+                    ) from None
+            else:
+                raise ValueError(f"{archivo}: chat_id inválido ({datos['chat_id']!r})")
+    else:
+        chat_id = None
 
     distritos = datos["distritos"]
     if not isinstance(distritos, list) or not (1 <= len(distritos) <= MAX_DISTRITOS):
@@ -82,11 +87,7 @@ def _validar(datos: Any, archivo: str) -> Docente:
     horarios_ocupados = datos.get("horarios_ocupados") or {}
     if isinstance(horarios_ocupados, list):
         for bloque in horarios_ocupados:
-            if (
-                not isinstance(bloque, dict)
-                or not bloque.get("dia")
-                or not bloque.get("horario")
-            ):
+            if not isinstance(bloque, dict) or not bloque.get("dia") or not bloque.get("horario"):
                 raise ValueError(
                     f"{archivo}: bloque de horarios_ocupados requiere 'dia' y 'horario'"
                 )
