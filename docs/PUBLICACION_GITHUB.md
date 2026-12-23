@@ -64,6 +64,26 @@ Limpieza de historial realizada en tres partes:
 - Docs de reglas y backlog: `docs/RELACION_ACTOSPUBLICOS.md` (Log L1–L13),
   `docs/BACKLOG_GITHUB_ACTIONS.md` (hosteo + entrega de informes).
 - Pendiente cuando se publique: LICENSE si se quiere licencia formal
+
+## Licencia (aclaración 2026-12-22)
+
+Sin archivo LICENSE, el código público queda bajo "todos los derechos
+reservados" implícitos: nadie puede legalmente reutilizarlo, aunque puede
+leerlo. Opciones:
+
+- **MIT (recomendada)**: texto corto, permite usar/copiar/modificar con
+  atribución. Adecuada para una herramienta pública de un docente.
+- Apache-2.0: igual que MIT más cláusula explícita de patentes y NOTICE;
+  más texto, útil si hay riesgo de patentes (no es el caso).
+- GPL-3.0: copyleft — quien reutilice debe publicar derivados con la misma
+  licencia. Elegir solo si se quiere forzar eso.
+
+La licencia de CÓDIGO no cubre los DATOS: `apd.db` contiene datos públicos
+de ABC (Provincia de Buenos Aires); si se publica la BD, conviene citar la
+fuente y no imputarle al repo derechos sobre esos datos.
+
+Decisión pendiente del usuario: crear LICENSE (MIT sugerido) en el momento
+de publicar el repo.
   (hoy no hay).
 
 ## Estado de las ramas al 2026-12-20 (post-rewritura)
