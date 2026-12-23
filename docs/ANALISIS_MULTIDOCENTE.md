@@ -200,3 +200,10 @@ Reglas de actualización acordadas:
    formal.
 4. Para 2027 la fecha exacta de vigencia no se conoce: dejar el campo
    `vigente_desde` opcional/actualizable, con default manual del usuario.
+
+## Pendiente del usuario (2026-12-22)
+
+- El usuario buscará él mismo el endpoint de puntajes por docente con el
+  método DevTools (como ya hizo con el de postulaciones; la API tiene
+  poca documentación). Cuando lo traiga, armar el cliente Python y la
+  generación automática de la tabla `puntajes` del docentes/*.yaml.
