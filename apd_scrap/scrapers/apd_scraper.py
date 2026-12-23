@@ -467,7 +467,26 @@ class APDScraper(LoggerMixin):
 
             # La API envía cp1252 sin charset: NUNCA response.json() (produce
             # U+FFFD). Mismo tratamiento que las ofertas: json_desde_content.
-            return json_desde_content(response)
+            data = json_desde_content(response)
+
+            # Paginación: sin 'rows' el server trae solo los primeros 10 docs
+            # (default Solr), pero numFound puede ser mayor (verificado
+            # 2026-12-22 con IGE 3835904: numFound 25, 10 docs). Si faltan,
+            # re-pedir con rows=numFound.
+            resp = data.get("response", {})
+            total = resp.get("numFound", 0)
+            docs = resp.get("docs", [])
+            if docs and total and len(docs) < total:
+                params["rows"] = total
+                response2 = session.get(
+                    self.config.POSTULANTES_API_URL,
+                    params=params,
+                    timeout=self.config.API_TIMEOUT,
+                )
+                response2.raise_for_status()
+                data = json_desde_content(response2)
+
+            return data
 
         except (requests.RequestException, KeyError, json.JSONDecodeError) as e:
             self.logger.error(f"Error al obtener postulantes para IGE {ige}: {e}")
