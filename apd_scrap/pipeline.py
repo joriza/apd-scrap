@@ -231,9 +231,7 @@ class ScrapingPipeline:
 
             with open("config.yaml", encoding="utf-8") as fh:
                 cfg = yaml.safe_load(fh) or {}
-            minutos = cfg.get("lectura", {}).get(
-                "reintentos_corrida_min", defecto
-            )
+            minutos = cfg.get("lectura", {}).get("reintentos_corrida_min", defecto)
             return [float(m) * 60 for m in minutos]
         except Exception:  # noqa: BLE001 - sin config.yaml: valores por defecto
             return [m * 60 for m in defecto]
@@ -258,9 +256,7 @@ class ScrapingPipeline:
                 return self._correr_lectura(distrito, enviar)
             except (requests.exceptions.RequestException, RetryError) as e:
                 if intento == intentos:
-                    self.logger.critical(
-                        "La API no respondió tras %d corridas: %s", intentos, e
-                    )
+                    self.logger.critical("La API no respondió tras %d corridas: %s", intentos, e)
                     return self._avisar_api_caida(distrito, enviar)
                 espera = esperas[intento - 1]
                 self.logger.warning(
@@ -407,6 +403,17 @@ class ScrapingPipeline:
                 api_data = scraper.fetch_all_records(distrito, ige_minimo=ige_minimo)
 
                 if not api_data:
+                    if incremental:
+                        # Corrida incremental sin ofertas nuevas: resultado
+                        # normal, no un fallo (la API devuelve 0 registros
+                        # cuando no hay ige mayor al maximo guardado).
+                        self.logger.info(
+                            "Modo incremental: sin ofertas nuevas para %s (ige > %d)",
+                            distrito,
+                            ige_minimo,
+                        )
+                        self.logger.info("APD-Scrap finalizado exitosamente")
+                        return 0
                     self.logger.warning(f"No se encontraron registros para el distrito {distrito}.")
                     return 1
 

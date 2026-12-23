@@ -177,8 +177,15 @@ class APDScraper(LoggerMixin):
             ige_minimo: Si se indica, contar solo ofertas con ige > ige_minimo
 
         Returns:
-            int: Número total de registros disponibles. Retorna 0 si
-                hay error o no se encontraron registros.
+            int: Número total de registros disponibles.
+
+        Raises:
+            FetchError: Si la respuesta no es un JSON válido.
+            apd_scrap.utils.retry.RetryError: Si los reintentos de red se agotan.
+
+        Note:
+            Los errores (red, decodificación) se propagan como excepción;
+            solo el caso genuinamente sin registros retorna 0.
 
         Example:
             >>> scraper = APDScraper()
@@ -215,9 +222,12 @@ class APDScraper(LoggerMixin):
                 (ingesta incremental: no relee el histórico)
 
         Returns:
-            Optional[Dict[str, Any]]: Datos completos de la API o
-                None si hay error o no hay registros. La estructura
-                del diccionario sigue el formato de APIResponse.
+            Optional[Dict[str, Any]]: Datos completos de la API. Retorna
+                None solo cuando la consulta es genuinamente vacía (0
+                registros para el distrito/filtros dados). Los errores
+                (red, JSON inválido) se propagan como excepción: FetchError
+                o apd_scrap.utils.retry.RetryError, nunca None. La
+                estructura del diccionario sigue el formato de APIResponse.
 
         Example:
             >>> scraper = APDScraper()
