@@ -176,3 +176,27 @@ cálculo es local, sin llamadas extra a la API.
 Impacto en el informe: el copete/PDF puede incluir por oferta elegible
 una columna "puesto" (real o simulado, marcado con *). Es información
 accionable para decidir si tomar la suplencia o dejar pasar la oferta.
+
+## Ciclo de vigencia de los puntajes por materia (2026-12-22, usuario)
+
+La lista de materias y puntajes del docente **cambia una vez al año,
+alrededor de agosto**, y **rige para el ciclo lectivo siguiente** (en
+2026 rigió desde el 1 de marzo; para 2027 aún no hay fecha exacta).
+
+Reglas de actualización acordadas:
+
+1. **El usuario indica cuándo actualizar** la lista de materias/puntajes
+   (el dato nuevo se toma del endpoint de la plataforma web, ver
+   secciones anteriores sobre cómo identificarlo con DevTools).
+2. Alternativa automática: actualizar **ante la primera postulación
+   observada luego de la fecha en que se formaliza el cambio** (si se
+   llega a conocer esa fecha; el usuario la informará).
+3. Implicancia de diseño: la tabla `puntajes` del `docentes/*.yaml`
+   necesita **vigencia por ciclo lectivo** — guardar la lista vieja y la
+   nueva con su fecha de vigencia (ej. `puntajes_2026`, `puntajes_2027`
+   con `vigente_desde: 2027-03-01`), porque entre agosto y el inicio del
+   ciclo siguiente conviven dos listados y las postulaciones del ciclo
+   en curso siguen rigiéndose por el puntaje viejo hasta el cambio
+   formal.
+4. Para 2027 la fecha exacta de vigencia no se conoce: dejar el campo
+   `vigente_desde` opcional/actualizable, con default manual del usuario.
