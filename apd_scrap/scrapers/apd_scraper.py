@@ -27,6 +27,18 @@ def json_desde_content(response: "requests.Response") -> dict[str, Any]:
     desde el contenido crudo: UTF-8 estricto primero, cp1252 como fallback
     (el contenido real de esta API), sin reemplazos silenciosos.
 
+    Estructura de respuesta esperada (ex APIResponse, clase eliminada):
+
+    {
+        "response": {
+            "numFound": 12345,
+            "start": 0,
+            "docs": [
+                {"ige": 123, "estado": "Publicada", ...}
+            ]
+        }
+    }
+
     Raises:
         json.JSONDecodeError: si el contenido no es JSON válido en ningún
             charset probado.
@@ -51,31 +63,6 @@ def json_desde_content(response: "requests.Response") -> dict[str, Any]:
             e.doc,
             e.pos,
         ) from e
-
-
-class APIResponse:
-    """
-    Estructura de respuesta esperada de la API.
-
-    La API del gobierno argentino devuelve datos en formato JSON
-    con la siguiente estructura:
-
-    {
-        "response": {
-            "numFound": 12345,
-            "start": 0,
-            "docs": [
-                {
-                    "ige": 123,
-                    "estado": "Publicada",
-                    ...
-                }
-            ]
-        }
-    }
-    """
-
-    pass
 
 
 class APDScraper(LoggerMixin):
@@ -241,7 +228,8 @@ class APDScraper(LoggerMixin):
                 registros para el distrito/filtros dados). Los errores
                 (red, JSON inválido) se propagan como excepción: FetchError
                 o apd_scrap.utils.retry.RetryError, nunca None. La
-                estructura del diccionario sigue el formato de APIResponse.
+                estructura del diccionario sigue el formato de respuesta de la API
+                (documentado en json_desde_content).
 
         Example:
             >>> scraper = APDScraper()
@@ -350,7 +338,7 @@ class APDScraper(LoggerMixin):
 
         Args:
             data: Datos a guardar. Se espera que siga el formato
-                de APIResponse.
+                de la API (documentado en json_desde_content).
             distrito: Nombre del distrito para generar el nombre
                 del archivo
 

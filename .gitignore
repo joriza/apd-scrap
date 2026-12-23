@@ -98,3 +98,7 @@ op.bat
 # Backups de la base de datos (generados con main.py --backup)
 backups/
 *.sql.gz
+
+# Listas de IGEs generadas por corridas (no versionar)
+pendientes_*.txt
+iges_*.txt
