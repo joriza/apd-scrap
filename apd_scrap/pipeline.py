@@ -21,6 +21,7 @@ from apd_scrap.database.connection import DatabaseConnection
 from apd_scrap.database.repositories import OfertaRepository
 from apd_scrap.exceptions import APDScrapError
 from apd_scrap.exporters.excel_exporter import ExcelExporter
+from apd_scrap.notificador import Notificador
 from apd_scrap.scrapers.apd_scraper import APDScraper
 from apd_scrap.utils.retry import RetryError
 
@@ -74,6 +75,7 @@ class ScrapingPipeline:
         self.logger = logger or logging.getLogger("apd_scrap")
         self._scraper = scraper
         self.db_path = db_path
+        self._notif: Optional[Notificador] = None
 
     def _log_validador(self, distrito: str) -> None:
         """Loguea el resumen del validador de consistencia tras la ingesta."""
@@ -112,19 +114,7 @@ class ScrapingPipeline:
         """
         if not enviar:
             return 1
-        from apd_scrap.utils.telegram import send_mensaje
-
-        chat_id = os.environ.get("TELEGRAM_CHAT_ID")
-        if not chat_id:
-            self.logger.error("TELEGRAM_CHAT_ID ausente: no se envía el aviso de API caída")
-            return 1
-        fecha = datetime.now().strftime("%Y-%m-%d")
-        texto = (
-            f"Ofertas APD — {fecha} {distrito}: la API no respondió tras reintentos. "
-            "Corrida sin datos: revisar el estado del servicio de origen."
-        )
-        if not send_mensaje(texto, int(chat_id)):
-            self.logger.error("No se pudo enviar el aviso de API caída")
+        if not self._notificador().api_caida(distrito):
             return 1
         self.logger.info("Modo lectura completado (aviso de API caída): nada fue persistido")
         return 0
@@ -158,27 +148,20 @@ class ScrapingPipeline:
             )
             self.logger.info("Modo lectura completado (sin elegibles): nada fue persistido")
             return 0
-        from apd_scrap.utils.telegram import construir_caption, send_mensaje
-
-        chat_id = os.environ.get("TELEGRAM_CHAT_ID")
-        if not chat_id:
-            self.logger.error("TELEGRAM_CHAT_ID ausente: no se envía por Telegram")
-            return 1
-        copete = construir_caption(fecha_label, distrito, incumbencias, 0, 0, publicadas)
-        if send_mensaje(copete, int(chat_id)):
-            self.logger.info(
-                "Modo lectura completado (reporte vacío por mensaje): nada fue persistido"
+        if not self._notificador().reporte_vacio(fecha_label, distrito, incumbencias, publicadas):
+            self.logger.warning("No se pudo enviar el mensaje; respaldo con PDF")
+            generar_pdf(
+                fecha_label,
+                distrito,
+                [],
+                [],
+                {},
+                ruta,
+                publicadas=publicadas,
             )
             return 0
-        self.logger.warning("No se pudo enviar el mensaje; respaldo con PDF")
-        generar_pdf(
-            fecha_label,
-            distrito,
-            [],
-            [],
-            {},
-            ruta,
-            publicadas=publicadas,
+        self.logger.info(
+            "Modo lectura completado (reporte vacío por mensaje): nada fue persistido"
         )
         return 0
 
@@ -192,21 +175,16 @@ class ScrapingPipeline:
         """
         if not enviar:
             return 1
-        from apd_scrap.utils.telegram import construir_caption, send_mensaje
-
-        chat_id = os.environ.get("TELEGRAM_CHAT_ID")
-        if not chat_id:
-            self.logger.error("TELEGRAM_CHAT_ID ausente: no se envía el aviso por Telegram")
-            return 1
-        fecha = datetime.now().strftime("%Y-%m-%d")
-        # mismo formato de copete que el PDF/caption; señal de latido al final
-        texto = construir_caption(fecha, distrito, 0, 0, 0, 0)
-        texto += " — el servicio sigue activo (sin ofertas Publicadas)"
-        if not send_mensaje(texto, int(chat_id)):
-            self.logger.error("No se pudo enviar el aviso de sin ofertas")
+        if not self._notificador().sin_ofertas(distrito):
             return 1
         self.logger.info("Modo lectura completado (sin ofertas): nada fue persistido")
         return 0
+
+    def _notificador(self) -> Notificador:
+        """Notificador compartido de esta corrida (credenciales leídas una vez)."""
+        if self._notif is None:
+            self._notif = Notificador(logger=self.logger)
+        return self._notif
 
     def _esperas_corrida(self) -> list[float]:
         """Esperas entre reintentos de corrida completa (segundos).
@@ -332,23 +310,16 @@ class ScrapingPipeline:
                     publicadas=len(docs),
                 )
 
-                if enviar:
-                    from apd_scrap.utils.telegram import construir_caption, send_document
-
-                    chat_id = os.environ.get("TELEGRAM_CHAT_ID")
-                    if not chat_id:
-                        self.logger.error("TELEGRAM_CHAT_ID ausente: no se envía por Telegram")
-                        return 1
-                    caption = construir_caption(
-                        fecha_label,
-                        distrito,
-                        len(cand),
-                        len(elegidos),
-                        len(causas),
-                        len(docs),
-                    )
-                    if not send_document(ruta, int(chat_id), caption):
-                        return 1
+                if enviar and not self._notificador().reporte(
+                    fecha_label,
+                    distrito,
+                    len(cand),
+                    len(elegidos),
+                    len(causas),
+                    len(docs),
+                    ruta,
+                ):
+                    return 1
 
             self.logger.info("Modo lectura completado: nada fue persistido")
             return 0
