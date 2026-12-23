@@ -55,8 +55,8 @@ class TestSincronizacionGanadorEncabezado:
                 return self
 
             def fetchone(self):
-                if "cuil_ganador" in self._ultimo_sql and "UPDATE" not in self._ultimo_sql:
-                    return (ganador_bd,) if ganador_bd else None
+                if "cuil_ganador, nombre_ganador" in self._ultimo_sql and "UPDATE" not in self._ultimo_sql:
+                    return (ganador_bd, "NOMBRE BD") if ganador_bd else None
                 return None
 
             def __iter__(self):

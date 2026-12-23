@@ -76,3 +76,20 @@ Resultado esperado tras la reparación de la parte 1: `ofertas` baja de
 ## Log
 
 - 2026-12-22: mapa inicial levantado; sin reparación ejecutada todavía.
+- 2026-12-22 (misma sesión): reparación parte 1 EJECUTADA para MERLO
+  (pivót; otros distritos solo bajo pedido explícito del usuario).
+  - Backup previo: backups/apd_261222-2206_pre_reparacion_ufffd.db
+    (quick_check ok).
+  - Re-ingesta de encabezados con `reparar_ufffd_ventana.py` (ruta
+    idéntica al pipeline: APDScraper + save_ofertas).
+  - Hallazgo durante la reparación: las filas DESIGNADA/RENUNCIADA con
+    cuil ya registrado conservaban `nombre_ganador` dañado porque el
+    sincronizador de ganador salta filas con cuil. Fix: ahora repara
+    nombre/puntaje cuando el nombre está dañado (U+FFFD) o vacío, sin
+    tocar el cuil (tests/test_reparacion_ganador.py).
+  - Resultado MERLO: filas U+FFFD con ige >= 3794000 → 0.
+  - Estado restante (no reparado, por decisión del usuario): fuera de
+    ventana (irreparable por API): MERLO 9.049, ITUZAINGO 2.773,
+    MORON 4.124; otros distritos dentro de ventana: MORON 158,
+    ITUZAINGO 99. Postulantes: sin tocar (35.279 filas históricas;
+    los campos dañados son descriptivos).

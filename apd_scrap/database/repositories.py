@@ -127,10 +127,22 @@ class OfertaRepository(LoggerMixin):
                 if ige_doc is None:
                     continue
                 fila = cursor.execute(
-                    "SELECT cuil_ganador FROM ofertas WHERE ige=?", (ige_doc,)
+                    "SELECT cuil_ganador, nombre_ganador FROM ofertas WHERE ige=?", (ige_doc,)
                 ).fetchone()
                 if fila and fila[0]:
-                    continue  # ya tiene ganador registrado
+                    # Ya tiene ganador registrado: no se pisa el cuil. Pero si
+                    # el nombre está dañado por el histórico U+FFFD (ingestas
+                    # previas al fix cp1252) o vacío, y la API trae uno limpio,
+                    # se repara solo el nombre/puntaje (2026-12-22).
+                    nombre_api = (oferta.get("nombreganador") or "").strip() or None
+                    nombre_actual = fila[1] or ""
+                    if nombre_api and (not nombre_actual or "\ufffd" in nombre_actual):
+                        cursor.execute(
+                            "UPDATE ofertas SET nombre_ganador=?, puntaje_ganador=? "
+                            "WHERE ige=?",
+                            (nombre_api, oferta.get("puntajeganador"), ige_doc),
+                        )
+                    continue
                 cursor.execute(
                     "UPDATE ofertas SET cuil_ganador=?, nombre_ganador=?, puntaje_ganador=? "
                     "WHERE ige=?",
