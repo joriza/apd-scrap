@@ -63,8 +63,7 @@ def create_parser() -> argparse.ArgumentParser:
     """
     parser = argparse.ArgumentParser(
         prog="APD-Scrap",
-        description="Scraper de ofertas educativas del sistema APD del gobierno argentino.",
-        formatter_class=argparse.RawDescriptionHelpFormatter,
+        description="Scraper de ofertas educativas del sistema APD del gobierno argentino.",        formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Ejemplos:
   # Descargar ofertas de Merlo (distrito por defecto)
@@ -84,6 +83,13 @@ Distritos disponibles:
 
 Para más información, visite: https://github.com/joriza/apd-scrap
         """,
+    )
+
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=f"APD-Scrap {__import__('apd_scrap').__version__}",
+        help="Mostrar la versión del proyecto y salir",
     )
 
     parser.add_argument(

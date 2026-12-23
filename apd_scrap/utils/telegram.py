@@ -30,11 +30,15 @@ def construir_caption(
 ) -> str:
     """Copete del informe, vista rápida compacta (formato validado por el
     usuario 2026-12-21; total Publicadas agregado para confirmar que la
-    API devolvió datos aunque los filtros den resultado vacío)."""
+    API devolvió datos aunque los filtros den resultado vacío). La
+    versión del código va al final para trazabilidad de reportes."""
+    from apd_scrap.version import version_texto
+
     return (
         f"Ofertas APD — {fecha_fin} {distrito}: "
         f"{publicadas} Publicadas → "
         f"{incumbencias} incumbencias, {elegibles} elegibles, {caidas} caídas"
+        f" · {version_texto()}"
     )
 
 

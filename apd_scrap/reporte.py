@@ -95,14 +95,19 @@ def _tabla(pdf: FPDF, filas: list[tuple], headers: list[str], fill: bool):
 
 def texto_ejecucion() -> str:
     """Describe el modo real y el equipo de la ejecución (pie del informe)."""
+    from apd_scrap.version import version_texto
+
     evento = os.environ.get("GITHUB_EVENT_NAME", "")
     if os.environ.get("GITHUB_ACTIONS") == "true":
         if evento == "schedule":
-            return "ejecución automática programada (GitHub Actions)"
-        return "ejecución manual desde GitHub Actions"
-    import socket
+            base = "ejecución automática programada (GitHub Actions)"
+        else:
+            base = "ejecución manual desde GitHub Actions"
+    else:
+        import socket
 
-    return f"ejecución manual local — equipo {socket.gethostname()}"
+        base = f"ejecución manual local — equipo {socket.gethostname()}"
+    return f"{base} — {version_texto()}"
 
 
 def generar_pdf(
