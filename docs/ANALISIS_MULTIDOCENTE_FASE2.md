@@ -64,25 +64,35 @@ El riesgo real con 9 distritos (3 docentes × 3) es la **ráfaga inicial**:
 | B. Leer bajo demanda por docente | Re-léen distritos compartidos (violación de S3) | Media | Alta (invalida la unión) |
 | **C. Unión ordenada con pausa intercalada (recomendada)** | Bajo: 1 pedido por distrito, separados por el rate limiter existente + espera configurable | Baja-media (pocos segundos extra) | Mínima: solo ajustar el rate limiter al loop de unión |
 
-**Recomendación: C.** La unión ya garantiza 1 lectura por distrito;
-agregar una espera configurable entre distritos (reutilizar el rate
-limiter de `fetch_postulantes`) amortigua la ráfaga sin el costo de B.
-Los reintentos de corrida completa ya cubren el caso "API caída".
+**Decisión del usuario (2026-12-23): C con unión a demanda en
+recipiente temporario.** La unión NO se lee de una sola ráfaga: cada
+distrito se lee en **bloques paginados que se van agregando a un
+contenedor temporario** (archivo o memoria), de modo que las lecturas se
+espacian naturalmente mientras se construye la unión, y los informes se
+armar cuando la unión completa terminó (sin volver a leer).
 
-### Temporal de ofertas publicadas (evaluación)
+### Paginación con tamaño aleatorio
 
-**Recomendación: mantener el temporal EN MEMORIA dentro de la corrida**
-(diseño actual) y NO escribir un temporal a disco:
+Dato del usuario: la API entrega ~2000 registros por pedido. Para no
+dejar una firma de paginación constante:
 
-- `docs_por_distrito` ya vive solo durante la corrida (stateless por
-  diseño del modo lectura); persistirlo a disco agrega borrado, corrupción
-  por corrida interrumpida y un segundo lugar de verdad frente a la BD.
-- El único caso que justificaría disco es reanudar la corrida tras una
-  lectura exitosa de la API caída a mitad de informe — cubierto por los
-  reintentos de corrida completa (se repite todo, con la API viva).
-- Si en el futuro la ráfaga se vuelve lenta (9+ distritos), el paso
-  natural es un cache temporal en disco con TTL de minutos, no un
-  temporal estructural.
+- Tamaño de página por pedido: **aleatorio 5000 ± 10 %** (4500-5500),
+  generado por pedido. Nota: si el servidor impone su propio límite por
+  respuesta (2000), el parámetro queda como techo y la variación igual
+  diversifica el patrón; a validar contra la API real en la implementación.
+- Entre bloques: espera del rate limiter existente (la misma pieza de
+  `fetch_postulantes`), sin dormir fijo.
+- Los reintentos de corrida completa ya cubren el caso "API caída".
+
+### Temporal de ofertas publicadas (resuelto)
+
+**Recipiente temporario de la corrida, a demanda**: la unión se arma
+apendizando los bloques leídos (en memoria; archivo temporario solo si el
+volumen lo amerita, con borrado garantizado al final de la corrida). El
+informe por docente se arma una única vez al final, leyendo del
+recipiente — nunca re-consultando la API. El recipiente muere con la
+corrida (stateless preservado); no es historial ni segundo lugar de
+verdad frente a la BD.
 
 ## 4. Persistencia BD: alcance por distrito
 
@@ -125,10 +135,16 @@ distritos:
   (string = activo true) para no romper nada.
 - La **unión de ingesta** cuenta solo los distritos activos de docentes
   activos; los inactivos quedan declarados para cuando se activen.
-- **Materias**: el campo `materias` del docente ya existe (vacío = todas);
-  el filtro duro del embudo (`ASIGNATURAS_AUTORIZADAS`) actúa como piso
-  global. Falta conectar el filtro por materias del docente al embudo
-  (tarea de Fase 2, pequeña: filtrar `cand` por incumbencia del docente).
+- **Materias** (decisión del usuario 2026-12-23): la selección de
+  materias también tiene **cadencia manual anual** (misma que distritos y
+  puntajes): el usuario tiene 200+ materias posibles y declara en el YAML
+  cuáles le interesan para el informe PDF; el resto no se reporta.
+  - `materias` del docente: lista explícita de incumbencias deseadas
+    (vacío = todas, como hoy); se actualiza por orden del usuario.
+  - El filtro duro del embudo (`ASIGNATURAS_AUTORIZADAS`) actúa como piso
+    global; el filtro del docente se aplica sobre lo que pasa ese piso.
+  - Tarea de Fase 2: conectar el filtro por materias del docente al
+    embudo (filtrar `cand` por incumbencia del docente antes de evaluar).
 
 **DECISIÓN** — confirmar el formato de `distritos` con `activo` por
 distrito y la conexión del filtro de `materias` al embudo.
@@ -146,11 +162,11 @@ escuela.
 - El embudo compara por clave de 6 letras (`DM0453`): es correcto porque
   el sufijo ES el código provincial de la escuela y el prefijo es el
   código del distrito-escuela de origen; dos entradas de la misma escuela
-  en distritos distintos comparten sufijo. **Riesgo a validar con datos
-  reales**: confirmar que no existen dos escuelas distintas cuyo código
-  completo difiera solo en el prefijo con igual sufijo y sean escuelas
-  realmente diferentes (validación barata sobre la BD una vez cargados
-  más distritos).
+  en distritos distintos comparten sufijo. **Validado por el usuario (2026-12-23)**: los
+  códigos de escuela no se repiten — el código de distrito está contenido
+  en el código de la escuela, por lo que el sufijo identifica
+  unívocamente a la escuela y la comparación por clave de 6 letras es
+  segura para todos los distritos (sin validación adicional pendiente).
 - `escuelas_coords.json` sigue claveado por sufijo (provincial, único por
   escuela): correcto para multi-distrito.
 - Los informes ya muestran el sufijo (`escuela[-6:]`): con multi-distrito
@@ -158,16 +174,27 @@ escuela.
   trae `descdistrito`) para distinguir escuelas homónimas visualmente.
   **DECISIÓN** — agregar columna Distrito al PDF (pequeña, Fase 2).
 
-## Resumen de decisiones a confirmar
+## Resumen de decisiones (confirmadas por el usuario 2026-12-23)
 
 1. PK de docente: **ID interno** (slug del archivo) + `prioridad` opcional
-   para el orden de informes; `cuil` opcional, excluido de logs.
+   para el orden de informes; `cuil` opcional, excluido de logs. **OK**
 2. Política de geolocalización: Merlo obligatorio progresivo; resto y
-   faltantes → proxy de hueco de 30 min (posición ya implementada).
-3. Ingesta: unión con pausa intercalada entre distritos (rate limiter);
-   temporal de ofertas **en memoria**, sin disco.
-4. BD: persistencia completa por lista explícita `persistencia_distritos`.
-5. Distritos por docente: lista de objetos `codigo` + `activo` (elegidos
-   una vez al año, máx. 3); filtro de `materias` del docente al embudo.
-6. Código de escuela completo en BD (ya cumple); validar unicidad del
-   sufijo con datos reales; columna Distrito en el informe.
+   faltantes → proxy de hueco de 30 min. **OK**
+3. Ingesta: **unión a demanda en recipiente temporario**, bloques
+   paginados de tamaño **aleatorio 5000 ± 10 %**, esperas del rate
+   limiter entre bloques; informes al final desde el recipiente. **OK
+   (con detalle del usuario)** — validar contra la API el techo real de
+   registros por respuesta.
+4. BD: persistencia completa por lista explícita `persistencia_distritos`. **OK**
+5. Distritos por docente: lista de objetos `codigo` + `activo` (cadencia
+   anual, máx. 3); **materias con la misma cadencia manual anual**
+   (lista explícita de interés, vacío = todas), filtro del docente al
+   embudo. **OK**
+6. Código de escuela completo en BD (ya cumple); **unicidad del sufijo
+   validada por el usuario** (el código de distrito está contenido en el
+   de la escuela); columna Distrito en el informe. **OK — resta decidir
+   la columna Distrito en el PDF (la marco como tarea pequeña de Fase 2)**
+
+## Log
+
+- L1 (usuario, 2026-12-23): «Datalle de punto 3. Me refiero a ir realizando la union a demanda en un archivo o recipiente temporario para espaciar naturalmente las lecturas... realizar de forma aleatoria de a 5000 +/- 10%.» + cadencia manual también para materias (200+ posibles, algunas no interesan) + códigos de escuela sin repetición (el código de distrito está contenido en el código de escuela). «El resto de los puntos creo que no contienen correcciones».
