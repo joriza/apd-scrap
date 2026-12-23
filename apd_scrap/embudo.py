@@ -108,6 +108,8 @@ def motivo_de(causas: set[str]) -> str:
         return "Solape misma escuela"
     if "CAUSA_SOLAPE_DISTINTA" in causas:
         return "Solape escuela distinta"
+    if "CAUSA_TRASLADO_INSUFICIENTE" in causas:
+        return "Traslado insuficiente"
     if "CAUSA_TRASLADO_MENOR_30" in causas:
         return "Traslado < 30 min"
     return "Horario ilegible"
@@ -117,13 +119,17 @@ def evaluar(
     ofertas: Iterable[Mapping[str, Any]],
     gap_min: int = GAP_MIN,
     autorizadas: set[str] = ASIGNATURAS_AUTORIZADAS,  # type: ignore[assignment]
+    traslados: Optional[Any] = None,
 ) -> tuple[list[Mapping[str, Any]], list[tuple[Any, str, Franjas]], dict[Any, set[str]]]:
     """Ejecuta el embudo sobre ofertas en memoria (greedy por orden de entrada).
 
     Args:
         ofertas: ofertas candidatas (dicts o Rows con los campos de la API).
-        gap_min: minutos mínimos de traslado entre escuelas distintas.
+        gap_min: minutos mínimos de hueco entre franjas (proxy de traslado).
         autorizadas: conjunto de materias autorizadas (filtro duro previo).
+        traslados: callable opcional (esc_a, esc_b) -> minutos estimados
+            (apd_scrap.traslados.traslado_entre); None o None de retorno
+            por escuela sin coords -> proxy de hueco de reloj.
 
     Returns:
         (autorizadas, elegidos, causas):
@@ -147,8 +153,14 @@ def evaluar(
                 por_que.add(
                     "CAUSA_SOLAPE_MISMA_ESCUELA" if esc == eesc else "CAUSA_SOLAPE_DISTINTA"
                 )
-            elif mejor is not None and esc != eesc and mejor < gap_min:
-                por_que.add("CAUSA_TRASLADO_MENOR_30")
+            elif mejor is not None and esc != eesc:
+                estimado = traslados(esc, eesc) if traslados is not None else None
+                if estimado is None:
+                    # Sin coords: proxy de hueco de reloj (comportamiento previo)
+                    if mejor < gap_min:
+                        por_que.add("CAUSA_TRASLADO_MENOR_30")
+                elif mejor < estimado:
+                    por_que.add("CAUSA_TRASLADO_INSUFICIENTE")
         if por_que:
             causas[r["ige"]] = por_que
         else:

@@ -255,6 +255,7 @@ class ScrapingPipeline:
         """
         from apd_scrap.embudo import evaluar
         from apd_scrap.reporte import generar_pdf
+        from apd_scrap.traslados import traslado_entre
 
         try:
             with APDScraper() if self._scraper is None else _NullContext(self._scraper) as scraper:
@@ -264,7 +265,7 @@ class ScrapingPipeline:
                     return self._avisar_sin_ofertas(distrito, enviar)
 
                 docs = api_data.get("response", {}).get("docs", [])
-                cand, elegidos, causas = evaluar(docs)
+                cand, elegidos, causas = evaluar(docs, traslados=traslado_entre)
                 self.logger.info(
                     "Modo lectura %s: %d Publicadas, %d autorizadas, %d elegibles, %d caídas",
                     distrito,
@@ -366,9 +367,7 @@ class ScrapingPipeline:
             return 1
         ok = True
         for docente in docentes:
-            if not self._notificador_para(docente.chat_id).api_caida(
-                "+".join(docente.distritos)
-            ):
+            if not self._notificador_para(docente.chat_id).api_caida("+".join(docente.distritos)):
                 ok = False
         return 0 if ok else 1
 
@@ -393,6 +392,7 @@ class ScrapingPipeline:
         """
         from apd_scrap.embudo import evaluar
         from apd_scrap.reporte import generar_pdf
+        from apd_scrap.traslados import traslado_entre
 
         try:
             with APDScraper() if self._scraper is None else _NullContext(self._scraper) as scraper:
@@ -419,7 +419,7 @@ class ScrapingPipeline:
                                 todo_ok = False
                             continue
 
-                        cand, elegidos, causas = evaluar(docs)
+                        cand, elegidos, causas = evaluar(docs, traslados=traslado_entre)
                         self.logger.info(
                             "Modo lectura %s [%s]: %d Publicadas, %d autorizadas, "
                             "%d elegibles, %d caídas",
@@ -446,8 +446,9 @@ class ScrapingPipeline:
                                     "No se pudo enviar el mensaje de %s; respaldo con PDF",
                                     docente.nombre,
                                 )
-                                generar_pdf(fecha_label, etiqueta, [], [], {}, ruta,
-                                            publicadas=len(docs))
+                                generar_pdf(
+                                    fecha_label, etiqueta, [], [], {}, ruta, publicadas=len(docs)
+                                )
                             continue
 
                         generar_pdf(

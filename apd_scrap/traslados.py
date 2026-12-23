@@ -113,10 +113,20 @@ def traslado_min(km: float) -> int:
     return round((km / KM_POR_HORA * 60 + MIN_BASE) * RECARGO_TRAFICO)
 
 
+def _clave(escuela: str) -> str:
+    """Clave de coordenadas de un código de escuela.
+
+    La API trae '0136DM0453' (código + cuil-ish de sede); la clave del
+    JSON son las últimas 6 letras (formato ActosPublicos: 'DM0453').
+    """
+    s = (escuela or "").strip()
+    return s[-6:] if len(s) > 6 else s
+
+
 def distancia_escuela_escuela_km(esc1: str, esc2: str) -> Optional[float]:
     """Distancia haversine entre dos escuelas por clave de coords, o None."""
     escuelas = cargar().get("escuelas") or {}
-    c1, c2 = escuelas.get(esc1), escuelas.get(esc2)
+    c1, c2 = escuelas.get(_clave(esc1)), escuelas.get(_clave(esc2))
     if not c1 or not c2:
         return None
     try:
@@ -132,9 +142,10 @@ def traslado_entre(esc1: str, esc2: str) -> Optional[int]:
     solapa). Escuela sin coordenadas (o coords inválidas) -> None: el
     embudo conserva entonces el proxy de hueco de reloj.
     """
-    if esc1 == esc2:
+    e1, e2 = _clave(esc1), _clave(esc2)
+    if e1 == e2:
         return 0
-    km = distancia_escuela_escuela_km(esc1, esc2)
+    km = distancia_escuela_escuela_km(e1, e2)
     if km is None:
         return None
     return traslado_min(km)
