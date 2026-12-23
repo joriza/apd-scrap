@@ -122,9 +122,7 @@ def test_fallo_suave_un_docente_no_corta_los_demas(enviar_ok):
 
     with patch("apd_scrap.pipeline.Notificador", _NotifConFallo):
         p = ScrapingPipeline(scraper=scraper)
-        rc = p.run_lectura_docentes(
-            [_doc("A", 1, ["MERLO"]), _doc("B", 2, ["MERLO"])], enviar=True
-        )
+        rc = p.run_lectura_docentes([_doc("A", 1, ["MERLO"]), _doc("B", 2, ["MERLO"])], enviar=True)
     assert rc == 1
     assert envios == [1, 2]  # se intentó enviar a ambos
 
@@ -155,9 +153,7 @@ def test_pdf_uno_por_docente(enviar_ok):
 def test_caption_con_nombre_docente():
     import apd_scrap.utils.telegram as tg
 
-    caption = tg.construir_caption(
-        "2026-12-23", "MERLO", 1, 2, 0, 10, docente="Jorge Izaguirre"
-    )
+    caption = tg.construir_caption("2026-12-23", "MERLO", 1, 2, 0, 10, docente="Jorge Izaguirre")
     assert "Jorge Izaguirre" in caption
     # sin docente: idéntico al formato actual
     caption_sin = tg.construir_caption("2026-12-23", "MERLO", 1, 2, 0, 10)

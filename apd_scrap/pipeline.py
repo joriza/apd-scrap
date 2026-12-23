@@ -394,8 +394,14 @@ class ScrapingPipeline:
         from apd_scrap.embudo import parse_rango
 
         dias_cod = {
-            "LUN": "lunes", "MAR": "martes", "MIE": "miercoles", "MIÉ": "miercoles",
-            "JUE": "jueves", "VIE": "viernes", "SAB": "sabado", "SÁB": "sabado",
+            "LUN": "lunes",
+            "MAR": "martes",
+            "MIE": "miercoles",
+            "MIÉ": "miercoles",
+            "JUE": "jueves",
+            "VIE": "viernes",
+            "SAB": "sabado",
+            "SÁB": "sabado",
         }
         ho = docente.horarios_ocupados or {}
 

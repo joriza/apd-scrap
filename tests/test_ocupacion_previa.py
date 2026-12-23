@@ -181,5 +181,7 @@ class TestOcupacionBloques:
             horarios_ocupados=[{"dia": "LUN", "horario": "08:30-12:30", "escuela": "MS0005"}],
         )
         oferta = _oferta(20, "0999MS0005", horario="10:00 a 14:00")
-        cand, eleg, causas = evaluar([oferta], ocupacion_previa=ScrapingPipeline._ocupacion_docente(docente))
+        cand, eleg, causas = evaluar(
+            [oferta], ocupacion_previa=ScrapingPipeline._ocupacion_docente(docente)
+        )
         assert causas[20] == {"CAUSA_SOLAPE_MISMA_ESCUELA"}

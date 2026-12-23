@@ -60,16 +60,22 @@ class TestTrasladolHaversine:
     def test_escuelas_lejanas_traslado_mayor_que_hueco_cae(self):
         # DM0001-DM0009: ~7 km -> traslado ~27 min; hueco 60 min: viable
         # usamos hueco de 10 min (11:00 a 12:50 vs 13:00) para forzar la caída
-        km = haversine_km(COORDS["DM0001"]["lat"], COORDS["DM0001"]["lng"],
-                          COORDS["DM0009"]["lat"], COORDS["DM0009"]["lng"])
+        km = haversine_km(
+            COORDS["DM0001"]["lat"],
+            COORDS["DM0001"]["lng"],
+            COORDS["DM0009"]["lat"],
+            COORDS["DM0009"]["lng"],
+        )
         necesario = traslado_min(km)
         fin_primera = 60 + 180  # 12:40 -> franja 08:00-12:40 deja hueco de 20 min
         horario = "13:00 a 17:00"
         hueco = 60 - 40  # 20 min tras 12:40
         assert hueco < necesario
         cand, eleg, causas = evaluar(
-            [_oferta(1, "xDM0001", horario="08:00 a 12:40"),
-             _oferta(2, "yDM0009", horario=horario)],
+            [
+                _oferta(1, "xDM0001", horario="08:00 a 12:40"),
+                _oferta(2, "yDM0009", horario=horario),
+            ],
             traslados=_traslado,
         )
         assert causas[2] == {"CAUSA_TRASLADO_INSUFICIENTE"}
@@ -78,8 +84,10 @@ class TestTrasladolHaversine:
     def test_escuela_sin_coords_usa_proxy_de_hueco(self):
         # DM7777 sin coords: fallback al hueco de reloj (gap < 30 -> cae)
         cand, eleg, causas = evaluar(
-            [_oferta(1, "xDM0001", horario="08:00 a 12:50"),
-             _oferta(2, "yDM7777", horario="13:00 a 17:00")],
+            [
+                _oferta(1, "xDM0001", horario="08:00 a 12:50"),
+                _oferta(2, "yDM7777", horario="13:00 a 17:00"),
+            ],
             traslados=_traslado,
         )
         assert causas[2] == {"CAUSA_TRASLADO_MENOR_30"}
@@ -87,8 +95,10 @@ class TestTrasladolHaversine:
     def test_sin_traslados_mantiene_comportamiento_previo(self):
         # traslados=None (default): proxy puro, igual que antes
         cand, eleg, causas = evaluar(
-            [_oferta(1, "xDM0001", horario="08:00 a 12:50"),
-             _oferta(2, "yDM0009", horario="13:00 a 17:00")],
+            [
+                _oferta(1, "xDM0001", horario="08:00 a 12:50"),
+                _oferta(2, "yDM0009", horario="13:00 a 17:00"),
+            ],
         )
         assert causas[2] == {"CAUSA_TRASLADO_MENOR_30"}
 

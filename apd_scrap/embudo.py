@@ -170,9 +170,7 @@ def evaluar(
             misma = esc_clave == _clave_escuela(eesc or "")
             solapa_algo, mejor = hueco_mismo_dia(fr, efr)
             if solapa_algo:
-                por_que.add(
-                    "CAUSA_SOLAPE_MISMA_ESCUELA" if misma else "CAUSA_SOLAPE_DISTINTA"
-                )
+                por_que.add("CAUSA_SOLAPE_MISMA_ESCUELA" if misma else "CAUSA_SOLAPE_DISTINTA")
             elif mejor is not None and not misma:
                 estimado = traslados(esc, eesc) if traslados is not None else None
                 if estimado is None:
