@@ -12,12 +12,15 @@ Port del modelo de traslados de ActosPublicos a apd-scrap: coordenadas lat/lng p
 
 ## Tasks
 
-- T1 (S2): apd_scrap/traslados.py (port de coords.py) + tests RED→GREEN. commit:
-- T2 (S4): seed de escuelas_coords.json + georreferenciación de faltantes. commit:
-- T3 (S3): embudo con traslado haversine (fallback proxy sin coords) + tests. commit:
-- T4 (S5): pseudo-oferta de ocupación del docente en run_lectura_docentes + tests. commit:
+- T1 (S2): apd_scrap/traslados.py (port de coords.py) + tests RED→GREEN. commit: 4cbaa83
+- T2 (S4): seed de escuelas_coords.json + georreferenciación de faltantes. commit: a84f135
+- T3 (S3): embudo con traslado haversine (fallback proxy sin coords) + tests. commit: 0853a6e
+- T4 (S5): pseudo-oferta de ocupación del docente en run_lectura_docentes + tests. commit: 8279a61
 - T5: docs (IMPLEMENTACION_TRASLADOS.md). commit:
 
 ## Log
 
 - L1 (usuario, 2026-12-23): «Si. arranque.» — tras la verificación de que el modelo de traslados existe en ActosPublicos y no fue portado a apd-scrap.
+- L2: T2 quedó como seed fijo (82 escuelas DM/MS de ActosPublicos); la georreferenciación de faltantes (otros partidos) queda documentada como mantenimiento manual/futuro (L1 del doc IMPLEMENTACION_TRASLADOS).
+- L3: Slice: 4 commits (4cbaa83, a84f135, 0853a6e, 8279a61). Suite 433 passed. Comparación de escuelas normalizada por clave de 6 letras (efecto colateral documentado).
+- L4: Feature completa (T1-T4 + docs). Push/PR: decisión del usuario.
