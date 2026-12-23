@@ -8,7 +8,6 @@ JSON, persistencia en base de datos y exportación opcional a Excel.
 
 import json
 import logging
-import os
 import sqlite3
 import time
 from collections.abc import Iterable, Mapping
@@ -18,8 +17,10 @@ from typing import Any, Optional
 import requests
 
 from apd_scrap.database.connection import DatabaseConnection
+from apd_scrap.database.repositories import OfertaRepository
 from apd_scrap.exceptions import APDScrapError
 from apd_scrap.exporters.excel_exporter import ExcelExporter
+from apd_scrap.notificador import Notificador
 from apd_scrap.scrapers.apd_scraper import APDScraper
 from apd_scrap.utils.retry import RetryError
 
@@ -73,6 +74,7 @@ class ScrapingPipeline:
         self.logger = logger or logging.getLogger("apd_scrap")
         self._scraper = scraper
         self.db_path = db_path
+        self._notif: Optional[Notificador] = None
 
     def _log_validador(self, distrito: str) -> None:
         """Loguea el resumen del validador de consistencia tras la ingesta."""
@@ -111,19 +113,7 @@ class ScrapingPipeline:
         """
         if not enviar:
             return 1
-        from apd_scrap.utils.telegram import send_mensaje
-
-        chat_id = os.environ.get("TELEGRAM_CHAT_ID")
-        if not chat_id:
-            self.logger.error("TELEGRAM_CHAT_ID ausente: no se envía el aviso de API caída")
-            return 1
-        fecha = datetime.now().strftime("%Y-%m-%d")
-        texto = (
-            f"Ofertas APD — {fecha} {distrito}: la API no respondió tras reintentos. "
-            "Corrida sin datos: revisar el estado del servicio de origen."
-        )
-        if not send_mensaje(texto, int(chat_id)):
-            self.logger.error("No se pudo enviar el aviso de API caída")
+        if not self._notificador().api_caida(distrito):
             return 1
         self.logger.info("Modo lectura completado (aviso de API caída): nada fue persistido")
         return 0
@@ -157,28 +147,19 @@ class ScrapingPipeline:
             )
             self.logger.info("Modo lectura completado (sin elegibles): nada fue persistido")
             return 0
-        from apd_scrap.utils.telegram import construir_caption, send_mensaje
-
-        chat_id = os.environ.get("TELEGRAM_CHAT_ID")
-        if not chat_id:
-            self.logger.error("TELEGRAM_CHAT_ID ausente: no se envía por Telegram")
-            return 1
-        copete = construir_caption(fecha_label, distrito, incumbencias, 0, 0, publicadas)
-        if send_mensaje(copete, int(chat_id)):
-            self.logger.info(
-                "Modo lectura completado (reporte vacío por mensaje): nada fue persistido"
+        if not self._notificador().reporte_vacio(fecha_label, distrito, incumbencias, publicadas):
+            self.logger.warning("No se pudo enviar el mensaje; respaldo con PDF")
+            generar_pdf(
+                fecha_label,
+                distrito,
+                [],
+                [],
+                {},
+                ruta,
+                publicadas=publicadas,
             )
             return 0
-        self.logger.warning("No se pudo enviar el mensaje; respaldo con PDF")
-        generar_pdf(
-            fecha_label,
-            distrito,
-            [],
-            [],
-            {},
-            ruta,
-            publicadas=publicadas,
-        )
+        self.logger.info("Modo lectura completado (reporte vacío por mensaje): nada fue persistido")
         return 0
 
     def _avisar_sin_ofertas(self, distrito: str, enviar: bool) -> int:
@@ -191,52 +172,32 @@ class ScrapingPipeline:
         """
         if not enviar:
             return 1
-        from apd_scrap.utils.telegram import construir_caption, send_mensaje
-
-        chat_id = os.environ.get("TELEGRAM_CHAT_ID")
-        if not chat_id:
-            self.logger.error("TELEGRAM_CHAT_ID ausente: no se envía el aviso por Telegram")
-            return 1
-        fecha = datetime.now().strftime("%Y-%m-%d")
-        # mismo formato de copete que el PDF/caption; señal de latido al final
-        texto = construir_caption(fecha, distrito, 0, 0, 0, 0)
-        texto += " — el servicio sigue activo (sin ofertas Publicadas)"
-        if not send_mensaje(texto, int(chat_id)):
-            self.logger.error("No se pudo enviar el aviso de sin ofertas")
+        if not self._notificador().sin_ofertas(distrito):
             return 1
         self.logger.info("Modo lectura completado (sin ofertas): nada fue persistido")
         return 0
 
+    def _notificador(self) -> Notificador:
+        """Notificador compartido de esta corrida (credenciales leídas una vez)."""
+        if self._notif is None:
+            self._notif = Notificador(logger=self.logger)
+        return self._notif
+
     def _esperas_corrida(self) -> list[float]:
         """Esperas entre reintentos de corrida completa (segundos).
 
-        Configurable en config.yaml (lectura.reintentos_corrida_min, en
-        minutos); por defecto 5, 15 y 30 minutos (límite total ~50 min
-        adicionales, para no solapar la corrida siguiente del timer).
+        Fuente única: Config (yaml lectura.reintentos_corrida_min + env
+        APD_LECTURA_REINTENTOS_MIN); por defecto 5, 15 y 30 minutos
+        (límite total ~50 min adicionales, para no solapar la corrida
+        siguiente del timer).
         """
-        defecto = [5.0, 15.0, 30.0]
-        override = os.environ.get("APD_LECTURA_REINTENTOS_MIN")
-        if override is not None:
-            if override.strip().lower() in ("0", "none", "off"):
-                return []
-            try:
-                return [float(m) * 60 for m in override.split(",") if m.strip()]
-            except ValueError:
-                self.logger.warning(
-                    "APD_LECTURA_REINTENTOS_MIN invalida (%r): uso valores por defecto",
-                    override,
-                )
         try:
-            import yaml
+            from apd_scrap.config import Config
 
-            with open("config.yaml", encoding="utf-8") as fh:
-                cfg = yaml.safe_load(fh) or {}
-            minutos = cfg.get("lectura", {}).get(
-                "reintentos_corrida_min", defecto
-            )
-            return [float(m) * 60 for m in minutos]
-        except Exception:  # noqa: BLE001 - sin config.yaml: valores por defecto
-            return [m * 60 for m in defecto]
+            return [m * 60 for m in Config().LECTURA_REINTENTOS_CORRIDA_MIN]
+        except Exception:  # noqa: BLE001 - sin config disponible: valores por defecto
+            self.logger.warning("Config no disponible: uso esperas de corrida por defecto")
+            return [5.0 * 60, 15.0 * 60, 30.0 * 60]
 
     def run_lectura(
         self,
@@ -258,9 +219,7 @@ class ScrapingPipeline:
                 return self._correr_lectura(distrito, enviar)
             except (requests.exceptions.RequestException, RetryError) as e:
                 if intento == intentos:
-                    self.logger.critical(
-                        "La API no respondió tras %d corridas: %s", intentos, e
-                    )
+                    self.logger.critical("La API no respondió tras %d corridas: %s", intentos, e)
                     return self._avisar_api_caida(distrito, enviar)
                 espera = esperas[intento - 1]
                 self.logger.warning(
@@ -335,23 +294,16 @@ class ScrapingPipeline:
                     publicadas=len(docs),
                 )
 
-                if enviar:
-                    from apd_scrap.utils.telegram import construir_caption, send_document
-
-                    chat_id = os.environ.get("TELEGRAM_CHAT_ID")
-                    if not chat_id:
-                        self.logger.error("TELEGRAM_CHAT_ID ausente: no se envía por Telegram")
-                        return 1
-                    caption = construir_caption(
-                        fecha_label,
-                        distrito,
-                        len(cand),
-                        len(elegidos),
-                        len(causas),
-                        len(docs),
-                    )
-                    if not send_document(ruta, int(chat_id), caption):
-                        return 1
+                if enviar and not self._notificador().reporte(
+                    fecha_label,
+                    distrito,
+                    len(cand),
+                    len(elegidos),
+                    len(causas),
+                    len(docs),
+                    ruta,
+                ):
+                    return 1
 
             self.logger.info("Modo lectura completado: nada fue persistido")
             return 0
@@ -407,6 +359,17 @@ class ScrapingPipeline:
                 api_data = scraper.fetch_all_records(distrito, ige_minimo=ige_minimo)
 
                 if not api_data:
+                    if incremental:
+                        # Corrida incremental sin ofertas nuevas: resultado
+                        # normal, no un fallo (la API devuelve 0 registros
+                        # cuando no hay ige mayor al maximo guardado).
+                        self.logger.info(
+                            "Modo incremental: sin ofertas nuevas para %s (ige > %d)",
+                            distrito,
+                            ige_minimo,
+                        )
+                        self.logger.info("APD-Scrap finalizado exitosamente")
+                        return 0
                     self.logger.warning(f"No se encontraron registros para el distrito {distrito}.")
                     return 1
 
@@ -423,17 +386,11 @@ class ScrapingPipeline:
                 with DatabaseConnection(self.db_path) as db:
                     db.initialize_schema()
                     db.populate_estados()
+                    repo = OfertaRepository(db)
 
                     previos: dict[int, str] = {}
                     if detectar_cambios:
-                        previos = {
-                            int(ige): estado
-                            for ige, estado in db.connect()
-                            .execute(
-                                "SELECT ige, estado FROM estado_historico WHERE visto_hasta IS NULL"
-                            )
-                            .fetchall()
-                        }
+                        previos = repo.estados_vigentes()
 
                     registros_guardados = db.save_ofertas(ofertas_docs, distrito)
 
@@ -447,26 +404,9 @@ class ScrapingPipeline:
 
                     if detectar_cambios:
                         cambiados = iges_con_cambio_estado(previos, ofertas_docs)
-                        a_revisar: list[int] = []
-                        congeladas = 0
-                        for ige in cambiados:
-                            fila_g = (
-                                db.connect()
-                                .execute("SELECT cuil_ganador FROM ofertas WHERE ige = ?", (ige,))
-                                .fetchone()
-                            )
-                            ganador = fila_g[0] if fila_g else None
-                            if ganador:
-                                # Cambió de estado y ya tiene designado: la lista
-                                # de postulantes está completa; congelar sin consultar.
-                                db.connect().execute(
-                                    "INSERT OR IGNORE INTO postulantes_congelado "
-                                    "(ige, congelado_en) VALUES (?, ?)",
-                                    (ige, datetime.now(timezone.utc).isoformat()),
-                                )
-                                congeladas += 1
-                            else:
-                                a_revisar.append(int(ige))
+                        congeladas, a_revisar = repo.clasificar_cambios_estado(
+                            cambiados, datetime.now(timezone.utc).isoformat()
+                        )
                         ruta_cambios = "pendientes_cambio_estado.txt"
                         with open(ruta_cambios, "w", encoding="utf-8") as f:
                             f.write("\n".join(str(i) for i in a_revisar))
@@ -474,7 +414,7 @@ class ScrapingPipeline:
                             "Cambios de estado: %d | congeladas con designado: %d | "
                             "a revisar postulantes: %d (%s)",
                             len(cambiados),
-                            congeladas,
+                            len(congeladas),
                             len(a_revisar),
                             ruta_cambios,
                         )

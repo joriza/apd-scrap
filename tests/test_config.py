@@ -5,10 +5,11 @@ Este script verifica que la configuración externa funcione correctamente
 con YAML, variables de entorno y valores por defecto.
 """
 
-import sys
 import os
-from pathlib import Path
+import sys
 import tempfile
+from pathlib import Path
+
 import pytest
 
 # Agregar el directorio raíz al path
@@ -438,3 +439,65 @@ api:
                 Config(config_path=yaml_path)
         finally:
             os.unlink(yaml_path)
+
+
+class TestReintentosCorridaConfig:
+    """lectura.reintentos_corrida_min se carga unicamente via Config (H5).
+
+    Fuente unica: yaml (lectura.reintentos_corrida_min) + env
+    (APD_LECTURA_REINTENTOS_MIN). El pipeline la consume del atributo
+    expuesto, sin leer config.yaml por su cuenta.
+    """
+
+    def test_default_sin_yaml_ni_env(self, monkeypatch, tmp_path):
+        monkeypatch.delenv("APD_LECTURA_REINTENTOS_MIN", raising=False)
+        monkeypatch.chdir(tmp_path)
+        config = Config(config_path=str(tmp_path / "inexistente.yaml"))
+        assert config.LECTURA_REINTENTOS_CORRIDA_MIN == [5.0, 15.0, 30.0]
+
+    def test_yaml_sobrescribe_default(self, monkeypatch, tmp_path):
+        monkeypatch.delenv("APD_LECTURA_REINTENTOS_MIN", raising=False)
+        yaml_path = tmp_path / "config.yaml"
+        yaml_path.write_text("lectura:\n  reintentos_corrida_min: [1, 2]\n", encoding="utf-8")
+        config = Config(config_path=str(yaml_path))
+        assert config.LECTURA_REINTENTOS_CORRIDA_MIN == [1.0, 2.0]
+
+    def test_env_off_desactiva(self, monkeypatch, tmp_path):
+        monkeypatch.setenv("APD_LECTURA_REINTENTOS_MIN", "0")
+        config = Config(config_path=str(tmp_path / "inexistente.yaml"))
+        assert config.LECTURA_REINTENTOS_CORRIDA_MIN == []
+
+    def test_env_lista_de_minutos(self, monkeypatch, tmp_path):
+        monkeypatch.setenv("APD_LECTURA_REINTENTOS_MIN", "2,10")
+        config = Config(config_path=str(tmp_path / "inexistente.yaml"))
+        assert config.LECTURA_REINTENTOS_CORRIDA_MIN == [2.0, 10.0]
+
+    def test_env_invalida_cae_al_default(self, monkeypatch, tmp_path):
+        monkeypatch.setenv("APD_LECTURA_REINTENTOS_MIN", "abc,xyz")
+        config = Config(config_path=str(tmp_path / "inexistente.yaml"))
+        assert config.LECTURA_REINTENTOS_CORRIDA_MIN == [5.0, 15.0, 30.0]
+
+    def test_env_tiene_prioridad_sobre_yaml(self, monkeypatch, tmp_path):
+        monkeypatch.setenv("APD_LECTURA_REINTENTOS_MIN", "1")
+        yaml_path = tmp_path / "config.yaml"
+        yaml_path.write_text("lectura:\n  reintentos_corrida_min: [7, 8]\n", encoding="utf-8")
+        config = Config(config_path=str(yaml_path))
+        assert config.LECTURA_REINTENTOS_CORRIDA_MIN == [1.0]
+
+
+class TestNoContaminacionDefaults:
+    """Regresion: DEFAULT_CONFIG no se contamina entre instancias.
+
+    .copy() superficial compartia los dicts anidados: un override de env
+    en una instancia mutaba la clase y contaminaba a las siguientes.
+    """
+
+    def test_overrides_no_cruzan_instancias(self, monkeypatch, tmp_path):
+        monkeypatch.setenv("APD_LECTURA_REINTENTOS_MIN", "2,10")
+        primera = Config(config_path=str(tmp_path / "no.yaml"))
+        assert primera.LECTURA_REINTENTOS_CORRIDA_MIN == [2.0, 10.0]
+
+        monkeypatch.setenv("APD_LECTURA_REINTENTOS_MIN", "abc,xyz")
+        segunda = Config(config_path=str(tmp_path / "no.yaml"))
+        assert segunda.LECTURA_REINTENTOS_CORRIDA_MIN == [5.0, 15.0, 30.0]
+        assert Config.DEFAULT_CONFIG["lectura"]["reintentos_corrida_min"] == [5.0, 15.0, 30.0]

@@ -317,9 +317,7 @@ class TestReintentosCorrida:
         pipeline = self._pipeline_con_scraper_inestable(1, [_doc()])
         pipeline._esperas_corrida = lambda: [0.0, 0.0, 0.0]
         dormidos = []
-        monkeypatch.setattr(
-            "apd_scrap.pipeline.time.sleep", lambda s: dormidos.append(s)
-        )
+        monkeypatch.setattr("apd_scrap.pipeline.time.sleep", lambda s: dormidos.append(s))
         codigo = pipeline.run_lectura("MERLO")
         assert codigo == 0
         assert len(dormidos) == 1
@@ -330,9 +328,7 @@ class TestReintentosCorrida:
         pipeline._esperas_corrida = lambda: [0.0, 0.0, 0.0]
         monkeypatch.setattr("apd_scrap.pipeline.time.sleep", lambda s: None)
         avisos = []
-        monkeypatch.setattr(
-            pipeline, "_avisar_api_caida", lambda d, e: avisos.append(d) or 1
-        )
+        monkeypatch.setattr(pipeline, "_avisar_api_caida", lambda d, e: avisos.append(d) or 1)
         codigo = pipeline.run_lectura("MERLO")
         assert codigo == 1
         assert len(avisos) == 1
@@ -374,9 +370,7 @@ class TestReintentosCorrida:
         )
         monkeypatch.setenv("APD_LECTURA_REINTENTOS_MIN", "0")
         avisos = []
-        monkeypatch.setattr(
-            pipeline, "_avisar_api_caida", lambda d, e: avisos.append(d) or 1
-        )
+        monkeypatch.setattr(pipeline, "_avisar_api_caida", lambda d, e: avisos.append(d) or 1)
         assert pipeline.run_lectura("MERLO") == 1
         assert ScraperCaido.llamadas == 1
         assert len(avisos) == 1

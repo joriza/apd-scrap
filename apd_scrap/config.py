@@ -13,6 +13,7 @@ Prioridad de configuración (mayor a menor):
 3. Valores por defecto
 """
 
+import copy
 import logging
 import os
 from pathlib import Path
@@ -89,6 +90,10 @@ class Config:
         },
         # Environment
         "environment": "development",
+        # Modo lectura: reintentos de corrida completa (esperas en minutos)
+        "lectura": {
+            "reintentos_corrida_min": [5.0, 15.0, 30.0],
+        },
     }
 
     def __init__(self, config_path: Optional[str] = None, env_path: Optional[str] = None):
@@ -99,7 +104,7 @@ class Config:
             config_path: Ruta al archivo YAML de configuración (opcional)
             env_path: Ruta al archivo .env (opcional)
         """
-        self._config: dict[str, Any] = self.DEFAULT_CONFIG.copy()
+        self._config: dict[str, Any] = copy.deepcopy(self.DEFAULT_CONFIG)
         self._load_config(config_path, env_path)
 
         # Exponer configuración como atributos para compatibilidad
@@ -219,6 +224,24 @@ class Config:
         if os.getenv("APD_ENVIRONMENT"):
             self._config["environment"] = os.getenv("APD_ENVIRONMENT")
 
+        # Modo lectura: reintentos de corrida completa
+        # "0"/"none"/"off" desactiva; lista separada por comas en minutos;
+        # valor invalido cae al default (comportamiento previo del pipeline).
+        if (reintentos := env("APD_LECTURA_REINTENTOS_MIN")) is not None:
+            texto = reintentos.strip().lower()
+            if texto in ("0", "none", "off"):
+                self._config["lectura"]["reintentos_corrida_min"] = []
+            else:
+                try:
+                    self._config["lectura"]["reintentos_corrida_min"] = [
+                        float(m) for m in reintentos.split(",") if m.strip()
+                    ]
+                except ValueError:
+                    logging.getLogger(__name__).warning(
+                        "APD_LECTURA_REINTENTOS_MIN invalida (%r): uso valores por defecto",
+                        reintentos,
+                    )
+
     def _deep_merge(self, base: dict, override: dict) -> None:
         """
         Fusiona recursivamente dos diccionarios.
@@ -260,6 +283,11 @@ class Config:
 
         # Environment
         self.ENVIRONMENT = self._config["environment"]
+
+        # Modo lectura
+        self.LECTURA_REINTENTOS_CORRIDA_MIN = [
+            float(m) for m in self._config["lectura"]["reintentos_corrida_min"]
+        ]
 
     def get(self, key: str, default: Any = None) -> Any:
         """
@@ -353,6 +381,14 @@ class Config:
         # Validar API timeout
         if self.API_TIMEOUT <= 0:
             errors.append("API_TIMEOUT debe ser positivo")
+
+        # Validar API max_retries (si esta definida)
+        if self.get("api.max_retries") is not None and self.get("api.max_retries") < 0:
+            errors.append("api.max_retries debe ser no negativo")
+
+        # Validar database batch_size (si esta definida)
+        if self.get("database.batch_size") is not None and self.get("database.batch_size") <= 0:
+            errors.append("database.batch_size debe ser positivo")
 
         # Validar logging max_bytes
         if self.LOG_MAX_BYTES <= 0:

@@ -27,6 +27,18 @@ def json_desde_content(response: "requests.Response") -> dict[str, Any]:
     desde el contenido crudo: UTF-8 estricto primero, cp1252 como fallback
     (el contenido real de esta API), sin reemplazos silenciosos.
 
+    Estructura de respuesta esperada (ex APIResponse, clase eliminada):
+
+    {
+        "response": {
+            "numFound": 12345,
+            "start": 0,
+            "docs": [
+                {"ige": 123, "estado": "Publicada", ...}
+            ]
+        }
+    }
+
     Raises:
         json.JSONDecodeError: si el contenido no es JSON válido en ningún
             charset probado.
@@ -51,31 +63,6 @@ def json_desde_content(response: "requests.Response") -> dict[str, Any]:
             e.doc,
             e.pos,
         ) from e
-
-
-class APIResponse:
-    """
-    Estructura de respuesta esperada de la API.
-
-    La API del gobierno argentino devuelve datos en formato JSON
-    con la siguiente estructura:
-
-    {
-        "response": {
-            "numFound": 12345,
-            "start": 0,
-            "docs": [
-                {
-                    "ige": 123,
-                    "estado": "Publicada",
-                    ...
-                }
-            ]
-        }
-    }
-    """
-
-    pass
 
 
 class APDScraper(LoggerMixin):
@@ -139,6 +126,20 @@ class APDScraper(LoggerMixin):
         self.config: Config = config or Config()
         self.session: requests.Session = session or self._create_session()
         self.rate_limiter = create_rate_limiter("APD_MAIN")
+        # Sesion legacy de postulantes: se crea lazily en la primera llamada
+        # y se cierra en close() (H6: antes se creaba una por llamada sin cerrar).
+        self._postulantes_session: Optional[requests.Session] = None
+        self.rate_limiter_postulantes = create_rate_limiter("APD_POSTULANTES")
+
+    def _sesion_postulantes(self) -> requests.Session:
+        """Sesion legacy cacheada para la API de postulantes."""
+        # getattr: instancias creadas sin __init__ (tests) no tienen el attr
+        session = getattr(self, "_postulantes_session", None)
+        if session is None:
+            session = requests.Session()
+            session.mount("https://", LegacyHttpAdapter())
+            self._postulantes_session = session
+        return session
 
     def _create_session(self) -> requests.Session:
         """
@@ -177,8 +178,15 @@ class APDScraper(LoggerMixin):
             ige_minimo: Si se indica, contar solo ofertas con ige > ige_minimo
 
         Returns:
-            int: Número total de registros disponibles. Retorna 0 si
-                hay error o no se encontraron registros.
+            int: Número total de registros disponibles.
+
+        Raises:
+            FetchError: Si la respuesta no es un JSON válido.
+            apd_scrap.utils.retry.RetryError: Si los reintentos de red se agotan.
+
+        Note:
+            Los errores (red, decodificación) se propagan como excepción;
+            solo el caso genuinamente sin registros retorna 0.
 
         Example:
             >>> scraper = APDScraper()
@@ -215,9 +223,13 @@ class APDScraper(LoggerMixin):
                 (ingesta incremental: no relee el histórico)
 
         Returns:
-            Optional[Dict[str, Any]]: Datos completos de la API o
-                None si hay error o no hay registros. La estructura
-                del diccionario sigue el formato de APIResponse.
+            Optional[Dict[str, Any]]: Datos completos de la API. Retorna
+                None solo cuando la consulta es genuinamente vacía (0
+                registros para el distrito/filtros dados). Los errores
+                (red, JSON inválido) se propagan como excepción: FetchError
+                o apd_scrap.utils.retry.RetryError, nunca None. La
+                estructura del diccionario sigue el formato de respuesta de la API
+                (documentado en json_desde_content).
 
         Example:
             >>> scraper = APDScraper()
@@ -326,7 +338,7 @@ class APDScraper(LoggerMixin):
 
         Args:
             data: Datos a guardar. Se espera que siga el formato
-                de APIResponse.
+                de la API (documentado en json_desde_content).
             distrito: Nombre del distrito para generar el nombre
                 del archivo
 
@@ -384,6 +396,11 @@ class APDScraper(LoggerMixin):
         if self.session:
             self.session.close()
             self.logger.debug("Sesión HTTP cerrada")
+        postulantes = getattr(self, "_postulantes_session", None)
+        if postulantes:
+            postulantes.close()
+            self._postulantes_session = None
+            self.logger.debug("Sesión HTTP de postulantes cerrada")
 
     def __enter__(self) -> "APDScraper":
         """
@@ -443,9 +460,9 @@ class APDScraper(LoggerMixin):
             >>> postulantes = data['response']['docs']
         """
         try:
-            # Crear sesión temporal con adaptador SSL legacy
-            session = requests.Session()
-            session.mount("https://", LegacyHttpAdapter())
+            # Sesion legacy cacheada (se crea en la primera llamada y se
+            # cierra en close()); rate limiting igual que las ofertas.
+            session = self._sesion_postulantes()
 
             params: dict[str, Any] = {
                 "q": "*:*",
@@ -458,6 +475,9 @@ class APDScraper(LoggerMixin):
             if designado is not None:
                 params["fq"] = f"designado:{designado}"
 
+            limiter = getattr(self, "rate_limiter_postulantes", None)
+            if limiter:
+                limiter.wait_if_needed()
             response = session.get(
                 self.config.POSTULANTES_API_URL,
                 params=params,
@@ -478,6 +498,8 @@ class APDScraper(LoggerMixin):
             docs = resp.get("docs", [])
             if docs and total and len(docs) < total:
                 params["rows"] = total
+                if limiter:
+                    limiter.wait_if_needed()
                 response2 = session.get(
                     self.config.POSTULANTES_API_URL,
                     params=params,

@@ -21,15 +21,11 @@ class TestVersionTexto:
     def test_sin_git_solo_version(self):
         from apd_scrap import __version__
 
-        with mock.patch(
-            "apd_scrap.version.commit_corto", return_value=""
-        ):
+        with mock.patch("apd_scrap.version.commit_corto", return_value=""):
             assert version_texto() == f"v{__version__}"
 
     def test_con_git_incluye_commit(self):
-        with mock.patch(
-            "apd_scrap.version.commit_corto", return_value="abc1234"
-        ):
+        with mock.patch("apd_scrap.version.commit_corto", return_value="abc1234"):
             texto = version_texto()
             assert "(abc1234)" in texto
 

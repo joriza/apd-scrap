@@ -11,7 +11,7 @@ import os
 import re
 from datetime import datetime
 from pathlib import Path
-from typing import Any, List, Optional
+from typing import Any, Optional, Protocol
 
 from openpyxl import Workbook
 from openpyxl.worksheet.table import Table, TableStyleInfo
@@ -39,8 +39,6 @@ def _sanitize_value(value: Any) -> Any:
     return value
 
 
-from apd_scrap.database.connection import DatabaseConnection
-
 from .formatters import ExcelFormatter
 
 
@@ -48,6 +46,29 @@ class ExportError(Exception):
     """Excepción personalizada para errores de exportación."""
 
     pass
+
+
+class ExportSource(Protocol):
+    """Contrato mínimo que el exportador necesita de su fuente de datos.
+
+    Depende de una abstracción (DIP), no de la fachada concreta
+    DatabaseConnection: cualquier objeto que exponga estas consultas
+    paginadas sirve como fuente de exportación.
+    """
+
+    def get_count(self, table_name: str = "ofertas") -> int:
+        """Cantidad total de filas de una tabla."""
+        return 0
+
+    def get_all_ofertas_paginated(self, offset: int = 0, limit: int = 1000) -> list[dict[str, Any]]:
+        """Lote de ofertas para paginación."""
+        return []
+
+    def get_all_postulantes_paginated(
+        self, offset: int = 0, limit: int = 1000
+    ) -> list[dict[str, Any]]:
+        """Lote de postulantes para paginación."""
+        return []
 
 
 class ExcelExporter:
@@ -58,7 +79,7 @@ class ExcelExporter:
     paginación para grandes volúmenes, formateo profesional y validación.
     """
 
-    def __init__(self, db_connection: DatabaseConnection):
+    def __init__(self, db_connection: ExportSource):
         """
         Inicializa el exportador de Excel.
 
@@ -170,7 +191,11 @@ class ExcelExporter:
 
         # Verificar permisos de escritura
         output_dir = os.path.dirname(output_path) or os.getcwd()
-        if not os.access(output_dir, os.W_OK):
+        try:
+            escribible = os.access(output_dir, os.W_OK)
+        except OSError as e:
+            raise ExportError(f"Directorio de salida inaccesible: {output_dir}: {e}") from e
+        if not escribible:
             raise ExportError(f"Permisos insuficientes en el directorio: {output_dir}")
 
     def _estimate_export_size(self) -> int:
@@ -357,7 +382,7 @@ class ExcelExporter:
         self.formatter.format_metadata_headers(sheet)
         self.formatter.auto_adjust_columns(sheet)
 
-    def _create_headers(self, sheet, headers: List[str]) -> None:
+    def _create_headers(self, sheet, headers: list[str]) -> None:
         """Crea los encabezados en la hoja."""
         for col_idx, header in enumerate(headers, start=1):
             sheet.cell(row=1, column=col_idx, value=header)

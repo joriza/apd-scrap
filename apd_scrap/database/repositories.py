@@ -6,6 +6,7 @@ vida de la conexión, que vive en DatabaseConnection.
 """
 
 import sqlite3
+from collections.abc import Iterable
 from datetime import datetime, timezone
 from typing import Any, Optional, Protocol
 
@@ -138,8 +139,7 @@ class OfertaRepository(LoggerMixin):
                     nombre_actual = fila[1] or ""
                     if nombre_api and (not nombre_actual or "\ufffd" in nombre_actual):
                         cursor.execute(
-                            "UPDATE ofertas SET nombre_ganador=?, puntaje_ganador=? "
-                            "WHERE ige=?",
+                            "UPDATE ofertas SET nombre_ganador=?, puntaje_ganador=? WHERE ige=?",
                             (nombre_api, oferta.get("puntajeganador"), ige_doc),
                         )
                     continue
@@ -446,6 +446,62 @@ class OfertaRepository(LoggerMixin):
         except sqlite3.Error as e:
             self.logger.error(f"Error al obtener ofertas para exportación: {e}")
             return []
+
+    def estados_vigentes(self) -> dict[int, str]:
+        """Snapshot ige -> estado vigente (visto_hasta IS NULL).
+
+        Base para detectar cambios de estado entre corridas: el pipeline
+        lo consulta antes de guardar y compara con los docs entrantes.
+        """
+        try:
+            filas = (
+                self.db.connect()
+                .execute("SELECT ige, estado FROM estado_historico WHERE visto_hasta IS NULL")
+                .fetchall()
+            )
+            return {int(ige): estado for ige, estado in filas}
+        except sqlite3.Error as e:
+            self.logger.error(f"Error al obtener estados vigentes: {e}")
+            return {}
+
+    def clasificar_cambios_estado(
+        self, iges: Iterable[int], congelado_en: str
+    ) -> tuple[list[int], list[int]]:
+        """Particiona IGEs con cambio de estado en (congeladas, a_revisar).
+
+        Una oferta que cambió de estado y ya tiene designado tiene su
+        lista de postulantes completa: se congela (INSERT OR IGNORE en
+        postulantes_congelado, idempotente). Las demás quedan a revisar.
+
+        Args:
+            iges: IGEs cuyo estado cambió en esta corrida
+            congelado_en: Timestamp ISO de la corrida (columna congelado_en)
+
+        Returns:
+            tuple: (iges congeladas, iges a revisar postulantes), ambos
+                ordenados y sin duplicados
+        """
+        congeladas: list[int] = []
+        a_revisar: list[int] = []
+        try:
+            conn = self.db.connect()
+            for ige in sorted({int(i) for i in iges}):
+                fila = conn.execute(
+                    "SELECT cuil_ganador FROM ofertas WHERE ige = ?", (ige,)
+                ).fetchone()
+                if fila and fila[0]:
+                    conn.execute(
+                        "INSERT OR IGNORE INTO postulantes_congelado "
+                        "(ige, congelado_en) VALUES (?, ?)",
+                        (ige, congelado_en),
+                    )
+                    congeladas.append(ige)
+                else:
+                    a_revisar.append(ige)
+        except sqlite3.Error as e:
+            self.logger.error(f"Error al clasificar cambios de estado: {e}")
+            raise DatabaseError(f"Clasificación de cambios de estado falló: {e}") from e
+        return congeladas, a_revisar
 
 
 class PostulanteRepository(LoggerMixin):
