@@ -53,6 +53,8 @@ develop-eggs/
 
 # Archivos JSON temporales (solo en la raíz del proyecto)
 *.json
+# Coordenadas de escuelas: dato versionable y editable (feature port-traslados)
+!escuelas_coords.json
 
 # Reportes de pruebas y cobertura
 .pytest_cache/

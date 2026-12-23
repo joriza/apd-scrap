@@ -1,0 +1,527 @@
+{
+ "domicilio": {
+  "lat": -34.7034304,
+  "lng": -58.7184234,
+  "nombre": "Domicilio docente"
+ },
+ "escuelas": {
+  "DM0455": {
+   "fuente": "https://goo.gl/maps/88KFZJp82bRrwXMQ9",
+   "lat": -34.7495821,
+   "lng": -58.7042024,
+   "modo": "auto"
+  },
+  "DM0456": {
+   "fuente": "https://goo.gl/maps/qmqCcgwLuGWQHerP6",
+   "lat": -34.6736111,
+   "lng": -58.724847,
+   "modo": "auto"
+  },
+  "DM0458": {
+   "banda_efectiva": "AMBAR",
+   "fuente": "https://www.google.com/maps/place/Sullivan+1200,+B1718+San+Antonio+de+Padua,+Provincia+de+Buenos+Aires/@-34.653262,-58.7136438,17z/data=!3m1!4b1!4m6!3m5!1s0x95bcbf93eac032a9:0xeac06a79568fc64f!8m2!3d-34.6532664!4d-58.7110689",
+   "lat": -34.6532664,
+   "lng": -58.7110689,
+   "modo": "usuario",
+   "nota": "coordenada corregida manualmente 2026-12-18: la resolucion auto del goo.gl habia caido en Jose Chocano, Parque San Martin (5.2 km de desvio). Pin Google: Sullivan 1200, San Antonio de Padua (Escuela Media 3)"
+  },
+  "DM0460": {
+   "fuente": "https://goo.gl/maps/whCcRHqy8wSHMEop7",
+   "lat": -34.7143437,
+   "lng": -58.7265926,
+   "modo": "auto"
+  },
+  "DM0461": {
+   "fuente": "maps user 2026-12-17",
+   "lat": -34.6685423,
+   "lng": -58.7556803,
+   "modo": "usuario",
+   "nota": "escuela donde ocupo tiempo: cursos 9033/9035 VIE ; mismo establecimiento fisico que MS0007 (Curupayti 714)"
+  },
+  "DM0462": {
+   "fuente": "https://goo.gl/maps/GH6Adm9qfSxf3RZr8",
+   "lat": -34.6975914,
+   "lng": -58.6715338,
+   "modo": "auto"
+  },
+  "DM0463": {
+   "fuente": "https://goo.gl/maps/ZQdyYjEByiXsfA7L8",
+   "lat": -34.69056,
+   "lng": -58.6902652,
+   "modo": "auto"
+  },
+  "DM0464": {
+   "fuente": "https://goo.gl/maps/2k4QLWTH9bdKNP8Z6",
+   "lat": -34.698328,
+   "lng": -58.7503437,
+   "modo": "auto"
+  },
+  "DM0465": {
+   "fuente": "https://goo.gl/maps/t2uuuLYKeTRDrNFW9",
+   "lat": -34.6967656,
+   "lng": -58.7423801,
+   "modo": "auto"
+  },
+  "DM0466": {
+   "fuente": "https://www.google.com/maps/place/Juan+Manuel+De+Rosas+Y+Jujuy/@-34.6667567,-58.7363733,16.75z/data=!4m10!1m2!2m1!1sRosas+esq.+Jujuy,+Merlo!3m6!1s0x95bcbfe4b8739de1:0xc456be180c942146!8m2!3d-34.66661!4d-58.73029",
+   "lat": -34.66661,
+   "lng": -58.73029,
+   "modo": "usuario",
+   "nota": "pin Google aportado por el usuario 2026-12-18: Juan Manuel de Rosas y Jujuy, Merlo (pin de parada). Curso C3Z 9043 elegible sin traslado en la corrida piloto"
+  },
+  "DM0467": {
+   "fuente": "https://goo.gl/maps/SvzRsGgoarDzrWrj9",
+   "lat": -34.6691904,
+   "lng": -58.7280224,
+   "modo": "auto"
+  },
+  "MS0001": {
+   "fuente": "maps user 2026-12-17",
+   "lat": -34.6736634,
+   "lng": -58.7236385,
+   "modo": "usuario"
+  },
+  "MS0002": {
+   "fuente": "https://goo.gl/maps/6PEDB9Ct6gNzhJw2A",
+   "lat": -34.7258429,
+   "lng": -58.7979849,
+   "modo": "auto"
+  },
+  "MS0003": {
+   "fuente": "https://www.google.com/maps/place/Sullivan+1200,+B1718+San+Antonio+de+Padua,+Provincia+de+Buenos+Aires/@-34.653262,-58.7136438,17z/data=!3m1!4b1!4m6!3m5!1s0x95bcbf93eac032a9:0xeac06a79568fc64f!8m2!3d-34.6532664!4d-58.7110689",
+   "lat": -34.6532664,
+   "lng": -58.7110689,
+   "modo": "usuario",
+   "nota": "mismas coordenadas que DM0458 (Sullivan 1200, San Antonio de Padua) - confirmado por el usuario 2026-12-18 que comparten edificio"
+  },
+  "MS0004": {
+   "fuente": "maps user 2026-12-17",
+   "lat": -34.6905644,
+   "lng": -58.6880765,
+   "modo": "usuario",
+   "nota": "precision usuario, reemplaza la auto-resuelta"
+  },
+  "MS0005": {
+   "fuente": "https://goo.gl/maps/ecbXwYp9Yqqi6Ryn9",
+   "lat": -34.6967868,
+   "lng": -58.742257,
+   "modo": "auto"
+  },
+  "MS0006": {
+   "banda_efectiva": "AMBAR",
+   "fuente": "https://goo.gl/maps/cWUKSw4wEjLxAzEy5",
+   "lat": -34.714171,
+   "lng": -58.7269475,
+   "modo": "auto"
+  },
+  "MS0007": {
+   "fuente": "maps user 2026-12-17",
+   "lat": -34.6685423,
+   "lng": -58.7556803,
+   "modo": "usuario",
+   "nota": "mismo establecimiento fisico que DM0461 (Curupayti 714) — confirmado por el usuario"
+  },
+  "MS0008": {
+   "fuente": "https://goo.gl/maps/5TVGRT18R79nvaXEA",
+   "lat": -34.6977137,
+   "lng": -58.6715258,
+   "modo": "auto"
+  },
+  "MS0009": {
+   "fuente": "https://goo.gl/maps/tfWp8Doiqoh8HnLHA",
+   "lat": -34.6794367,
+   "lng": -58.7221204,
+   "modo": "auto"
+  },
+  "MS0010": {
+   "fuente": "https://goo.gl/maps/t1YFXq7jB3ghAduS6",
+   "lat": -34.680561,
+   "lng": -58.7040298,
+   "modo": "auto"
+  },
+  "MS0013": {
+   "fuente": "https://goo.gl/maps/MTEq9kUsSyeWSNrs7",
+   "lat": -34.698328,
+   "lng": -58.748155,
+   "modo": "auto"
+  },
+  "MS0015": {
+   "fuente": "https://goo.gl/maps/Gxx8hfMaJEsFyjtG6",
+   "lat": -34.7500876,
+   "lng": -58.7005284,
+   "modo": "auto"
+  },
+  "MS0016": {
+   "fuente": "https://goo.gl/maps/uq4GDHkCVpFxURYi9",
+   "lat": -34.6667966,
+   "lng": -58.7325136,
+   "modo": "auto"
+  },
+  "MS0017": {
+   "fuente": "https://goo.gl/maps/Te3JZUZDogw5LT4J6",
+   "lat": -34.669209,
+   "lng": -58.7279174,
+   "modo": "auto"
+  },
+  "MS0019": {
+   "fuente": "https://goo.gl/maps/85RueoRmdden7pkD7",
+   "lat": -34.6762951,
+   "lng": -58.6953441,
+   "modo": "auto"
+  },
+  "MS0020": {
+   "fuente": "https://goo.gl/maps/VPy1bR8BcxWLnooS6",
+   "lat": -34.6962571,
+   "lng": -58.7708097,
+   "modo": "auto"
+  },
+  "MS0021": {
+   "fuente": "https://goo.gl/maps/hKznz7BgboQMjcNV7",
+   "lat": -34.6804714,
+   "lng": -58.7634595,
+   "modo": "auto"
+  },
+  "MS0022": {
+   "fuente": "https://goo.gl/maps/JgABtuyR6LTFZmJeA",
+   "lat": -34.6754302,
+   "lng": -58.733159,
+   "modo": "auto"
+  },
+  "MS0023": {
+   "fuente": "https://www.google.com/maps/place/Virgen+de+Copacabana+4097/@-34.7307171,-58.8049922,17z/data=!4m10!1m2!2m1!1sV.+de+Copacabana+3091,+M.+Acosta!3m6!1s0x95bceb004259db51:0x52f078a281dd2095!8m2!3d-34.7307171!4d-58.8002286",
+   "lat": -34.7307171,
+   "lng": -58.8002286,
+   "modo": "usuario",
+   "nota": "pin Google aportado por el usuario 2026-12-18: Virgen de Copacabana 4097, Mariano Acosta (planilla decia nro 3091; el pin de Google geocodifica 4097). Curso NTI 3436/3438/3439/3440/3443/3451/3459/3464 grupo sin coords en la corrida piloto"
+  },
+  "MS0025": {
+   "fuente": "https://goo.gl/maps/tSQNokgXSsfi8x6c8",
+   "lat": -34.6734947,
+   "lng": -58.7254193,
+   "modo": "auto"
+  },
+  "MS0026": {
+   "fuente": "https://goo.gl/maps/49GPyfJpA3nQnWQo9",
+   "lat": -34.6615469,
+   "lng": -58.712094,
+   "modo": "auto"
+  },
+  "MS0027": {
+   "fuente": "https://goo.gl/maps/VxFw5wbgrFKWNEet5",
+   "lat": -34.6583291,
+   "lng": -58.7454562,
+   "modo": "auto"
+  },
+  "MS0028": {
+   "fuente": "https://goo.gl/maps/xyY6qDeoH2Yg7vgp6",
+   "lat": -34.7588409,
+   "lng": -58.6812389,
+   "modo": "auto"
+  },
+  "MS0029": {
+   "fuente": "https://www.google.com/maps/place/Trenque+Lauquen+%26+Dante+Alighieri,+B1723+Mariano+Acosta,+Provincia+de+Buenos+Aires/@-34.6918777,-58.839085,17z/data=!3m1!4b1!4m6!3m5!1s0x95bc935c73e0cd95:0x37da4ac46d51e190!8m2!3d-34.6918821!4d-58.8365101",
+   "lat": -34.6918821,
+   "lng": -58.8365101,
+   "modo": "usuario",
+   "nota": "pin Google aportado por el usuario 2026-12-18: Trenque Lauquen y Dante Alighieri, Mariano Acosta"
+  },
+  "MS0030": {
+   "fuente": "https://goo.gl/maps/unemeQ9NHRDVn6486",
+   "lat": -34.6998734,
+   "lng": -58.7681068,
+   "modo": "auto"
+  },
+  "MS0032": {
+   "fuente": "https://goo.gl/maps/4jg57fGdFbJGCwyg9",
+   "lat": -34.6666486,
+   "lng": -58.7321342,
+   "modo": "auto"
+  },
+  "MS0033": {
+   "fuente": "https://goo.gl/maps/Tj9LowgCCzNR9XtJ6",
+   "lat": -34.670516,
+   "lng": -58.7633302,
+   "modo": "auto"
+  },
+  "MS0036": {
+   "fuente": "https://www.google.com/maps/place/Rivera+Indarte+6232/@-34.7554338,-58.6783504,17z/data=!3m1!4b1!4m6!3m5!1s0x95bcc300183f6d1f:0x48b554834e37fea0!8m2!3d-34.7554382!4d-58.6757755",
+   "lat": -34.7554382,
+   "lng": -58.6757755,
+   "modo": "usuario",
+   "nota": "pin Google aportado por el usuario 2026-12-18: Rivera Indarte 6232 (planilla decia \"Ribera Indarte y Roma s/n, Pontevedra\"). Curso IAF 5806/5807/5808 quedo elegible en la corrida piloto"
+  },
+  "MS0037": {
+   "fuente": "https://maps.app.goo.gl/KSuHVMeWPSgvDY1n9",
+   "lat": -34.704549899999996,
+   "lng": -58.685246799999994,
+   "modo": "auto"
+  },
+  "MS0038": {
+   "fuente": "https://goo.gl/maps/AveZD2LkJzJfBJb56",
+   "lat": -34.6941386,
+   "lng": -58.7613185,
+   "modo": "auto"
+  },
+  "MS0039": {
+   "fuente": "https://goo.gl/maps/Zmd7oxKQ2FF9G5FQ9",
+   "lat": -34.7199232,
+   "lng": -58.7415592,
+   "modo": "auto"
+  },
+  "MS0040": {
+   "fuente": "https://www.google.com.ar/maps/place/T%C3%BApac+Amaru+446,+B1716EHJ+Libertad,+Provincia+de+Buenos+Aires/@-34.6970299,-58.6560028,17z/data=!3m1!4b1!4m5!3m4!1s0x95bcc12815b04845:0x3e097d74ba307182!8m2!3d-34.6970299!4d-58.6560028?hl=es",
+   "lat": -34.6970299,
+   "lng": -58.6560028,
+   "modo": "auto"
+  },
+  "MS0041": {
+   "fuente": "https://goo.gl/maps/csaPU4ayv2LZ8Cx7A",
+   "lat": -34.6642578,
+   "lng": -58.7450829,
+   "modo": "auto"
+  },
+  "MS0042": {
+   "fuente": "https://goo.gl/maps/ujkYsoccUdjowqST7",
+   "lat": -34.6700639,
+   "lng": -58.7013228,
+   "modo": "auto"
+  },
+  "MS0043": {
+   "fuente": "https://www.google.com/maps/place/Miller+696,+B1716GTN+Libertad,+Provincia+de+Buenos+Aires/@-34.6868531,-58.6827761,17z/data=!3m1!4b1!4m6!3m5!1s0x95bcc0f20a64a003:0x39867db222743e5e!8m2!3d-34.6868575!4d-58.6802012",
+   "lat": -34.6868575,
+   "lng": -58.6802012,
+   "modo": "usuario",
+   "nota": "pin Google aportado por el usuario 2026-12-18: Miller 696, Libertad"
+  },
+  "MS0044": {
+   "fuente": "https://goo.gl/maps/AFaQ3MEM6KH9xtsb7",
+   "lat": -34.6872952,
+   "lng": -58.7512333,
+   "modo": "auto"
+  },
+  "MS0045": {
+   "fuente": "https://www.google.com/maps/place/25+de+Mayo+2893,+B1722+Merlo,+Provincia+de+Buenos+Aires/@-34.6876001,-58.7312632,17z/data=!3m1!4b1!4m6!3m5!1s0x95bcc01ad8ead11d:0x6aae29b5cb728867!8m2!3d-34.6876045!4d-58.7286883",
+   "lat": -34.6876045,
+   "lng": -58.7286883,
+   "modo": "usuario",
+   "nota": "pin Google aportado por el usuario 2026-12-18: 25 de Mayo 2893, Merlo (planilla decia Parque San Martin)"
+  },
+  "MS0046": {
+   "fuente": "maps user 2026-12-17",
+   "lat": -34.69723,
+   "lng": -58.72702,
+   "modo": "usuario"
+  },
+  "MS0047": {
+   "fuente": "https://www.google.com/maps/place/Heredia+548,+B1724EOL+Mariano+Acosta,+Provincia+de+Buenos+Aires/@-34.7052886,-58.7744889,15.5z/data=!4m5!3m4!1s0x95bceac32016e37d:0x130c111d8665e4d5!8m2!3d-34.705923!4d-58.7699038",
+   "lat": -34.705923,
+   "lng": -58.7699038,
+   "modo": "usuario",
+   "nota": "pin Google aportado por el usuario 2026-12-18: Heredia 548, Mariano Acosta (planilla decia Agustin Ferrari)"
+  },
+  "MS0048": {
+   "fuente": "maps user 2026-12-17",
+   "lat": -34.6967072,
+   "lng": -58.7168343,
+   "modo": "usuario"
+  },
+  "MS0049": {
+   "fuente": "https://goo.gl/maps/PbqZHm8f5LbhXvPy6",
+   "lat": -34.6991828,
+   "lng": -58.704215,
+   "modo": "auto"
+  },
+  "MS0050": {
+   "fuente": "https://www.google.com/maps/place/B%C3%A9cquer+%26+Juan+Posse,+B1723+Mariano+Acosta,+Provincia+de+Buenos+Aires/@-34.7117252,-58.7925836,17z/data=!3m1!4b1!4m6!3m5!1s0x95bceb223503b557:0x1a99e103254c81c2!8m2!3d-34.7117296!4d-58.7900087",
+   "lat": -34.7117296,
+   "lng": -58.7900087,
+   "modo": "usuario",
+   "nota": "pin Google aportado por el usuario 2026-12-18: Becquer y Juan Posse, Mariano Acosta"
+  },
+  "MS0051": {
+   "fuente": "https://www.google.com/maps/place/Juana+Azurduy+1420,+B1721DNF+Merlo,+Provincia+de+Buenos+Aires/@-34.6795292,-58.7432467,15.75z/data=!4m6!3m5!1s0x95bcc000fe0a680f:0x71482c13f10449cd!8m2!3d-34.6807559!4d-58.7341499",
+   "lat": -34.6807559,
+   "lng": -58.7341499,
+   "modo": "usuario",
+   "nota": "pin Google aportado por el usuario 2026-12-18: Juana Azurduy 1420, Merlo"
+  },
+  "MS0052": {
+   "fuente": "https://www.google.com.ar/maps/place/Bel%C3%A9n+6099,+Merlo,+Provincia+de+Buenos+Aires/@-34.7078048,-58.7487944,17z/data=!3m1!4b1!4m5!3m4!1s0x95bcea9a3779449f:0x101d6a7e058c41ee!8m2!3d-34.7078092!4d-58.7466057",
+   "lat": -34.7078048,
+   "lng": -58.7487944,
+   "modo": "auto"
+  },
+  "MS0053": {
+   "fuente": "https://goo.gl/maps/RA2wuhvePBYB79zU8",
+   "lat": -34.7201382,
+   "lng": -58.7844596,
+   "modo": "auto"
+  },
+  "MS0057": {
+   "fuente": "https://goo.gl/maps/maDn35uT9fSMUuUeA",
+   "lat": -34.7103375,
+   "lng": -58.7404239,
+   "modo": "auto"
+  },
+  "MS0058": {
+   "fuente": "https://goo.gl/maps/srLbQ8WjeoKwXiur5",
+   "lat": -34.6880579,
+   "lng": -58.7825617,
+   "modo": "auto"
+  },
+  "MS0059": {
+   "fuente": "https://goo.gl/maps/Vdh7K3e4BcJ18GxY8",
+   "lat": -34.7236605,
+   "lng": -58.8065353,
+   "modo": "auto"
+  },
+  "MS0062": {
+   "fuente": "https://www.google.com/maps/place/Mozart+965,+B1721EUQ+Merlo,+Provincia+de+Buenos+Aires/@-34.6947846,-58.7613264,17z/data=!3m1!4b1!4m6!3m5!1s0x95bceab78d1f69cd:0xb212611d52ebedb5!8m2!3d-34.694789!4d-58.7587515",
+   "lat": -34.694789,
+   "lng": -58.7587515,
+   "modo": "usuario",
+   "nota": "pin Google aportado por el usuario 2026-12-18: Mozart 965, Merlo"
+  },
+  "MS0064": {
+   "fuente": "https://www.google.com/maps/place/Lafayette+Y+Ugarteche/@-34.7355997,-58.796615,17z/data=!4m10!1m2!2m1!1sUgarteche+y+Lafayette!3m6!1s0x95bceba801b47653:0x92a9243398e85f47!8m2!3d-34.73545!4d-58.79441",
+   "lat": -34.73545,
+   "lng": -58.79441,
+   "modo": "usuario",
+   "nota": "pin Google aportado por el usuario 2026-12-18: Lafayette y Ugarteche, Mariano Acosta (pin de parada, esquina). Curso IAF 5820 quedo elegible en la corrida piloto"
+  },
+  "MS0065": {
+   "fuente": "https://goo.gl/maps/8GjfVZi8tQSTesNC8",
+   "lat": -34.7025739,
+   "lng": -58.7822266,
+   "modo": "auto"
+  },
+  "MS0066": {
+   "fuente": "https://goo.gl/maps/fdz6TyHzgp4afsp37",
+   "lat": -34.7032384,
+   "lng": -58.7866646,
+   "modo": "auto"
+  },
+  "MS0069": {
+   "fuente": "https://www.google.com/maps/place/Rivarola+634,+B1716+Libertad,+Provincia+de+Buenos+Aires/@-34.706094,-58.6963736,17z/data=!3m1!4b1!4m6!3m5!1s0x95bcc0552552eed9:0x9f5d604a34a2872f!8m2!3d-34.7060984!4d-58.6937987",
+   "lat": -34.7060984,
+   "lng": -58.6937987,
+   "modo": "usuario",
+   "nota": "pin Google aportado por el usuario 2026-12-18: Rivarola 634, Libertad"
+  },
+  "MS0070": {
+   "fuente": "https://maps.app.goo.gl/UwxG6KbJdXkyiinf6",
+   "lat": -34.698254,
+   "lng": -58.677875,
+   "modo": "auto"
+  },
+  "MS0071": {
+   "banda_efectiva": "ROJO",
+   "fuente": "https://goo.gl/maps/iNiG2DRjrnkxYcxt6",
+   "lat": -34.7391312,
+   "lng": -58.7094443,
+   "modo": "auto"
+  },
+  "MS0072": {
+   "fuente": "https://goo.gl/maps/6NDnD39CLZ9tZ9mNA",
+   "lat": -34.6810164,
+   "lng": -58.7768117,
+   "modo": "auto"
+  },
+  "MS0073": {
+   "fuente": "https://www.google.com/maps/place/Mataco+1799-1899/@-34.6909495,-58.6702243,17z/data=!4m10!1m2!2m1!1sMataco+y+Teher%C3%A1n!3m6!1s0x95bcc0dc5ba4efed:0x15859c089bc5e2bd!8m2!3d-34.69158!4d-58.66492",
+   "lat": -34.69158,
+   "lng": -58.66492,
+   "modo": "usuario",
+   "nota": "pin Google aportado por el usuario 2026-12-18: Mataco 1799-1899, Libertad (pin de parada Mataco y Teheran). Curso IAF 5825 quedo elegible en la corrida piloto"
+  },
+  "MS0074": {
+   "fuente": "https://goo.gl/maps/wNgYgvK7A5tuiSK59",
+   "lat": -34.7070646,
+   "lng": -58.7496992,
+   "modo": "auto"
+  },
+  "MS0075": {
+   "fuente": "https://maps.app.goo.gl/DZaUhYxmhG3Jb5AE6",
+   "lat": -34.7134449,
+   "lng": -58.7228101,
+   "modo": "auto"
+  },
+  "MS0076": {
+   "fuente": "https://goo.gl/maps/RGDhGoZKZ7uK53VNA",
+   "lat": -34.7079402,
+   "lng": -58.7118019,
+   "modo": "auto"
+  },
+  "MS0077": {
+   "fuente": "https://www.google.com/maps/place/Benavente+1373,+B1721FPA+Merlo,+Provincia+de+Buenos+Aires/@-34.6773401,-58.7543336,16.5z/data=!4m6!3m5!1s0x95bc954e70036343:0x4742d50dcac683b6!8m2!3d-34.6774926!4d-58.7509188",
+   "lat": -34.6774926,
+   "lng": -58.7509188,
+   "modo": "usuario",
+   "nota": "pin Google aportado por el usuario 2026-12-18: Benavente 1373, Merlo"
+  },
+  "MS0080": {
+   "fuente": "https://www.google.com/maps/place/Portela+4789,+B1761AOS+Pontevedra,+Provincia+de+Buenos+Aires/@-34.74061,-58.6876202,15.75z/data=!4m6!3m5!1s0x95bcc17d09b83efb:0x1ee204f2db323f35!8m2!3d-34.7418965!4d-58.6829453",
+   "lat": -34.7418965,
+   "lng": -58.6829453,
+   "modo": "usuario",
+   "nota": "pin Google aportado por el usuario 2026-12-18: Portela 4789, Pontevedra. Cursos IAF 5828/5829 quedaron elegibles en la corrida piloto"
+  },
+  "MS0081": {
+   "fuente": "https://maps.app.goo.gl/vb8J8xK95QVM8vBS9",
+   "lat": -34.6821098,
+   "lng": -58.7739179,
+   "modo": "auto"
+  },
+  "MS0082": {
+   "banda_efectiva": "ROJO",
+   "fuente": "https://goo.gl/maps/6Z2nCjS5CErM7Gy59",
+   "lat": -34.7305666,
+   "lng": -58.7135318,
+   "modo": "auto"
+  },
+  "MS0083": {
+   "fuente": "https://goo.gl/maps/Zrp9cqftLDdPFsFC6",
+   "lat": -34.6827491,
+   "lng": -58.7743449,
+   "modo": "auto"
+  },
+  "MS0084": {
+   "fuente": "https://goo.gl/maps/CPkpqg8EjN2W9T827",
+   "lat": -34.7497601,
+   "lng": -58.7077373,
+   "modo": "auto"
+  },
+  "MS0085": {
+   "fuente": "https://goo.gl/maps/KV4iwfrwXvD5yhwJ6",
+   "lat": -34.6695029,
+   "lng": -58.7529714,
+   "modo": "auto"
+  },
+  "MS2130": {
+   "fuente": "https://goo.gl/maps/5x7GBG4JrvVxWKBy8",
+   "lat": -34.6990099,
+   "lng": -58.7496584,
+   "modo": "auto"
+  },
+  "MS3061": {
+   "fuente": "https://goo.gl/maps/jRSPMtnyMz5Bkrhy7",
+   "lat": -34.7110244,
+   "lng": -58.7230048,
+   "modo": "auto"
+  },
+  "MT0003": {
+   "fuente": "maps user 2026-12-17",
+   "lat": -34.6730101,
+   "lng": -58.6855767,
+   "modo": "usuario",
+   "nota": "escuela donde ocupo tiempo (horarios_ocupados.md)"
+  },
+  "MT0004": {
+   "fuente": "https://www.google.com/maps/place/Alejandro+Fleming+4133,+B1721BTP+Merlo,+Provincia+de+Buenos+Aires/@-34.6979289,-58.7352131,17z/data=!3m1!4b1!4m6!3m5!1s0x95bcc021e2158593:0x74aa41a855e0d180!8m2!3d-34.6979835!4d-58.732535",
+   "lat": -34.6979835,
+   "lng": -58.732535,
+   "modo": "usuario",
+   "nota": "pin Google aportado por el usuario 2026-12-18: Alejandro Fleming 4133, Merlo. Cierra el par CERCANIAS MT0004-MS0005/MS0001 de reglas.md con coordenada real"
+  }
+ }
+}
