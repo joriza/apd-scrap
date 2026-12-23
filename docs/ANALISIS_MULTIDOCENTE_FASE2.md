@@ -231,21 +231,27 @@ escuela.
    escuela ya incluye el distrito y cada docente conoce sus pocas
    escuelas. Descartada.
 
-## Zonas grises restantes (3ª ronda)
+## Zonas grises resueltas (3ª ronda, usuario 2026-12-23)
 
-1. **Regla ante ige duplicado en el recipiente**: ¿conservar la primera
-   lectura y warning (recomendado) o conservar la última? La diferencia
-   importa solo si la anomalía es de la API (dos versiones del mismo
-   ige); conservar la primera es determinista y estable entre corridas.
-2. **Definición de "sin ofertas" con filtro de materias**: el latido
-   "sin ofertas" actual sale cuando la API no devuelve nada. Con filtro
-   por docente, ¿un docente cuya API trajo ofertas pero TODAS de materias
-   que no declaró recibe el latido "sin ofertas" (para saber que el
-   servicio vivo), un "sin ofertas de tus materias" diferenciado, o nada?
-   Recomendación: diferenciar el mensaje ("sin ofertas de tus materias") —
-   evita confundir servicio caído con filtro restrictivo.
-3. **`materias` vacío = todas**: con 200+ materias posibles, ¿se
-   mantiene vacío = todas (compatibilidad con el docente actual) o para
-   nuevos docentes se exige lista explícita para evitar un informe
-   inundado por defecto? Recomendación: mantener vacío = todas como
-   default documentado; el control queda en la revisión anual manual.
+1. **ige duplicado**: NO se fija política a priori — «veremos que dicen
+   las pruebas, es un error importante para suponer como corregirlo».
+   La unión loguea warning por duplicado (sin decisión de conservación)
+   y la anomalía se investiga con evidencia cuando aparezca.
+2. **Sin ofertas con filtro**: mensaje diferenciado **«sin ofertas de
+   tus materias»** (opción b) para no confundir servicio caído con
+   filtro restrictivo.
+3. **Criterio de aceptación/negación de materias configurable**: el caso
+   del usuario es minoría de distritos / mayoría de materias, pero «se
+   debería elegir criterio de aceptación o negación en todos los casos
+   que se presenten situaciones como esta». Diseño: campo
+   `materias_modo: incluir | excluir` junto a la lista `materias`
+   (incluir = lista es whitelist de interés; excluir = lista es
+   blacklist de descarte; vacío = todas, default documentado). Así el
+   criterio se elige por caso, no por convención.
+
+## Cierre del análisis
+
+Con las tres rondas resueltas, el análisis de Fase 2 queda CERRADO. Las
+decisiones se convierten en el plan de tareas de
+odd/tasks/multi-docente-fase2.md (pendiente de aprobación del usuario).
+- L3 (usuario, 2026-12-23): 3ª ronda — (1) ige duplicado: sin política a priori, se investiga con pruebas/evidencia; (2) opción (b) mensaje diferenciado; (3) criterio de aceptación/negación elegible por caso → `materias_modo: incluir|excluir`.
