@@ -1,0 +1,44 @@
+nombre: "Jorge Izaguirre"
+chat_id: 0   # TODO: reemplazar por tu chat_id de Telegram
+distritos: ["MERLO"]
+materias: []
+activo: true
+
+# Ocupacion actual
+# (fuente unica: ActosPublicos/horarios_ocupados.md, 11 bloques)
+# Ocupacion actual
+# (fuente unica: ActosPublicos/horarios_ocupados.md, 11 bloques)
+horarios_ocupados:
+  - dia: LUN
+    horario: "08:30-12:30"
+    escuela: MS0005
+  - dia: MAR
+    horario: "09:30-12:30"
+    escuela: MS0005
+  - dia: MAR
+    horario: "13:00-15:00"
+    escuela: MT0003
+  - dia: MIE
+    horario: "07:15-10:15"
+    escuela: MS0009
+  - dia: MIE
+    horario: "17:30-21:30"
+    escuela: MT0003
+  - dia: JUE
+    horario: "17:30-21:30"
+    escuela: MT0003
+  - dia: VIE
+    horario: "07:40-10:40"
+    escuela: MS0005
+  - dia: VIE
+    horario: "16:00-18:00"
+    escuela: MS0004
+  - dia: VIE
+    horario: "18:30-19:05"
+    escuela: DM0461
+  - dia: VIE
+    horario: "19:50-21:00"
+    escuela: DM0461
+  - dia: VIE
+    horario: "21:35-22:10"
+    escuela: DM0461

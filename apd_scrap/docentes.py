@@ -39,7 +39,10 @@ class Docente:
     distritos: list[str]
     materias: list[str] = field(default_factory=list)
     activo: bool = True
-    horarios_ocupados: dict[str, Any] = field(default_factory=dict)
+    # horarios_ocupados: dos formatos válidos —
+    #   dict legacy {lunes: "08:00-12:00"} (escuela = escuela_actual) o
+    #   lista de bloques [{dia: LUN, horario: "08:30-12:30", escuela: MS0005}, ...]
+    horarios_ocupados: Any = field(default_factory=dict)
     domicilio: dict[str, Any] = field(default_factory=dict)
     puntajes: dict[str, Any] = field(default_factory=dict)
     escuela_actual: Optional[str] = None
@@ -76,13 +79,25 @@ def _validar(datos: Any, archivo: str) -> Docente:
     if not isinstance(materias, list) or not all(isinstance(m, str) for m in materias):
         raise ValueError(f"{archivo}: materias debe ser una lista de códigos")
 
+    horarios_ocupados = datos.get("horarios_ocupados") or {}
+    if isinstance(horarios_ocupados, list):
+        for bloque in horarios_ocupados:
+            if (
+                not isinstance(bloque, dict)
+                or not bloque.get("dia")
+                or not bloque.get("horario")
+            ):
+                raise ValueError(
+                    f"{archivo}: bloque de horarios_ocupados requiere 'dia' y 'horario'"
+                )
+
     return Docente(
         nombre=str(datos["nombre"]),
         chat_id=chat_id,
         distritos=[d.strip().upper() for d in distritos],
         materias=list(materias),
         activo=bool(datos.get("activo", True)),
-        horarios_ocupados=datos.get("horarios_ocupados") or {},
+        horarios_ocupados=horarios_ocupados,
         domicilio=datos.get("domicilio") or {},
         puntajes=datos.get("puntajes") or {},
         escuela_actual=(datos.get("escuela_actual") or None),

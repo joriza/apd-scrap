@@ -384,19 +384,38 @@ class ScrapingPipeline:
     def _ocupacion_docente(docente) -> list[tuple[Optional[str], dict[str, list[tuple[int, int]]]]]:
         """Ocupación previa del docente para el embudo (horarios_ocupados YAML).
 
-        Cada día con franjas declaradas se parsea con el parser del embudo;
-        la escuela ancla es `escuela_actual` si está declarada (puede ser
-        None: sigue bloqueando solapes, con escuela desconocida).
+        Dos formatos:
+        - bloques [{dia, horario, escuela}]: una entrada de bloqueo POR
+          ESCUELA, con las franjas de todos sus días agrupadas (un día
+          puede aportar franjas a dos escuelas distintas);
+        - dict legacy {lunes: "08:00-12:00"}: una sola entrada con
+          `escuela_actual` como ancla (puede ser None).
         """
-        from apd_scrap.embudo import DIAS, parse_rango
+        from apd_scrap.embudo import parse_rango
+
+        dias_cod = {
+            "LUN": "lunes", "MAR": "martes", "MIE": "miercoles", "MIÉ": "miercoles",
+            "JUE": "jueves", "VIE": "viernes", "SAB": "sabado", "SÁB": "sabado",
+        }
+        ho = docente.horarios_ocupados or {}
+
+        if isinstance(ho, list):
+            por_escuela: dict[str, dict[str, list[tuple[int, int]]]] = {}
+            for bloque in ho:
+                escuela = str(bloque.get("escuela") or docente.escuela_actual or "")
+                dia = dias_cod.get(str(bloque.get("dia", "")).strip().upper())
+                if dia is None:
+                    continue
+                p = parse_rango(str(bloque.get("horario")))
+                if p:
+                    por_escuela.setdefault(escuela, {}).setdefault(dia, []).extend(p)
+            return list(por_escuela.items())
 
         franjas: dict[str, list[tuple[int, int]]] = {}
-        for dia in DIAS:
-            val = (docente.horarios_ocupados or {}).get(dia)
+        for dia, val in ho.items():
             if not val:
                 continue
-            if isinstance(val, list):
-                # formato estructurado [(inicio, fin), ...] ya en minutos
+            if isinstance(val, list) and val and isinstance(val[0], (tuple, list)):
                 franjas[dia] = [(int(a), int(b)) for a, b in val]
                 continue
             p = parse_rango(str(val))

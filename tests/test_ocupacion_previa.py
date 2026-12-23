@@ -2,6 +2,7 @@
 
 from apd_scrap.docentes import Docente, cargar_docentes
 from apd_scrap.embudo import evaluar
+from apd_scrap.pipeline import ScrapingPipeline
 
 
 def _oferta(ige, escuela, dia="lunes", horario="08:00 a 12:00"):
@@ -77,8 +78,7 @@ class TestOcupacionPreviaEmbudo:
 class TestLoaderEscuelaActual:
     def test_escuela_actual_opcional(self, tmp_path):
         (tmp_path / "a.yaml").write_text(
-            'nombre: A\nchat_id: 1\ndistritos: [MERLO]\n'
-            'escuela_actual: "0136DM0001"\n',
+            'nombre: A\nchat_id: 1\ndistritos: [MERLO]\nescuela_actual: "0136DM0001"\n',
             encoding="utf-8",
         )
         d = cargar_docentes(str(tmp_path))[0]
@@ -137,9 +137,7 @@ class TestPipelinePasaOcupacion:
         scraper = MagicMock()
         scraper.__enter__.return_value = scraper
         scraper.__exit__.return_value = None
-        scraper.fetch_all_records.return_value = {
-            "response": {"docs": [_docs_una()]}
-        }
+        scraper.fetch_all_records.return_value = {"response": {"docs": [_docs_una()]}}
 
         with (
             patch("apd_scrap.embudo.evaluar", fake_evaluar),
@@ -150,3 +148,38 @@ class TestPipelinePasaOcupacion:
         # franja parseada del YAML + escuela actual del docente
         assert captura["ocupacion"] == [("0136DM0001", {"lunes": [(480, 720)]})]
         assert captura["traslados"] is not None
+
+
+class TestOcupacionBloques:
+    def test_bloques_por_escuela_agrupados(self):
+        """Formato real de ActosPublicos: bloques con escuela por franja."""
+        docente = Docente(
+            nombre="A",
+            chat_id=1,
+            distritos=["MERLO"],
+            horarios_ocupados=[
+                {"dia": "LUN", "horario": "08:30-12:30", "escuela": "MS0005"},
+                {"dia": "MAR", "horario": "09:30-12:30", "escuela": "MS0005"},
+                {"dia": "VIE", "horario": "16:00-18:00", "escuela": "MS0004"},
+                {"dia": "VIE", "horario": "18:30-19:05", "escuela": "DM0461"},
+            ],
+        )
+        oc = ScrapingPipeline._ocupacion_docente(docente)
+        por_escuela = dict(oc)
+        # dos entradas de bloqueo: MS0005 (LUN+MAR) y MS0004/DM0461 (VIE)
+        assert set(por_escuela) == {"MS0005", "MS0004", "DM0461"}
+        assert por_escuela["MS0005"]["lunes"] == [(510, 750)]
+        assert por_escuela["MS0005"]["martes"] == [(570, 750)]
+        assert por_escuela["MS0004"]["viernes"] == [(960, 1080)]
+        assert por_escuela["DM0461"]["viernes"] == [(1110, 1145)]
+
+    def test_solape_oferta_contra_escuela_ocupada_del_bloque(self):
+        docente = Docente(
+            nombre="A",
+            chat_id=1,
+            distritos=["MERLO"],
+            horarios_ocupados=[{"dia": "LUN", "horario": "08:30-12:30", "escuela": "MS0005"}],
+        )
+        oferta = _oferta(20, "0999MS0005", horario="10:00 a 14:00")
+        cand, eleg, causas = evaluar([oferta], ocupacion_previa=ScrapingPipeline._ocupacion_docente(docente))
+        assert causas[20] == {"CAUSA_SOLAPE_MISMA_ESCUELA"}
