@@ -115,3 +115,30 @@ Impacto estimado: el embudo (`evaluar`) pasa de evaluar un distrito a
 evaluar el conjunto del docente; el filtro de horarios y el traslado son
 nuevas capas de causalidad en las caídas. Diseñar `docentes/*.yaml` con
 estos campos desde el día uno para no migrar dos veces.
+
+## Distritos compartidos entre docentes (2026-12-22, usuario)
+
+Los distritos pueden repetirse entre docentes. Regla acordada:
+
+1. **Inclusión**: basta con que UN docente elija un distrito para que ese
+   distrito se incluya en el conjunto de ingesta/verificación.
+2. **Deduplicación de la ingesta**: la API se consulta UNA sola vez por
+   distrito, sin importar cuántos docentes lo eligieron. La ingesta y la
+   verificación de ofertas son POR DISTRITO (conjunto = unión de los
+   distritos de todos los docentes activos).
+3. **Embudo por docente**: el embudo NO es por distrito sino POR DOCENTE:
+   se arma sobre los datos ya ingestados del conjunto de distritos que
+   eligió ese docente (1 a 3), aplicando sus filtros propios (materias,
+   horarios ocupados, traslados). Varios docentes del mismo distrito
+   generan embudos independientes sobre los mismos datos ingestados.
+
+Diagrama de flujo: docentes → unión de distritos → ingesta 1 vez por
+distrito → embudo por docente (sobre sus distritos + sus filtros) →
+informe por docente.
+
+Consecuencia de diseño: la capa de INGESTA queda desacoplada de los
+docentes (los distritos a ingestar se derivan del conjunto de docentes
+activos); la capa de EMBUDO se parametriza por docente. Hoy el flujo ya
+está cerca de esto: la ingesta lee ofertas por distrito y `evaluar()` es
+una función pura sobre los docs — solo falta el paso "unión de
+distritos" y el loop de embudos por docente.
