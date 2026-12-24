@@ -25,12 +25,23 @@ docente + listener de Telegram. Fuente: docs/BACKLOG_INFORME_CONFIGURACION.md
 ## Tasks
 
 - T1 (S1): generador mensaje_configuracion + tests. commit:
-- T2 (S2): CLI --informar-config + tests. commit:
-- T3 (S3): listener long polling /configuracion + tests. commit:
+- T2 (S2): generador + CLI --informar-config/--docente, Notificador;
+  18 tests. commit: c8f6c84
+- T3 (S3): apd_scrap/listener.py long polling /configuracion; CLI
+  --escuchar; 13 tests. commit: c8f6c84
 - T4 (S4): diferencial CLI + docs (IMPLEMENTACION_INFORME_CONFIG.md). commit:
 
 ## Log
 
+- L2 (usuario, 2026-12-26): regla segunda vuelta — suplencias que ya
+  llegaron a fecha fin (supl_hasta vencida) NO computan al tope de
+  módulos por rama; detección SOLO manual para casos puntuales (no
+  feature automática); posición estimada del informe queda por puntaje
+  puro (dato instantáneo). Registrado en memoria (apd-segunda-vuelta-regla).
+- L3: worker delegado para T2+T3 cancelado a mitad; trabajo completado
+  y arreglado inline: hang del test test_escuchar_sin_token_es_error
+  (Config cargaba .env con token real → listener real en loop; fix:
+  stub de Config sin dotenv). Suite 582 passed; ruff/mypy limpios.
 - L1 (usuario, verbatim): «ejecute el plan con pausa en cada bloque»
   (Bloque 2 = este feature) + «aporto un pdf de ejemplo
   c:\Users\USER\Downloads\261224-0307-pendiente-SIM.pdf» — referencia de
