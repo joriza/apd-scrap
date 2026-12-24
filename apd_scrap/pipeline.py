@@ -18,10 +18,11 @@ import requests
 
 from apd_scrap.database.connection import DatabaseConnection
 from apd_scrap.database.repositories import OfertaRepository
-from apd_scrap.exceptions import APDScrapError
+from apd_scrap.exceptions import APDScrapError, TimeoutCorridaError
 from apd_scrap.exporters.excel_exporter import ExcelExporter
 from apd_scrap.notificador import Notificador
 from apd_scrap.scrapers.apd_scraper import APDScraper
+from apd_scrap.utils.guardia_corrida import GuardiaCorrida
 from apd_scrap.utils.retry import RetryError
 
 
@@ -183,6 +184,28 @@ class ScrapingPipeline:
             self._notif = Notificador(logger=self.logger)
         return self._notif
 
+    def _guardia_corrida(self) -> GuardiaCorrida:
+        """Guardia de tiempo de corrida desde config (S6, Fase 2).
+
+        Default 120 min; 0 = sin límite (no recomendado).
+        """
+        from apd_scrap.config import Config
+
+        cfg_obj = getattr(self, "config", None)
+        if cfg_obj is None:
+            cfg_obj = Config()
+        cfg = getattr(cfg_obj, "_config", {}) or {}
+        max_min = cfg.get("max_duracion_corrida_min", 120)
+        try:
+            max_min = float(max_min)
+        except (TypeError, ValueError):
+            self.logger.warning(
+                "max_duracion_corrida_min inválido (%r); uso default 120",
+                max_min,
+            )
+            max_min = 120.0
+        return GuardiaCorrida(max_min=max_min)
+
     def _esperas_corrida(self) -> list[float]:
         """Esperas entre reintentos de corrida completa (segundos).
 
@@ -257,9 +280,12 @@ class ScrapingPipeline:
         from apd_scrap.reporte import generar_pdf
         from apd_scrap.traslados import traslado_entre
 
+        guardia = self._guardia_corrida()
         try:
+            guardia.verificar()
             with APDScraper() if self._scraper is None else _NullContext(self._scraper) as scraper:
                 api_data = scraper.fetch_all_records(distrito, estado="publicada")
+                guardia.verificar()
                 if not api_data or not api_data.get("response", {}).get("docs", []):
                     self.logger.warning(f"No hay ofertas Publicadas para el distrito {distrito}.")
                     return self._avisar_sin_ofertas(distrito, enviar)
@@ -309,6 +335,14 @@ class ScrapingPipeline:
             self.logger.info("Modo lectura completado: nada fue persistido")
             return 0
 
+        except TimeoutCorridaError:
+            # S6: la corrida excedió su tiempo máximo. No reintenta: el
+            # reintentos son para API caída, y repetir volvería a exceder.
+            max_min = guardia.max_seg / 60
+            self.logger.critical("Corrida cortada por guardia de tiempo")
+            if enviar:
+                self._notificador().timeout_corrida(max_min, distrito)
+            return 1
         except (requests.exceptions.RequestException, RetryError):
             # Se propagan al wrapper de run_lectura para los reintentos
             # crecientes de corrida completa.
@@ -445,20 +479,25 @@ class ScrapingPipeline:
         from apd_scrap.reporte import generar_pdf
         from apd_scrap.traslados import traslado_entre
 
+        guardia = self._guardia_corrida()
         try:
+            guardia.verificar()
             with APDScraper() if self._scraper is None else _NullContext(self._scraper) as scraper:
                 distritos_union = sorted({d for doc in docentes for d in doc.distritos})
                 docs_por_distrito: dict[str, list] = {}
                 for distrito in distritos_union:
+                    guardia.verificar()
                     api_data = scraper.fetch_all_records(distrito, estado="publicada")
                     docs_por_distrito[distrito] = (
                         api_data.get("response", {}).get("docs", []) if api_data else []
                     )
+                guardia.verificar()
 
                 fecha_label = datetime.now().strftime("%Y-%m-%d")
                 todo_ok = True
 
                 for docente in docentes:
+                    guardia.verificar()
                     etiqueta = "+".join(docente.distritos)
                     try:
                         docs = [x for d in docente.distritos for x in docs_por_distrito[d]]
@@ -535,6 +574,21 @@ class ScrapingPipeline:
             self.logger.info("Modo lectura multi-docente completado: nada fue persistido")
             return 0 if todo_ok else 1
 
+        except TimeoutCorridaError:
+            # S6: cortar y notificar a cada docente activo. Sin reintento
+            # (el límite es de la corrida, no de la API).
+            max_min = guardia.max_seg / 60
+            self.logger.critical("Corrida multi-docente cortada por guardia de tiempo")
+            if enviar:
+                ok = True
+                for docente in docentes:
+                    if not self._notificador_para(docente.chat_id).timeout_corrida(
+                        max_min, "+".join(docente.distritos)
+                    ):
+                        ok = False
+                if not ok:
+                    return 1
+            return 1
         except (requests.exceptions.RequestException, RetryError):
             # Se propagan al wrapper de run_lectura_docentes para los
             # reintentos crecientes de corrida completa.

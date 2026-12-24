@@ -204,6 +204,74 @@ class APDScraper(LoggerMixin):
         self.logger.debug(f"Total de registros encontrados: {total}")
         return total
 
+    def fetch_faceta_distritos(
+        self, estado: Optional[str] = None
+    ) -> dict[str, int]:
+        """Conteo de ofertas por distrito vía faceta Solr (Fase 2, S4).
+
+        Una llamada liviana (rows=0) sin leer registros: la cantidad
+        exacta por distrito antes de paginar define las páginas y permite
+        detectar el techo de paginación con certeza.
+
+        Args:
+            estado: Filtro server-side opcional (ej. 'publicada').
+
+        Returns:
+            Dict con códigos de distrito normalizados a MAYÚSCULAS y su
+            cantidad de ofertas. Los distritos con 0 ofertas se omiten.
+        """
+        params: dict[str, Any] = {
+            "q": "*:*",
+            "rows": 0,
+            "facet": "true",
+            "facet.field": "descdistrito",
+            "facet.limit": -1,
+            "facet.mincount": 1,
+            "json.nl": "map",
+            "wt": "json",
+        }
+        if estado:
+            params["fq"] = f"estado:{estado.lower()}"
+        data = self._fetch_data(params)
+        campos = (
+            data.get("facet_counts", {})
+            .get("facet_fields", {})
+            .get("descdistrito", {})
+        )
+        conteos = {
+            str(k).upper(): int(v) for k, v in campos.items() if int(v) > 0
+        }
+        self.logger.debug(
+            "Faceta por distrito (%s): %d distritos", estado, len(conteos)
+        )
+        return conteos
+
+    def fetch_bloque(
+        self,
+        distrito: str,
+        start: int,
+        rows: int,
+        estado: Optional[str] = None,
+    ) -> tuple[int, list[dict[str, Any]]]:
+        """Lee un bloque paginado de ofertas (Fase 2, ingesta en bloques).
+
+        Args:
+            distrito: Distrito ya normalizado a mayúsculas.
+            start: Offset Solr del primer registro del bloque.
+            rows: Cantidad de registros a pedir.
+            estado: Filtro server-side opcional.
+
+        Returns:
+            (numFound del distrito/filtro, docs del bloque).
+        """
+        params = self.config.get_api_query_params(
+            distrito, rows=rows, estado=estado
+        )
+        params["start"] = start
+        data = self._fetch_data(params)
+        resp = data.get("response", {})
+        return int(resp.get("numFound", 0)), resp.get("docs", [])
+
     def fetch_all_records(
         self,
         distrito: str,

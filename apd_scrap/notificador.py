@@ -72,6 +72,15 @@ class Notificador:
         )
         return self._enviar_texto(texto)
 
+    def timeout_corrida(self, minutos: float, contexto: str = "") -> bool:
+        """La guardia de corrida cortó el proceso por tiempo máximo (S6)."""
+        ctx = f" ({contexto})" if contexto else ""
+        texto = (
+            f"⏱️ La corrida{ctx} superó su tiempo máximo de {minutos:.0f} min "
+            "y fue cortada por la guardia anti-loop. Revisar logs."
+        )
+        return self._enviar_texto(texto)
+
     def sin_ofertas(self, distrito: str) -> bool:
         """Latido de actividad: dias sin ofertas activas igual notifican."""
         fecha = datetime.now().strftime("%Y-%m-%d")

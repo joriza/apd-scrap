@@ -72,7 +72,7 @@ reporte al final de cada una.
   (`persistencia_distritos`, `max_duracion_corrida`). commit:
 - E1 — Ingesta robusta: T1.1 faceta de conteo; T1.2 techo con certeza +
   fallback; T1.3 ingesta a recipiente; T1.4 dedup ige; T1.5 timeout de
-  corrida + notificación; T1.6 tests. commits:
+  corrida + notificación; T1.6 tests. commits: (ver commit E1)
 - E2 — Persistencia y frescura: T2.1 persistencia_distritos; T2.2 volcado
   transaccional; T2.3 check/offer por lote (+ tamaño máx de lote); T2.4
   informes tabla ∪ recipiente; T2.5 validación flujo anulación (reporte);
@@ -102,3 +102,4 @@ reporte al final de cada una.
 - L2 (usuario, 2026-12-23, 5ª ronda): arquitectura definida — home server stateful principal (recipiente alimenta la tabla ofertas; re-lectura completa por corrida porque el ige cambia de estado), Actions stateless de respaldo; cuil opcional con limitaciones aceptadas; flujo real: cierre 7:30-10:00, reportes fin de día, ofertas válidas con ≥12 hs de publicación.
 - L3 (usuario, 2026-12-24): análisis del plan (15 hallazgos) resuelto en la 7ª ronda del doc de Fase 2; inventario de 11 endpoints verificados (Solr ofertas, check/offer por lote, oblea PID de puntajes por incumbencia+rama, mis.postulaciones por CUIL, bono residencia pun_res=5 en postulantes); hipótesis de carga masiva descartada; hipótesis de anulación/recarga confirmada. Solo documentación: ninguna tarea iniciada. Al arrancar Fase 2, revisar "Próximos pasos documentados (NO ejecutados)" en el doc y reconciliar este ODD (la re-lectura completa de L2 puede afinarse con check/offer).
 - L4 (usuario, 2026-12-24): plan por etapas aprobado — «comience el plan, en cada etapa haga una pausa indicando lo realizado en la etapa y lo que va a realizar en la siguiente». Datos reales de docentes cargados en docentes/1.yaml y docentes/2.yaml (id 1 = usuario; id 2 con CUIL 20924061902, residencia Merlo y horarios ocupados IAE/PRM/SHN/CME). E0 iniciada.
+- L5 (2026-12-24): Etapa 0 completada (commit 11d1450). Etapa 1 completada: faceta por distrito (125 distritos verificados contra API real), ingesta en bloques con techo de paginación con certeza (Merlo: 57 docs, 1 bloque, server acepta 5000), dedup ige primera lectura + warning severo, guardia de corrida con timeout configurable y notificación Telegram (run_lectura y _correr_docentes, sin reintento tras timeout). 17 tests nuevos; suite 455 passed; corrida real --lectura -d merlo exit 0.
