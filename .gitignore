@@ -104,3 +104,4 @@ backups/
 # Listas de IGEs generadas por corridas (no versionar)
 pendientes_*.txt
 iges_*.txt
+docentes/obleas/

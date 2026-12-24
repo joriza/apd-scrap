@@ -43,6 +43,11 @@ anti-caché `z31tst3mp3l` (si falta, reenvía el shell anti-bot).
 ## Estado
 
 - Extractor + parser + tests (13) implementados; suite 517 passed.
-- Pendiente: primera obtención real (ventana hábil) y carga del campo
-  `puntajes` de los YAML; recién entonces se activa la comparación de
-  escalafón con `pun_res` (T7.2 del ODD).
+- Obtección real verificada (2026-12-26, fuera de la franja deshabilitada):
+  docente 1 = 239 filas, docente 2 = 113 filas (ciclo 2027); pares del
+  análisis (NTI T/E/A 38.29/39.85/42.35, APE A 49.35) matchean exactamente.
+  Artefactos en `docentes/obleas/*.json` (excluidos de git por datos
+  personales).
+- Pendiente: T7.2 — comparación de escalafón con `pun_res`; requiere
+  resolver el mapeo del código de incumbencia de la oferta al par
+  (asignatura, rama) de la oblea.
