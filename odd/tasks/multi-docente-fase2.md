@@ -87,11 +87,15 @@ reporte al final de cada una.
 - E5 — Informe y envío: T5.1 informe por docente + prioridad; T5.2 envío
   fallo suave; T5.3 latidos; T5.4 timeout en informe+envío; T5.5 tests +
   diferencial. commits: (ver commit E5)
-- E6 — Extractor oblea: T6.1 cliente ServaDDo; T6.2 parseo por fila;
-  T6.3 volcado al YAML puntajes (clave incumbencia+rama); T6.4 comando de
-  actualización anual; T6.5 tests con fixture anonimizado. commits:
-- E7 — Enriquecimiento: T7.1 postulantes; T7.2 bono residencia; T7.3 mis
-  postulaciones; T7.4 fecha de datos; T7.5 sin CUIL; T7.6 tests. commits:
+- E6 — Extractor oblea: SALTEADA por el usuario (2026-12-24, horario de
+  funcionamiento del endpoint 01:00-05:00 + rate-limit observado); se
+  implementa en horario hábil. commits:
+- E7 — Enriquecimiento: T7.1 postulantes ✓; T7.2 ganador via
+  check/offer ✓ (bono pun_res pendiente de escala, dato ya en BD);
+  T7.3 mis.postulaciones PENDIENTE (requiere sesion del docente, 302 ->
+  login verificado); T7.4 fecha de datos en copete ✓; T7.5 sin CUIL no
+  bloquea (solo piezas propias, con sesion); T7.6 tests ✓. commits:
+  (ver commit E7)
 - E8 — Endurecimiento: T8.1 respaldo stateless verificado; T8.2 log
   consolidado; T8.3 investigaciones abiertas registradas; T8.4 docs
   finales. commits:
@@ -107,3 +111,4 @@ reporte al final de cada una.
 - L7 (2026-12-24): Etapa 3 completada: loader v2 en apd_scrap/docentes.py — distritos objetos {codigo,activo} (+ strings legacy), materias_modo incluir|excluir con regla de docente sin materias (solo con modo EXPLICITO; el legacy sin clave = todas, retrocompat), prioridad ascendente con sin-prioridad al final, cuil opcional, chat_id 0 = pendiente, horarios_ocupados extendidos v2 con validacion desde/hasta; _validar refactorizado a helpers (cc 47 -> bajo). YAML reales 1.yaml/2.yaml cargan; 14 tests nuevos (480 total); corrida real exit 0.
 - L8 (2026-12-24): Etapa 4 completada: embudo v2 (materias_efectivas pre-combinacion sobre el piso global; regla 12 hs con CAUSA_PUBLICACION_12HS fail-open y parseo de ISO-Z real; oferta sin horario -> ELEGIBLE con marca _horario_ilegible, no compite en solapes; motivo con precedencia 12hs>solape>traslado>ilegible); pipeline multi-docente aplica whitelist por docente + traslados ON/OFF por config (default OFF) + mensaje diferenciado sin_ofertas_materias; whitelists reales cargadas (izaguirre 247, docente 2 123); hallazgo real: areaincumbencia es el codigo, fechas ISO con Z. 21 tests nuevos (493 total); ruff+mypy limpios; corrida real multi-docente exit 0.
 - L9 (2026-12-24): Etapa 5 completada: verificacion con envio real x2 (SIM 2026-12-16 y 2026-12-11, embudo con whitelists+ocupacion reales, ambos docentes con elegibles); ajustes visuales del usuario aplicados (Incompatibilidad Horaria, escuela completa, +15mm ultimo campo); _ocupacion_docente soporta formato v2; PDF marca 'SIN HORARIO (error de carga - recurrible)' para _horario_ilegible (S10); docente duplicado unificado (izaguirre.yaml fusionado en 1.yaml y eliminado, 2 docentes activos); diferencial --lectura vs origin/main SIN DIFERENCIAS; 494 passed.
+- L10 (2026-12-24): Etapa 7 completada: apd_scrap/enriquecimiento.py (postulantes por ige + ganador via check/offer un llamado, fallo suave); PDF columna Postul. en elegibles (ANCHOS_ELEGIDOS 8 columnas, 253mm) + copete 'datos al <fecha>'; mis.postulaciones documentado como pendiente de sesion (inventario 12). Smoke real: ige 4455369/4455370 con 6 postulantes y ganadores reales. 5 tests nuevos (499 total).

@@ -286,6 +286,7 @@ class ScrapingPipeline:
             int: 0 si éxito, 1 si error
         """
         from apd_scrap.embudo import evaluar
+        from apd_scrap.enriquecimiento import enriquecer_elegidos
         from apd_scrap.reporte import generar_pdf
         from apd_scrap.traslados import traslado_entre
 
@@ -607,6 +608,18 @@ class ScrapingPipeline:
                                 )
                             continue
 
+                        # S14: enriquecer elegibles con postulantes/ganador
+                        rows_by_ige = {r["ige"]: r for r in cand}
+                        try:
+                            info_elegidos = enriquecer_elegidos(
+                                scraper, elegidos, rows_by_ige
+                            )
+                        except Exception as e:  # noqa: BLE001 - fallo suave
+                            self.logger.warning(
+                                "Enriquecimiento no disponible: %s", e
+                            )
+                            info_elegidos = None
+
                         generar_pdf(
                             fecha_label,
                             etiqueta,
@@ -615,6 +628,7 @@ class ScrapingPipeline:
                             causas,
                             ruta,
                             publicadas=len(docs),
+                            info_elegidos=info_elegidos,
                         )
 
                         if enviar and not notif.reporte(

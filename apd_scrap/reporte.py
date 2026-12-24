@@ -28,6 +28,8 @@ FUENTES = [
 AZUL = (68, 114, 196)
 ROSA = (252, 228, 236)
 ANCHOS = [14, 20, 16, 24, 58, 60, 49]
+# Elegibles: columna extra Postul. (S14); Reemplaza conserva los +15mm
+ANCHOS_ELEGIDOS = [14, 20, 16, 24, 50, 52, 49, 22]
 
 
 class _InformePDF(FPDF):
@@ -81,11 +83,18 @@ def _fila_oferta(row: Mapping[str, Any], motivo: str = "") -> tuple:
     )
 
 
-def _tabla(pdf: FPDF, filas: list[tuple], headers: list[str], fill: bool):
+def _tabla(
+    pdf: FPDF,
+    filas: list[tuple],
+    headers: list[str],
+    fill: bool,
+    anchos: list[int] | None = None,
+):
+    anchos = anchos or ANCHOS
     pdf.set_font("uni", "B", 8)
     pdf.set_fill_color(*AZUL)
     pdf.set_text_color(255, 255, 255)
-    for h, a in zip(headers, ANCHOS):
+    for h, a in zip(headers, anchos):
         pdf.cell(a, 6, h, border=1, fill=True)
     pdf.ln()
     pdf.set_text_color(0, 0, 0)
@@ -93,7 +102,7 @@ def _tabla(pdf: FPDF, filas: list[tuple], headers: list[str], fill: bool):
         if fill:
             pdf.set_fill_color(*ROSA)
         pdf.set_font("uni", "", 8)
-        for valor, a in zip(fila, ANCHOS):
+        for valor, a in zip(fila, anchos):
             pdf.cell(a, 6, str(valor), border=1, fill=fill)
         pdf.ln()
 
@@ -123,6 +132,7 @@ def generar_pdf(
     causas: dict[Any, set[str]],
     ruta: str,
     publicadas: int | None = None,
+    info_elegidos: dict[Any, Any] | None = None,
 ) -> str:
     """Genera el informe PDF y devuelve la ruta escrita."""
     rows_by_ige = {r["ige"]: r for r in cand}
@@ -149,20 +159,34 @@ def generar_pdf(
     if publicadas is not None:
         resumen = f"{publicadas} Publicadas · {resumen}"
     resumen += f"{len(causas)} caídas · orden: situación de revista (alfabético), ige"
+    # S14: frescura de los datos de postulantes del informe
+    resumen += f" · datos al {datetime.now().strftime('%Y-%m-%d %H:%M')}"
     pdf.cell(0, 7, resumen, new_x="LMARGIN", new_y="NEXT")
     pdf.ln(3)
 
     pdf.set_font("uni", "B", 11)
     pdf.cell(0, 7, "ELEGIBLES", new_x="LMARGIN", new_y="NEXT")
-    filas_eleg = [
-        _fila_oferta(rows_by_ige[ige])
-        for ige, _e, _f in sorted(elegidos, key=lambda e: (rows_by_ige[e[0]]["supl_revista"], e[0]))
-    ]
+    from apd_scrap.enriquecimiento import texto_postulantes
+
+    filas_eleg = []
+    for ige, _e, _f in sorted(
+        elegidos, key=lambda e: (rows_by_ige[e[0]]["supl_revista"], e[0])
+    ):
+        fila = list(_fila_oferta(rows_by_ige[ige]))
+        celda_post = "?"
+        if info_elegidos and ige in info_elegidos:
+            celda_post = texto_postulantes(info_elegidos[ige])
+        fila.append(celda_post)
+        filas_eleg.append(tuple(fila))
     _tabla(
         pdf,
         filas_eleg,
-        ["S.Rev.", "ige", "Materia", "Escuela", "Domicilio", "Horario", "Reemplaza a"],
+        [
+            "S.Rev.", "ige", "Materia", "Escuela", "Domicilio", "Horario",
+            "Reemplaza a", "Postul.",
+        ],
         fill=False,
+        anchos=ANCHOS_ELEGIDOS,
     )
     pdf.ln(4)
 

@@ -250,5 +250,5 @@ def test_yaml_reales_de_docentes_cargan():
     assert por_slug["2.yaml"].cuil == "20924061902"
     assert por_slug["2.yaml"].chat_id is None  # pendiente, no error
     assert por_slug["2.yaml"].horarios_ocupados["lunes"][0]["materia"] == "IAE"
-    # izaguirre.yaml (formato legacy Fase 1) sigue cargando
-    assert "izaguirre.yaml" in por_slug
+    # izaguirre.yaml fue fusionado en 1.yaml (E5) y eliminado
+    assert "izaguirre.yaml" not in por_slug

@@ -621,6 +621,12 @@ Todos contra `https://servicios3.abc.gob.ar/valoracion.docente/api/`:
     - Conecta con el campo reservado `puntajes` del YAML (Fase 1): clave
       sugerida `(incumbencia, rama)` → `Puntaje Total` de la fila.
 
+12. **`mis.postulaciones` requiere sesion (2026-12-24)**: `misservicios
+    .abc.gob.ar/actos.publicos.digitales/mis.postulaciones` responde
+    **302 -> plogin** fuera de sesion. La pieza "ya postulado" del
+    informe queda pendiente de descubrir el transporte con sesion (cookies
+    del navegador o SSO); las piezas publicas (postulantes por oferta,
+    ganador via check/offer) ya estan en el informe.
 11. **Postulantes: bono por distrito de residencia** (dato del usuario
     2026-12-24, verificado contra la ige 4445751): el **distrito de
     residencia otorga +5 puntos en la postulación**. El registro de
