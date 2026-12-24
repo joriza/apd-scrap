@@ -52,9 +52,9 @@ def _fila_oferta(row: Mapping[str, Any], motivo: str = "") -> tuple:
     srev = "Prov." if row["supl_revista"] == "P" else "Supl."
     reemplazo = ""
     if srev == "Supl.":
-        nombre = (row.get("reemp_apeynom") or "").strip()
-        if nombre:
-            reemplazo = f"Reemplaza a: {nombre}"
+        # cabecera ya dice "Reemplaza a": solo el nombre, sin prefijo
+        # (el ancho de la columna es apretado)
+        reemplazo = (row.get("reemp_apeynom") or "").strip()
     if row.get("_horario_ilegible"):
         # S10: sin horario corregible -> elegible con descripcion en lugar
         # del campo horario (error de carga de la oferta, recurrible).
@@ -169,9 +169,7 @@ def generar_pdf(
     from apd_scrap.enriquecimiento import texto_postulantes
 
     filas_eleg = []
-    for ige, _e, _f in sorted(
-        elegidos, key=lambda e: (rows_by_ige[e[0]]["supl_revista"], e[0])
-    ):
+    for ige, _e, _f in sorted(elegidos, key=lambda e: (rows_by_ige[e[0]]["supl_revista"], e[0])):
         fila = list(_fila_oferta(rows_by_ige[ige]))
         celda_post = "?"
         if info_elegidos and ige in info_elegidos:
@@ -182,8 +180,14 @@ def generar_pdf(
         pdf,
         filas_eleg,
         [
-            "S.Rev.", "ige", "Materia", "Escuela", "Domicilio", "Horario",
-            "Reemplaza a", "Postul.",
+            "S.Rev.",
+            "ige",
+            "Materia",
+            "Escuela",
+            "Domicilio",
+            "Horario",
+            "Reemplaza a",
+            "Postul.",
         ],
         fill=False,
         anchos=ANCHOS_ELEGIDOS,

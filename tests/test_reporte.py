@@ -24,9 +24,13 @@ def _oferta(**overrides):
 
 
 def test_suplente_muestra_reemplazado():
-    """Suplente con reemp_apeynom: la última columna dice a quién reemplaza."""
+    """Suplente con reemp_apeynom: la última columna dice a quién reemplaza.
+
+    Ajuste del usuario (2026-12-26): sin el prefijo "Reemplaza a: " — la
+    cabecera ya lo indica y el ancho de la columna no cambia.
+    """
     fila = _fila_oferta(_oferta())
-    assert fila[-1] == "Reemplaza a: PEREZ JUAN"
+    assert fila[-1] == "PEREZ JUAN"
 
 
 class TestGenerarPdf:
