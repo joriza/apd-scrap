@@ -140,3 +140,58 @@ class TestAuditar:
             {"ige": 9000009, "motivo": "sin datos de postulantes"},
         ]
         assert rep["verificadas"] == 3
+
+
+class TestRegistrarAlertas:
+    def test_registra_errores_y_resumen_en_el_log_unificado(self, caplog):
+        import logging
+
+        from apd_scrap.validador import registrar_alertas
+
+        rep = {
+            "verificadas": 3,
+            "ok": 1,
+            "errores": [{"ige": 9000002, "estado": "DESIGNADA", "detalle": "2 designados"}],
+            "revisar": [{"ige": 9000001, "estado": "DESIGNADA"}],
+            "no_verificables": [{"ige": 3793999, "motivo": "fuera de ventana API"}],
+        }
+        with caplog.at_level(logging.INFO, logger="apd_scrap.validador"):
+            registrar_alertas(rep, "MERLO")
+        texto = caplog.text
+        assert "ALERTA-VALIDADOR" in texto
+        assert "[MERLO]" in texto
+        assert "ERROR" in texto and "9000002" in texto
+        assert "REVISAR" in texto and "9000001" in texto
+
+    def test_recorta_listado_revisar_con_conteo(self, caplog):
+        import logging
+
+        from apd_scrap.validador import MAX_REVISAR_DETALLE, registrar_alertas
+
+        rep = {
+            "verificadas": 100,
+            "ok": 10,
+            "errores": [],
+            "revisar": [
+                {"ige": 9000000 + i, "estado": "DESIGNADA"} for i in range(MAX_REVISAR_DETALLE + 5)
+            ],
+            "no_verificables": [],
+        }
+        with caplog.at_level(logging.INFO, logger="apd_scrap.validador"):
+            registrar_alertas(rep, "ITUZAINGO")
+        texto = caplog.text
+        assert "9000000" in texto  # primera listada
+        assert f"{9000000 + MAX_REVISAR_DETALLE + 4}" not in texto  # última omitida del detalle
+        assert "REVISAR más" in texto  # conteo del recorte
+
+    def test_sin_hallazgos_solo_resumen(self, caplog):
+        import logging
+
+        from apd_scrap.validador import registrar_alertas
+
+        rep = {"verificadas": 5, "ok": 5, "errores": [], "revisar": [], "no_verificables": []}
+        with caplog.at_level(logging.INFO, logger="apd_scrap.validador"):
+            registrar_alertas(rep, "MORENO")
+        assert "ALERTA-VALIDADOR" in caplog.text
+        assert "[MORENO]" in caplog.text
+        assert " ERROR " not in caplog.text

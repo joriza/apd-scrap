@@ -80,7 +80,7 @@ class ScrapingPipeline:
 
     def _log_validador(self, distrito: str) -> None:
         """Loguea el resumen del validador de consistencia tras la ingesta."""
-        from apd_scrap.validador import auditar_filtrado
+        from apd_scrap.validador import auditar_filtrado, registrar_alertas
 
         try:
             con = sqlite3.connect(self.db_path)
@@ -103,6 +103,8 @@ class ScrapingPipeline:
                 self.logger.warning(
                     "Validador REVISAR %s  %s: sin designado", r["ige"], r["estado"]
                 )
+            # Alertas persistentes en el log unificado, con prefijo buscable
+            registrar_alertas(rep, distrito)
         except Exception as e:  # noqa: BLE001 - el validador no debe romper la ingesta
             self.logger.warning(f"Validador no pudo ejecutarse: {e}")
 
@@ -490,9 +492,7 @@ class ScrapingPipeline:
                     if ini is None or fin is None or fin <= ini:
                         continue
                     escuela = str(franja.get("escuela") or docente.escuela_actual or "")
-                    por_escuela2.setdefault(escuela, {}).setdefault(dia_n, []).append(
-                        (ini, fin)
-                    )
+                    por_escuela2.setdefault(escuela, {}).setdefault(dia_n, []).append((ini, fin))
             return list(por_escuela2.items())
 
         franjas: dict[str, list[tuple[int, int]]] = {}
@@ -552,8 +552,7 @@ class ScrapingPipeline:
                         # a docentes con chat de Telegram; los sin alta
                         # pendiente se omiten del envio (no es fallo).
                         self.logger.warning(
-                            "Docente %s sin chat_id: informe no enviado "
-                            "(alta pendiente en el bot)",
+                            "Docente %s sin chat_id: informe no enviado (alta pendiente en el bot)",
                             docente.nombre,
                         )
                         continue
@@ -626,13 +625,9 @@ class ScrapingPipeline:
                         # S14: enriquecer elegibles con postulantes/ganador
                         rows_by_ige = {r["ige"]: r for r in cand}
                         try:
-                            info_elegidos = enriquecer_elegidos(
-                                scraper, elegidos, rows_by_ige
-                            )
+                            info_elegidos = enriquecer_elegidos(scraper, elegidos, rows_by_ige)
                         except Exception as e:  # noqa: BLE001 - fallo suave
-                            self.logger.warning(
-                                "Enriquecimiento no disponible: %s", e
-                            )
+                            self.logger.warning("Enriquecimiento no disponible: %s", e)
                             info_elegidos = None
 
                         generar_pdf(
