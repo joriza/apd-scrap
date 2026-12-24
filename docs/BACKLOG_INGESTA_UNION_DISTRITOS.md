@@ -71,6 +71,57 @@ de pendientes tiene IGE a revisar.
    corridas diarias alineadas con los cierres APD (7:30 y 10:30); en temporada
    baja, una basta.
 
+## Sincronización principal↔secundario por dumps (definida 2026-12-26)
+
+Regla de oro: la ingesta corre en UNA sola máquina (principal); las demás son
+lectores. La BD nunca viaja por Git del proyecto (`.gitignore`: `*.db`).
+
+**Pieza ya existente**: `backup.py` tiene `pushear_backup()` → repo privado
+`github.com/joriza/apd-backup.git`, solo si el hash SHA-256 del dump cambió
+(sin commits vacíos). Medido: dump 13,3 MB comprimido / 75,3 MB SQL / genera
+6,2 s / restaura 2 s (CLI `.read`) / 42.159 ofertas + 21.982 estados
+íntegros.
+
+**Cadena en el PRINCIPAL** (hoy: la PC; después: home server):
+
+1. Ingesta niveles 1+2 → nivel 3 si pendientes.
+2. `--backup` → dump en `backups/`.
+3. `pushear_backup` → repo privado (solo si hash cambió).
+
+**Cadena en el SECUNDARIO** (hoy: home server), ENCENCHADA a su tarea
+periódica EXISTENTE de `git pull` de código (sin scheduler nuevo):
+
+1. `git pull` código (ya existente).
+2. `git pull` del clon de `backups/repo` (agregar; usar `fetch` +
+   `reset --hard origin/main` para clon de solo-lectura a prueba de estados
+   raros).
+3. ¿hash del dump más reciente ≠ hash marcado? → restaurar (`sqlite3 .read`)
+   y actualizar la marca; si no, terminar.
+4. Marca: tabla `meta_sincronizacion` en la BD (hash del último dump
+   restaurado) — sin ella cada corrida restauraría lo mismo encima.
+5. Restauración con la versión de código YA actualizada (pull de código
+   primero).
+
+**Modos de restauración en el secundario (decidir):**
+
+- (a) Automática completa sobre `apd.db`: cómoda; disciplina requerida —
+  nunca dejar en la BD local nada propio sin dump previo.
+- (b) A archivo separado `apd_remota.db` (RECOMENDADA en fase actual): el
+  pull trae el dump y lo restaura al archivo remota; la BD de experimentos
+  local queda intacta y siempre hay una remota fresca para simulados. El
+  comando `--restaurar <dump.sql.gz>` (auxiliar a construir) descomprime y
+  ejecuta con el CLI.
+
+**ADVERTENCIA de inversión de roles (checklist de migración)**: esta cadena
+asume que el secundario NO ingesta. Al migrar (server → principal, PC →
+secundario) hay que APAGAR la cadena restauradora en el server y encender la
+inversa en la PC — si no, un dump viejo pisaría la BD que el server ingesta
+por sí mismo, perdiendo ventanas de estado nuevas. El mismo script sirve en
+ambos lados; cambia quién lo corre.
+
+**Lo único a construir**: script orquestador de la cadena (pulls + hash +
+restore) y el comando `--restaurar`; el resto existe.
+
 ## Tests
 
 - Unión correcta con docentes activos + distritos inactivos.
