@@ -577,7 +577,8 @@ Todos contra `https://servicios3.abc.gob.ar/valoracion.docente/api/`:
    (rows=6, start=N) y consulta facetas para los conteos — no existe la
    llamada del universo completo.
 
-10. **Oblea PID de ServaDDo** (hallazgo del usuario 2026-12-24): `http://
+10. **Oblea de Puntaje Ingreso a la Docencia de ServaDDo** (hallazgo del
+    usuario 2026-12-24): `http://
     servicios.abc.gob.ar/servaddo/puntaje.ingreso.docencia/ingreso.servaddo
     .cfm` con parámetros **base64**: `documento` (DNI), `anio` (ciclo
     lectivo), `listado` (`oficial`), `tipo` (opcional). Es **la pieza que
@@ -586,8 +587,11 @@ Todos contra `https://servicios3.abc.gob.ar/valoracion.docente/api/`:
       promedios, y **bloques por `cargoarea`** (código de incumbencia) con
       subpuntajes por `rpi` (`titulo`, `promtitulo`, `cargotitular`), más
       fecha de actualización por registro.
-    - No existe endpoint JSON de "incumbencias autorizadas": la oblea PID
-      es la fuente oficial — incumbencia + puntaje vigente por DNI/año.
+    - **Terminología (corrección del usuario 2026-12-24)**: el **CUIL es
+      el id del docente**; **PID es el código de la asignatura** — no usar
+      "PID" para nombrar la oblea. No existe endpoint JSON de "incumbencias
+      autorizadas": esta oblea de ServaDDo es la fuente oficial —
+      incumbencia + puntaje vigente por DNI/año.
     - Enlaza también a `titulos_y_cursos/compact/default.cfm` (títulos y
       cursos completos, mismos parámetros base64).
     - **Parseo requerido** (validado con la oblea real 2027, 2026-12-24):
