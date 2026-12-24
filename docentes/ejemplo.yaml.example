@@ -1,9 +1,41 @@
-# Ejemplo de perfil de docente (multi-docente).
-# Copiar a docentes/<nombre>.yaml y completar.
-# Ver docs/IMPLEMENTACION_MULTIDOCENTE.md para el esquema completo.
+# Ejemplo de perfil de docente v2 (multi-docente, Fase 2).
+# Copiar a docentes/<slug>.yaml y completar. El slug del archivo es la PK
+# operativa del docente. Ver docs/PLAN_FASE2_ETAPAS.md (Etapa 3).
+#
+# Terminología: el CUIL es el id del docente; PID es el código de la
+# asignatura. CUIL excluido de logs e informes que no lo necesiten.
 
 nombre: "Apellido, Nombre"
 chat_id: 123456789            # el docente debe escribirle al bot primero
-distritos: ["MERLO"]          # 1 a 3 distritos
-materias: []                  # vacío = todas; ej: ["*RA", "MAT"]
+cuil: "20XXXXXXXXX"           # opcional; obligatorio recién con el extractor de la oblea
+
+# Distritos: lista de objetos {codigo, activo}, máx 3, cadencia anual.
+# El formato legacy distritos: ["MERLO"] sigue válido (= activo true).
+distritos:
+  - codigo: MERLO
+    activo: true
+  - codigo: ITUZAINGO
+    activo: false             # declarado, hoy sin búsqueda
+
+# Materias: lista de códigos de incumbencia; vacío = todas.
+materias: []
+materias_modo: incluir        # incluir (whitelist) | excluir (blacklist)
+                              # incluir vacío = estado inválido del docente
+
+prioridad: 1                  # 1 = más importante; orden ascendente de informes
 activo: true
+
+# Horarios ocupados: entrada por franja con escuela y materia (loader v2).
+horarios_ocupados:
+  lunes:
+    - desde: "13:00"
+      hasta: "17:10"
+      escuela: "0136MT0453"
+      materia: IAE
+
+# Residencia (para matriz de traslados futura y bono pun_res).
+domicilio: {}                 # {"partido": "Merlo"}
+
+# Puntajes por ciclo lectivo, clave (incumbencia, rama) -> Puntaje Total.
+# Se llena desde la oblea de Puntaje Ingreso a la Docencia (Etapa 6).
+puntajes: {}                  # {"2027": {"materias": {"IAE_L": 39.35}}}

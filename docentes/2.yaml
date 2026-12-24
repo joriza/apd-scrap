@@ -1,0 +1,43 @@
+# docentes/2.yaml — docente id 2
+# Esquema v2 (docs/PLAN_FASE2_ETAPAS.md, Etapa 3).
+nombre: "PENDIENTE"                # TODO pedir nombre como figura
+cuil: "20924061902"                # dato del docente; excluido de logs
+# chat_id: TODO - el docente debe escribirle al bot primero
+chat_id: 0
+distritos:
+  - codigo: MERLO
+    # residencia: Merlo -> aplica bono pun_res +5 en postulaciones
+    activo: true
+materias: []
+materias_modo: incluir
+prioridad: 2
+activo: true
+
+# Horarios ocupados actuales (ocupación real; estructura extendida
+# propuesta para el loader v2: entrada por franja con escuela y materia):
+horarios_ocupados:
+  lunes:
+    - desde: "13:00"
+      hasta: "17:10"
+      escuela: "0073MT0002"
+      # nota del usuario: parece un error, pero ocupe el horario mientras tanto
+      materia: IAE
+  martes:
+    - desde: "12:50"
+      hasta: "17:10"
+      escuela: "0136MT0002"
+      materia: PRM
+  jueves:
+    - desde: "20:10"
+      hasta: "22:20"
+      escuela: "0073MT0002"
+      materia: SHN
+  viernes:
+    - desde: "15:10"
+      hasta: "17:20"
+      escuela: "0073MT0002"
+      materia: CME
+
+# residencia: Merlo (para matriz de traslados futura)
+domicilio: {}
+puntajes: {}

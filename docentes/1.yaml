@@ -1,0 +1,19 @@
+# docentes/1.yaml — docente id 1 (el usuario)
+# Esquema v2 (docs/PLAN_FASE2_ETAPAS.md, Etapa 3). Loader v2 pendiente:
+# este archivo es la especificación de datos real hasta entonces.
+nombre: "Jorge Izaguirre"          # TODO confirmar nombre como figura
+cuil: "20217355827"                # dato del docente; excluido de logs
+chat_id: 942975546                 # TODO confirmar chat de Telegram
+distritos:
+  - codigo: MERLO
+    activo: true
+materias: []                       # vacío = todas (hasta carga por oblea)
+materias_modo: incluir
+prioridad: 1                       # docente 1: orden más alto
+activo: true
+
+# Campos reservados (sin efecto hasta implementación):
+horarios_ocupados: {}
+domicilio: {}
+# puntajes: se llena desde la oblea de ServaDDo (Etapa 6)
+puntajes: {}

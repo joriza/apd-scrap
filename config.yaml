@@ -24,6 +24,16 @@ logging:
 lectura:
   reintentos_corrida_min: [5, 15, 30]
 
+# Fase 2 multi-docente:
+# Distritos con persistencia completa en BD (historial, estados,
+# postulantes); el resto = lectura efímera (solo informes).
+persistencia_distritos: ["MERLO"]
+
+# Tiempo máximo de ejecución de cada corrida en minutos (guardia
+# anti-loop): al vencer, la corrida se corta y notifica por Telegram.
+# 0 = sin límite (no recomendado).
+max_duracion_corrida_min: 120
+
 # Output Configuration
 output:
   directory: "."

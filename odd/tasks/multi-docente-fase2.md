@@ -1,36 +1,104 @@
 # multi-docente-fase2
 
 Plan de tareas de Fase 2 derivado de docs/ANALISIS_MULTIDOCENTE_FASE2.md
-(decisiones confirmadas por el usuario en 3 rondas). Pendiente de
-aprobación: NO implementar hasta que el usuario apruebe el plan.
+(7 rondas de decisiones) y docs/PLAN_FASE2_ETAPAS.md (plan por etapas
+aprobado por el usuario 2026-12-24). Ejecución por etapas con pausa de
+reporte al final de cada una.
 
 ## Specs
 
-- S1: Identidad de docente: `cuil` opcional (id natural de persona; obligatorio recién al automatizar ingesta de incumbencias; sin él, materias se cargan manualmente), id interno = slug del archivo, `prioridad` opcional (1 = más importante, ascendente) para el orden de informes. Cuil excluido de logs.
-- S2: Política de coords: Merlo obligatorio progresivo; escuela sin coords → proxy de hueco 30 min (ya implementado; solo documentar/pulir aviso).
-- S3: Ingesta multi-distrito: unión a demanda en recipiente temporario; bloques paginados aleatorios 5000 ± 10 % (si la API rechaza: techo real − 20 % aleatorio); rate limiter entre bloques; log de tamaño del recipiente por corrida. ige duplicado: solo warning, sin política de deduplicación.
-- S10: Embudo simplificado: solo solapes (horarios ocupados + empalme entre escuelas distintas, gap < 30 min sin config adicional); capa de traslados haversine DESACTIVADA por config (módulo/coords/tests conservados para reactivación futura).
-- S4: Persistencia BD por lista explícita `persistencia_distritos` (hoy ["MERLO"]); distritos fuera de la lista = lectura efímera sin BD.
-- S5: Distritos por docente: lista de objetos {codigo, activo} (formato string sigue válido); cadencia anual, máx. 3; distrito inactivo = invisible.
-- S6: Materias por docente con cadencia manual anual: lista `materias` + `materias_modo: incluir|excluir` (vacío = todas); exclusión ANTES de la combinación/embudo; la materia excluida no aparece en el reporte.
-- S7: Copete post-filtro por docente; latido diferenciado «sin ofertas de tus materias».
-- S9 (stateful, equipo principal = home server): modo con BD como recipiente — corrida re-lee el set completo de Publicadas de los distritos activos (patrón detectar_cambios: nuevos + cambios de estado por ige), guarda en la tabla ofertas, y arma los informes desde la tabla enriqueciendo con tabla postulantes (cantidad de postulantes, puesto del docente, sin postulantes → oportunidad de postularse), indicando «datos al <fecha>». GitHub Actions queda como respaldo stateless (mismo núcleo compartido: embudo/traslados/informes puros).
-- S8: Todo lo anterior sin cambios funcionales para el modo lectura single-docente actual (retrocompatibilidad diferencial).
+- S1 (E3): Identidad de docente: PK operativa = slug del archivo; `cuil`
+  opcional (dato del docente; excluido de logs e informes que no lo
+  necesiten); `prioridad` opcional (1 = más importante, ascendente).
+- S2 (E3): `distritos`: lista de objetos {codigo, activo}, máx 3, cadencia
+  anual; formato string legacy sigue válido (= activo); distrito
+  inactivo = invisible; unión de ingesta cuenta solo activos de activos.
+- S3 (E3): `materias` + `materias_modo: incluir|excluir` (vacío = todas
+  en excluir). Modo incluir sin ninguna materia autorizada = estado
+  inválido: sin informe + notificación de corrección (incluye códigos
+  que no matcheen incumbencias conocidas).
+- S4 (E1): Ingesta: faceta de conteo por distrito antes de paginar;
+  techo de paginación detectado con certeza (rechazo vs truncamiento
+  silencioso) antes del fallback "techo − 20 % aleatorio"; bloques
+  apendizando al recipiente; rate limiter entre bloques; tamaños
+  aleatorizados; log de conteos/duración/páginas por corrida.
+- S5 (E1): Deduplicación por ige: conservar primera lectura + warning de
+  severidad máxima ante duplicado con datos distintos (inconsistencia
+  severa a investigar; no corta la corrida).
+- S6 (E1): Timeout de corrida: `max_duracion_corrida` configurable; al
+  vencer cortar y notificar por Telegram (anti-loop).
+- S7 (E2): `persistencia_distritos` en config (default ["MERLO"]);
+  distritos fuera = lectura efímera; informe por docente se arma de
+  tabla ∪ recipiente (ningún docente con informe vacío).
+- S8 (E2): Volcado recipiente → tabla ofertas transaccional en el sentido
+  más seguro: la tabla nunca se degrada ni borra por fallo de corrida;
+  fallo = reintento de ingesta sin destruir lo ya persistido válido.
+- S9 (E2): Frescura de estados vía `check/offer` por lote (`idop` =
+  base64 con `=→-`, `/→_`, `+→.` de iddetalle separados por `|`);
+  re-lectura completa SOLO como reingreso tras fallo.
+- S10 (E4): Pipeline de filtros ordenado: materias (pre-combinación, sobre
+  el piso global ASIGNATURAS_AUTORIZADAS) → requisito 12 hs (requisito
+  formal de la oferta; incumplida = causa propia, error de carga
+  recurrible) → horarios ocupados → empalme gap < 30 min. Una causa por
+  oferta (la primera que aplica). Oferta sin horario corregible →
+  elegible con descripción en el campo horario.
+- S11 (E4): Contadores del copete post-filtro por docente; mensaje
+  diferenciado «sin ofertas de tus materias». Traslados haversine
+  desactivados por config (módulo/coords/tests conservados).
+- S12 (E5): Un informe por docente (agrega distritos activos), orden por
+  `prioridad` ascendente; envío a SU chat_id con caption; fallo suave;
+  exit 0 solo si a todos les fue bien; latidos: sin ofertas de sus
+  materias / API caída tras reintentos / notificación de corrección.
+- S13 (E6): Extractor de la oblea de Puntaje Ingreso a la Docencia
+  (ServaDDo): params base64 documento(DNI)/anio/listado=oficial; cookie
+  `z31tst3mp3l`; unidad = FILA (cargoarea, rama); puntaje base = "Por
+  Título"; total = td sin rpi siguiente al rpi="bonificante"; NO agregar
+  filas de la misma incumbencia; no asumir mapeo letra→nombre de rama
+  (NTI A/E/T = 38.29/39.85/42.35; APE 25/49.35). Terminología: CUIL =
+  id del docente; PID = código de la asignatura. DNI/CUIL fuera de logs;
+  fixtures anonimizados.
+- S14 (E7): Enriquecimiento con postulantes: cantidad y orden por oferta;
+  ganador por check/offer; bono residencia (+5, campo `pun_res`) en la
+  comparación de escalafón; mis.postulaciones por CUIL cruzadas por
+  iddetalle; «datos al <fecha>» en el informe; sin CUIL → secciones
+  omitidas con nota.
+- S15 (transversal): Retrocompatibilidad: sin `--docentes`, comportamiento
+  idéntico; verificación diferencial contra origin/main por etapa.
 
-## Tasks
+## Tasks (por etapa; ver PLAN_FASE2_ETAPAS.md para el detalle)
 
-- T1 (S1): campo id (slug) + prioridad en docentes.py y orden de informes. commit:
-- T2 (S5): distritos lista de objetos {codigo, activo} + unión solo de activos. commit:
-- T3 (S6): materias + materias_modo (incluir/excluir) y exclusión pre-embudo por docente. commit:
-- T4 (S3+S10): ingesta a demanda (paginación aleatoria + rate limiter + log de recipiente) Y simplificación del embudo con traslados off por config. commit:
-- T5 (S7): copete post-filtro + latido diferenciado «sin ofertas de tus materias». commit:
-- T6 (S4): persistencia_distritos en config (BD solo para la lista). commit:
-- T7 (S2+S8): verificación diferencial single-docente + docs de Fase 2. commit:
-- T8 (S9): modo stateful en home server: ingesta completa a BD + informes desde tabla + enriquecimiento postulantes (con fecha de datos). commit:
-- T9 (investigación, usuario+asistente): encontrar el endpoint del universo completo de ofertas (DevTools sobre la app web; sin automatizar hasta validar). Sin commit de código.
+- E0 — Reconciliación y andamiaje: T0.1 este ODD reconciliado; T0.2
+  `docentes/ejemplo.yaml.example` v2; T0.3 defaults de config
+  (`persistencia_distritos`, `max_duracion_corrida`). commit:
+- E1 — Ingesta robusta: T1.1 faceta de conteo; T1.2 techo con certeza +
+  fallback; T1.3 ingesta a recipiente; T1.4 dedup ige; T1.5 timeout de
+  corrida + notificación; T1.6 tests. commits:
+- E2 — Persistencia y frescura: T2.1 persistencia_distritos; T2.2 volcado
+  transaccional; T2.3 check/offer por lote (+ tamaño máx de lote); T2.4
+  informes tabla ∪ recipiente; T2.5 validación flujo anulación (reporte);
+  T2.6 tests. commits:
+- E3 — Loader v2: T3.1 esquema v2; T3.2 identidad slug+cuil; T3.3
+  validación temprana (materias incluir vacío, códigos desconocidos);
+  T3.4 tests. commits:
+- E4 — Embudo v2: T4.1 pipeline ordenado; T4.2 filtro materias
+  pre-combinación + catálogo cargo por faceta; T4.3 regla 12 hs; T4.4
+  oferta sin horario; T4.5 copete post-filtro + mensajes; T4.6 traslados
+  off por config; T4.7 tests. commits:
+- E5 — Informe y envío: T5.1 informe por docente + prioridad; T5.2 envío
+  fallo suave; T5.3 latidos; T5.4 timeout en informe+envío; T5.5 tests +
+  diferencial. commits:
+- E6 — Extractor oblea: T6.1 cliente ServaDDo; T6.2 parseo por fila;
+  T6.3 volcado al YAML puntajes (clave incumbencia+rama); T6.4 comando de
+  actualización anual; T6.5 tests con fixture anonimizado. commits:
+- E7 — Enriquecimiento: T7.1 postulantes; T7.2 bono residencia; T7.3 mis
+  postulaciones; T7.4 fecha de datos; T7.5 sin CUIL; T7.6 tests. commits:
+- E8 — Endurecimiento: T8.1 respaldo stateless verificado; T8.2 log
+  consolidado; T8.3 investigaciones abiertas registradas; T8.4 docs
+  finales. commits:
 
 ## Log
 
 - L1: Análisis en docs/ANALISIS_MULTIDOCENTE_FASE2.md cerrado tras 3 rondas de zonas grises (usuario 2026-12-23). Plan presentado para aprobación.
 - L2 (usuario, 2026-12-23, 5ª ronda): arquitectura definida — home server stateful principal (recipiente alimenta la tabla ofertas; re-lectura completa por corrida porque el ige cambia de estado), Actions stateless de respaldo; cuil opcional con limitaciones aceptadas; flujo real: cierre 7:30-10:00, reportes fin de día, ofertas válidas con ≥12 hs de publicación.
 - L3 (usuario, 2026-12-24): análisis del plan (15 hallazgos) resuelto en la 7ª ronda del doc de Fase 2; inventario de 11 endpoints verificados (Solr ofertas, check/offer por lote, oblea PID de puntajes por incumbencia+rama, mis.postulaciones por CUIL, bono residencia pun_res=5 en postulantes); hipótesis de carga masiva descartada; hipótesis de anulación/recarga confirmada. Solo documentación: ninguna tarea iniciada. Al arrancar Fase 2, revisar "Próximos pasos documentados (NO ejecutados)" en el doc y reconciliar este ODD (la re-lectura completa de L2 puede afinarse con check/offer).
+- L4 (usuario, 2026-12-24): plan por etapas aprobado — «comience el plan, en cada etapa haga una pausa indicando lo realizado en la etapa y lo que va a realizar en la siguiente». Datos reales de docentes cargados en docentes/1.yaml y docentes/2.yaml (id 1 = usuario; id 2 con CUIL 20924061902, residencia Merlo y horarios ocupados IAE/PRM/SHN/CME). E0 iniciada.
