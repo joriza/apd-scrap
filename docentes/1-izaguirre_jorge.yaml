@@ -258,6 +258,19 @@ materias:
   - YNM
 materias_modo: incluir
 
+# Sincronización NO standard (una sola vez, pedido del usuario 2026-12-24):
+# materias actuales quedan activas; las nuevas de la oblea 2027 (ServaDDo,
+# DNI id 1, listado oficial) se registran aquí como excluidas para no
+# alterar la cantidad activa. La oblea es fuente de verdad (techo); estas
+# exclusiones son capa de elección y NO se pisan al sincronizar.
+materias_excluidas:                 # nuevas en oblea 2027, no activas
+  - /PR                             # Preceptor
+  - AM
+  - CCD                             # Construcción de Ciudadanía
+  - IEM
+  - MAP
+  - MCS
+
 prioridad: 1                       # docente 1: orden mas alto
 activo: true
 
