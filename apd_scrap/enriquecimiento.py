@@ -39,9 +39,7 @@ def enriquecer_elegidos(
       elegibles; mapea nombreganador por iddetalle.
     - Fallo suave: cada dato no disponible queda None.
     """
-    info: dict[Any, InfoElegido] = {
-        ige: InfoElegido() for ige, _esc, _fr in elegidos
-    }
+    info: dict[Any, InfoElegido] = {ige: InfoElegido() for ige, _esc, _fr in elegidos}
 
     # cantidad de postulantes (1 llamada por oferta)
     for ige, _esc, _fr in elegidos:
@@ -53,16 +51,12 @@ def enriquecer_elegidos(
             logger.warning("Postulantes de ige=%s no disponibles: %s", ige, e)
 
     # ganador: un solo llamado a check/offer por iddetalle
-    iddetalle_por_ige = {
-        ige: rows_by_ige.get(ige, {}).get("iddetalle") for ige, _e, _f in elegidos
-    }
+    iddetalle_por_ige = {ige: rows_by_ige.get(ige, {}).get("iddetalle") for ige, _e, _f in elegidos}
     ids = [i for i in iddetalle_por_ige.values() if i is not None]
     if ids:
         try:
             checks = scraper.fetch_check_offer(ids) or []
-            por_iddetalle = {
-                c.get("iddetalle"): c for c in checks if isinstance(c, Mapping)
-            }
+            por_iddetalle = {c.get("iddetalle"): c for c in checks if isinstance(c, Mapping)}
             for ige, iddetalle in iddetalle_por_ige.items():
                 c = por_iddetalle.get(iddetalle)
                 if c and c.get("nombreganador"):

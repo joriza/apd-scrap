@@ -286,7 +286,6 @@ class ScrapingPipeline:
             int: 0 si éxito, 1 si error
         """
         from apd_scrap.embudo import evaluar
-        from apd_scrap.enriquecimiento import enriquecer_elegidos
         from apd_scrap.reporte import generar_pdf
         from apd_scrap.traslados import traslado_entre
 
@@ -522,6 +521,7 @@ class ScrapingPipeline:
         """
         from apd_scrap.database.schema import ASIGNATURAS_AUTORIZADAS
         from apd_scrap.embudo import evaluar, materias_efectivas
+        from apd_scrap.enriquecimiento import enriquecer_elegidos
         from apd_scrap.reporte import generar_pdf
         from apd_scrap.traslados import traslado_entre
 
@@ -541,6 +541,7 @@ class ScrapingPipeline:
 
                 fecha_label = datetime.now().strftime("%Y-%m-%d")
                 todo_ok = True
+                conteos: list[str] = []  # T8.2: log consolidado por docente
 
                 traslados = traslado_entre if self._traslados_activos() else None
                 for docente in docentes:
@@ -586,6 +587,10 @@ class ScrapingPipeline:
                             len(cand),
                             len(elegidos),
                             len(causas),
+                        )
+                        conteos.append(
+                            f"{docente.nombre}: {len(cand)} aut, "
+                            f"{len(elegidos)} elig, {len(causas)} caídas"
                         )
 
                         ruta = (
@@ -647,6 +652,13 @@ class ScrapingPipeline:
                         )
                         todo_ok = False
 
+            # T8.2: log consolidado de la corrida (evolución día a día)
+            self.logger.info(
+                "Resumen multi-docente (%d docentes): %s | resultado: %s",
+                len(docentes),
+                " | ".join(conteos) if conteos else "sin datos",
+                "OK" if todo_ok else "CON FALLOS",
+            )
             self.logger.info("Modo lectura multi-docente completado: nada fue persistido")
             return 0 if todo_ok else 1
 

@@ -96,9 +96,10 @@ reporte al final de cada una.
   login verificado); T7.4 fecha de datos en copete ✓; T7.5 sin CUIL no
   bloquea (solo piezas propias, con sesion); T7.6 tests ✓. commits:
   (ver commit E7)
-- E8 — Endurecimiento: T8.1 respaldo stateless verificado; T8.2 log
-  consolidado; T8.3 investigaciones abiertas registradas; T8.4 docs
-  finales. commits:
+- E8 — Endurecimiento: T8.1 respaldo stateless verificado (diferencial
+  sin diferencias); T8.2 log consolidado por corrida ✓; T8.3
+  investigaciones abiertas registradas ✓; T8.4 docs finales ✓. commits:
+  (ver commit E8)
 
 ## Log
 
@@ -112,3 +113,4 @@ reporte al final de cada una.
 - L8 (2026-12-24): Etapa 4 completada: embudo v2 (materias_efectivas pre-combinacion sobre el piso global; regla 12 hs con CAUSA_PUBLICACION_12HS fail-open y parseo de ISO-Z real; oferta sin horario -> ELEGIBLE con marca _horario_ilegible, no compite en solapes; motivo con precedencia 12hs>solape>traslado>ilegible); pipeline multi-docente aplica whitelist por docente + traslados ON/OFF por config (default OFF) + mensaje diferenciado sin_ofertas_materias; whitelists reales cargadas (izaguirre 247, docente 2 123); hallazgo real: areaincumbencia es el codigo, fechas ISO con Z. 21 tests nuevos (493 total); ruff+mypy limpios; corrida real multi-docente exit 0.
 - L9 (2026-12-24): Etapa 5 completada: verificacion con envio real x2 (SIM 2026-12-16 y 2026-12-11, embudo con whitelists+ocupacion reales, ambos docentes con elegibles); ajustes visuales del usuario aplicados (Incompatibilidad Horaria, escuela completa, +15mm ultimo campo); _ocupacion_docente soporta formato v2; PDF marca 'SIN HORARIO (error de carga - recurrible)' para _horario_ilegible (S10); docente duplicado unificado (izaguirre.yaml fusionado en 1.yaml y eliminado, 2 docentes activos); diferencial --lectura vs origin/main SIN DIFERENCIAS; 494 passed.
 - L10 (2026-12-24): Etapa 7 completada: apd_scrap/enriquecimiento.py (postulantes por ige + ganador via check/offer un llamado, fallo suave); PDF columna Postul. en elegibles (ANCHOS_ELEGIDOS 8 columnas, 253mm) + copete 'datos al <fecha>'; mis.postulaciones documentado como pendiente de sesion (inventario 12). Smoke real: ige 4455369/4455370 con 6 postulantes y ganadores reales. 5 tests nuevos (499 total).
+- L11 (2026-12-24): Etapa 8 completada: log consolidado por corrida multi-docente (T8.2), diferencial --lectura vs origin/main sin diferencias (T8.1), docs finales (IMPLEMENTACION_FASE2.md, estado del plan). FASE 2 IMPLEMENTADA salvo pendientes: E6 oblea (horario endpoint), mis.postulaciones (sesion). 499 passed; ruff+mypy limpios.

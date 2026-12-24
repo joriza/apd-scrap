@@ -1,9 +1,24 @@
 # Plan de implementación Fase 2 multi-docente — por etapas
 
 Fecha: 2026-12-24. Base: `docs/ANALISIS_MULTIDOCENTE_FASE2.md` (decisiones
-1ª-7ª ronda + inventario de 11 endpoints) y `docs/SESION_2026-12-24.md`.
-Estado: plan aprobado para arranque; cada etapa entra al ODD
-(`odd/tasks/multi-docente-fase2.md`) cuando se inicia.
+1ª-7ª ronda + inventario de 12 endpoints) y `docs/SESION_2026-12-24.md`.
+
+## Estado de implementación (2026-12-24)
+
+| Etapa | Estado |
+|---|---|
+| E0 Reconciliación | ✅ commit 11d1450 |
+| E1 Ingesta robusta | ✅ commit 3ea5bff |
+| E2 Persistencia stateful | ✅ commit 9021bd2 |
+| E3 Loader v2 | ✅ commit 0b2b526 |
+| E4 Embudo v2 (+4b ajustes visuales) | ✅ commits ed6b534, f591ffd |
+| E5 Informe/envío | ✅ commit 365f7a8 |
+| E6 Extractor oblea | ⏸️ SALTEADA (horario del endpoint; implementar en horario hábil) |
+| E7 Enriquecimiento | ✅ commit edea6db (mis.postulaciones pendiente de sesión) |
+| E8 Endurecimiento | ✅ (ver commit E8) |
+
+Verificación con envíos reales: simulaciones 2026-12-16 y 2026-12-11
+(DESIGNADA→Publicada de la BD), PDFs revisados por el usuario.
 
 Regla de etapas: cada una entrega algo verificable de punta a punta, se
 cierra con tests y commit propio, y NO depende de etapas posteriores para
