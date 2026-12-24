@@ -7,12 +7,125 @@ logging, el parseo de argumentos y la ejecución del pipeline de scraping
 de salida para integración con scripts y CI/CD.
 """
 
+import logging
 import sys
+from typing import TYPE_CHECKING
 
 from apd_scrap.cli.commands import parse_args
 from apd_scrap.config import Config
 from apd_scrap.pipeline import ScrapingPipeline
 from apd_scrap.utils.logging import setup_logging
+
+if TYPE_CHECKING:
+    from apd_scrap.docentes import Docente
+
+logger_informe = logging.getLogger(__name__)
+
+
+def _cargar_docentes_or_none(dir_docentes: str, logger: logging.Logger) -> "list[Docente] | None":
+    """Carga docentes del directorio; error y None si no hay ninguno."""
+    from apd_scrap.docentes import cargar_docentes
+
+    docentes = cargar_docentes(dir_docentes)
+    if not docentes:
+        logger.error("No se encontraron docentes activos en %s: nada para procesar", dir_docentes)
+        return None
+    return docentes
+
+
+def _filtrar_docente(
+    docentes: "list[Docente]", filtro: str, logger: logging.Logger
+) -> "list[Docente] | None":
+    """Filtra por --docente NOMBRE (nombre exacto case-insensitive o slug)."""
+    from apd_scrap.listener import slug_docente
+
+    buscado = filtro.strip()
+    buscado_slug = slug_docente(buscado)
+    for docente in docentes:
+        if (
+            docente.nombre.strip().lower() == buscado.lower()
+            or slug_docente(docente.nombre) == buscado_slug
+        ):
+            return [docente]
+    logger.error("Docente %r no encontrado entre los docentes cargados; nada para enviar", filtro)
+    return None
+
+
+def _ejecutar_informe_config(
+    dir_docentes: str, filtro: str | None, config: Config, logger: logging.Logger
+) -> int:
+    """CLI --informar-config (Bloque 2, T2 / S2).
+
+    Envía a cada docente su mensaje de configuración (generador ÚNICO
+    mensaje_configuracion) vía Notificador al chat_id del docente. Los
+    docentes sin alta en el bot se omiten con warning (no son fallo).
+    Privacidad: se loguea el nombre del docente; NUNCA el cuil.
+    """
+    from apd_scrap.config_informe import mensaje_configuracion
+    from apd_scrap.escalafon import cargar_filas_oblea
+    from apd_scrap.listener import ruta_oblea_docente
+    from apd_scrap.notificador import Notificador
+
+    docentes = _cargar_docentes_or_none(dir_docentes, logger)
+    if docentes is None:
+        return 1
+    if filtro is not None:
+        docentes = _filtrar_docente(docentes, filtro, logger)
+        if docentes is None:
+            return 1
+
+    anio_oblea = str(config.get("oblea_anio", 2026))
+    traslados_activos = bool(config.get("traslados_activos", False))
+
+    ok = True
+    for docente in docentes:
+        if docente.chat_id is None or docente.chat_id == 0:
+            logger.warning("Docente %s sin alta en el bot; omitido", docente.nombre)
+            continue
+        filas_oblea = cargar_filas_oblea(ruta_oblea_docente(docente.nombre, anio_oblea))
+        mensaje = mensaje_configuracion(
+            docente,
+            filas_oblea,
+            anio_oblea=anio_oblea,
+            traslados_activos=traslados_activos,
+        )
+        notificador = Notificador(logger=logger, chat_id=docente.chat_id)
+        if notificador._enviar_texto(mensaje):
+            logger.info("Configuración enviada a %s", docente.nombre)
+        else:
+            ok = False
+    return 0 if ok else 1
+
+
+def _ejecutar_listener(dir_docentes: str, config: Config, logger: logging.Logger) -> int:
+    """CLI --escuchar (Bloque 2, T3 / S3): listener long polling en primer plano."""
+    import os
+
+    from apd_scrap.listener import TelegramListener
+
+    docentes = _cargar_docentes_or_none(dir_docentes, logger)
+    if docentes is None:
+        return 1
+    con_alta = [d for d in docentes if d.chat_id is not None and d.chat_id != 0]
+    logger.warning(
+        "Listener: %d/%d docentes tienen alta en el bot; los demás no pueden "
+        "escribir al bot (sin chat en la whitelist)",
+        len(con_alta),
+        len(docentes),
+    )
+    bot_token = os.environ.get("TELEGRAM_BOT_TOKEN")
+    if not bot_token:
+        logger.error("TELEGRAM_BOT_TOKEN ausente: el listener no puede arrancar")
+        return 1
+    listener = TelegramListener(
+        bot_token=bot_token,
+        docentes=docentes,
+        oblea_anio=str(config.get("oblea_anio", 2026)),
+        traslados_activos=bool(config.get("traslados_activos", False)),
+        logger=logger,
+    )
+    listener.run()
+    return 0
 
 
 def main() -> int:
@@ -49,6 +162,14 @@ def main() -> int:
     )
 
     args = parse_args()
+
+    # Informe de configuración y listener (Bloque 2): no requieren distrito
+    if args.informar_config is not None:
+        return _ejecutar_informe_config(args.informar_config, args.docente, config, logger)
+
+    if args.escuchar is not None:
+        return _ejecutar_listener(args.escuchar, config, logger)
+
     distrito = args.distrito.upper()
 
     # Backup y salir (no requiere distrito ni scraping)
