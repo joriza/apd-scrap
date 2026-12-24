@@ -8,7 +8,6 @@
   global.
 """
 
-
 from apd_scrap.database.schema import ASIGNATURAS_AUTORIZADAS
 from apd_scrap.embudo import evaluar, materias_efectivas, motivo_de
 
@@ -161,6 +160,5 @@ def test_motivo_publicacion_12hs():
 def test_motivo_orden_completo():
     # precedencia: 12hs > solape misma > solape distinta > traslado > ilegible
     assert (
-        motivo_de({"CAUSA_PUBLICACION_12HS", "CAUSA_SOLAPE_MISMA_ESCUELA"})
-        == "Publicada < 12 hs"
+        motivo_de({"CAUSA_PUBLICACION_12HS", "CAUSA_SOLAPE_MISMA_ESCUELA"}) == "Publicada < 12 hs"
     )

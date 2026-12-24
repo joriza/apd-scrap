@@ -119,7 +119,7 @@ class TestEmbudo:
 
         assert (
             motivo_de({"CAUSA_SOLAPE_DISTINTA", "CAUSA_TRASLADO_MENOR_30"})
-            == "Solape escuela distinta"
+            == "Incompatibilidad Horaria"
         )
         assert motivo_de({"CAUSA_TRASLADO_MENOR_30"}) == "Traslado < 30 min"
         assert motivo_de({"CAUSA_ILEGIBLE"}) == "Horario ilegible"

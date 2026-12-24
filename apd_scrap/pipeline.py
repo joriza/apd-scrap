@@ -8,6 +8,7 @@ JSON, persistencia en base de datos y exportación opcional a Excel.
 
 import json
 import logging
+import re
 import sqlite3
 import time
 from collections.abc import Iterable, Mapping
@@ -426,15 +427,19 @@ class ScrapingPipeline:
     def _ocupacion_docente(docente) -> list[tuple[Optional[str], dict[str, list[tuple[int, int]]]]]:
         """Ocupación previa del docente para el embudo (horarios_ocupados YAML).
 
-        Dos formatos:
+        Tres formatos:
         - bloques [{dia, horario, escuela}]: una entrada de bloqueo POR
           ESCUELA, con las franjas de todos sus días agrupadas (un día
           puede aportar franjas a dos escuelas distintas);
         - dict legacy {lunes: "08:00-12:00"}: una sola entrada con
-          `escuela_actual` como ancla (puede ser None).
+          `escuela_actual` como ancla (puede ser None);
+        - dict extendido v2 {lunes: [{desde, hasta, escuela, materia}, ...],
+          ...}: cada franja lleva SU escuela; se agrupa por escuela como el
+          formato de bloques.
         """
         from apd_scrap.embudo import parse_rango
 
+        dias_ocupacion = {"lunes", "martes", "miercoles", "jueves", "viernes", "sabado"}
         dias_cod = {
             "LUN": "lunes",
             "MAR": "martes",
@@ -458,6 +463,37 @@ class ScrapingPipeline:
                 if p:
                     por_escuela.setdefault(escuela, {}).setdefault(dia, []).extend(p)
             return list(por_escuela.items())
+
+        def _minutos_hhmm(txt: Any) -> Optional[int]:
+            """'13:00' / '0940' -> minutos del dia; None si ilegible."""
+            m = re.fullmatch(r"(\d{1,2})[:.h]?(\d{2})?", str(txt).strip())
+            if not m:
+                return None
+            h, mi = int(m.group(1)), int(m.group(2) or 0)
+            if h > 23 or mi > 59:
+                return None
+            return h * 60 + mi
+
+        if isinstance(ho, dict) and any(
+            isinstance(v, list) and v and isinstance(v[0], dict) and "desde" in v[0]
+            for v in ho.values()
+        ):
+            # formato v2: {dia: [{desde, hasta, escuela, materia}, ...]}
+            por_escuela2: dict[str, dict[str, list[tuple[int, int]]]] = {}
+            for dia, franjas_v2 in ho.items():
+                dia_n = dia.strip().lower()
+                if dia_n not in dias_ocupacion:
+                    continue
+                for franja in franjas_v2 or []:
+                    ini = _minutos_hhmm(franja.get("desde"))
+                    fin = _minutos_hhmm(franja.get("hasta"))
+                    if ini is None or fin is None or fin <= ini:
+                        continue
+                    escuela = str(franja.get("escuela") or docente.escuela_actual or "")
+                    por_escuela2.setdefault(escuela, {}).setdefault(dia_n, []).append(
+                        (ini, fin)
+                    )
+            return list(por_escuela2.items())
 
         franjas: dict[str, list[tuple[int, int]]] = {}
         for dia, val in ho.items():

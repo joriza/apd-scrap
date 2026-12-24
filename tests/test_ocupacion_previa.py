@@ -186,3 +186,33 @@ class TestOcupacionBloques:
             [oferta], ocupacion_previa=ScrapingPipeline._ocupacion_docente(docente)
         )
         assert causas[20] == {"CAUSA_SOLAPE_MISMA_ESCUELA"}
+
+
+class TestOcupacionFormatoV2:
+    def test_dict_extendido_v2_agrupa_por_escuela(self):
+        docente = Docente(
+            nombre="2",
+            chat_id=0,
+            distritos=["MERLO"],
+            horarios_ocupados={
+                "lunes": [
+                    {"desde": "13:00", "hasta": "17:10", "escuela": "0073MT0002", "materia": "IAE"},
+                ],
+                "martes": [
+                    {"desde": "12:50", "hasta": "17:10", "escuela": "0136MT0002", "materia": "PRM"},
+                ],
+                "jueves": [
+                    {"desde": "20:10", "hasta": "22:20", "escuela": "0073MT0002", "materia": "SHN"},
+                ],
+                "viernes": [
+                    {"desde": "15:10", "hasta": "17:20", "escuela": "0073MT0002", "materia": "CME"},
+                ],
+            },
+        )
+        resultado = ScrapingPipeline._ocupacion_docente(docente)
+        escuelas = {esc: franjas for esc, franjas in resultado}
+        assert set(escuelas) == {"0073MT0002", "0136MT0002"}
+        assert escuelas["0073MT0002"]["lunes"] == [(13 * 60, 17 * 60 + 10)]
+        assert escuelas["0136MT0002"]["martes"] == [(12 * 60 + 50, 17 * 60 + 10)]
+        assert escuelas["0073MT0002"]["jueves"] == [(20 * 60 + 10, 22 * 60 + 20)]
+        assert escuelas["0073MT0002"]["viernes"] == [(15 * 60 + 10, 17 * 60 + 20)]

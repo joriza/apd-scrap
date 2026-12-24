@@ -3,11 +3,11 @@
 import pytest
 
 from apd_scrap.utils.validators import (
-    Validators,
     ValidationError,
+    Validators,
     validate_cuil,
-    validate_ige,
     validate_distrito,
+    validate_ige,
 )
 
 

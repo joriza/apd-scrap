@@ -27,7 +27,7 @@ FUENTES = [
 ]
 AZUL = (68, 114, 196)
 ROSA = (252, 228, 236)
-ANCHOS = [14, 20, 16, 18, 58, 60, 34]
+ANCHOS = [14, 20, 16, 24, 58, 60, 49]
 
 
 class _InformePDF(FPDF):
@@ -69,7 +69,7 @@ def _fila_oferta(row: Mapping[str, Any], motivo: str = "") -> tuple:
         srev,
         row["ige"],
         row["areaincumbencia"] or "",
-        ((row["escuela"] or "").strip())[-6:],
+        (row["escuela"] or "").strip(),  # codigo completo (pedido 2026-12-24)
         (row["domiciliodesempeno"] or "").strip(),
         horario,
         motivo or reemplazo,

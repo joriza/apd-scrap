@@ -4,7 +4,7 @@ Tests unitarios para el módulo apd_scrap.utils.ssl_adapter
 
 from unittest.mock import Mock, patch
 
-from apd_scrap.utils.ssl_adapter import CustomHttpAdapter, LegacyHttpAdapter, CIPHERS
+from apd_scrap.utils.ssl_adapter import CIPHERS, CustomHttpAdapter, LegacyHttpAdapter
 
 
 class TestCiphersConstant:

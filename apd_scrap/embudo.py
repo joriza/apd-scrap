@@ -121,9 +121,9 @@ def motivo_de(causas: set[str]) -> str:
     if "CAUSA_PUBLICACION_12HS" in causas:
         return "Publicada < 12 hs"
     if "CAUSA_SOLAPE_MISMA_ESCUELA" in causas:
-        return "Solape misma escuela"
+        return "Incompatibilidad Horaria"
     if "CAUSA_SOLAPE_DISTINTA" in causas:
-        return "Solape escuela distinta"
+        return "Incompatibilidad Horaria"
     if "CAUSA_TRASLADO_INSUFICIENTE" in causas:
         return "Traslado insuficiente"
     if "CAUSA_TRASLADO_MENOR_30" in causas:

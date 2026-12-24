@@ -108,7 +108,7 @@ class TestTrasladolHaversine:
         assert motivo_de({"CAUSA_TRASLADO_INSUFICIENTE"}) == "Traslado insuficiente"
         # precedencia: solape gana
         assert motivo_de({"CAUSA_SOLAPE_MISMA_ESCUELA", "CAUSA_TRASLADO_INSUFICIENTE"}) == (
-            "Solape misma escuela"
+            "Incompatibilidad Horaria"
         )
 
     def test_clave_escuela_normalizada(self):

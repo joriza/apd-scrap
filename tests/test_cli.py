@@ -2,8 +2,9 @@
 Tests unitarios para el módulo apd_scrap.cli.commands
 """
 
-import pytest
 import argparse
+
+import pytest
 
 from apd_scrap.cli.commands import create_parser
 

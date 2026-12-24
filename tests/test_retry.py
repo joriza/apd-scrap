@@ -1,14 +1,15 @@
 """Tests para el módulo de reintentos con backoff."""
 
 import time
-import pytest
 from unittest.mock import patch
 
+import pytest
+
 from apd_scrap.utils.retry import (
-    retry_with_backoff,
-    retry_conditionally,
-    RetryError,
     RetryConfig,
+    RetryError,
+    retry_conditionally,
+    retry_with_backoff,
 )
 
 

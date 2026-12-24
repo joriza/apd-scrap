@@ -1,7 +1,8 @@
 """Tests para el módulo de rate limiting."""
 
-import pytest
 from unittest.mock import patch
+
+import pytest
 
 from apd_scrap.utils.rate_limiter import (
     RateLimiter,
