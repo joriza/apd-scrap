@@ -412,6 +412,251 @@ Plan detenido a la espera de resolver las 3 zonas grises de la 6ª ronda.
   disponibilidad; home server stateful como producto principal con
   enriquecimiento). NO se descarta ninguno.
 
+## Resolución 7ª ronda (usuario, 2026-12-23): anomalías y zonas grises del plan
+
+1. **Identidad del docente**: CUIL **opcional**. Se acepta la limitación: datos de
+   docente no automatizables y menos datos en el PDF mientras falte el endpoint
+   de incumbencias. PK operativa = slug del archivo; CUIL = atributo único
+   cuando exista. (Resuelve la contradicción §1/§7/§8.4.)
+2. **Recipiente**: es EL artefacto temporal de ingesta de ofertas de la
+   corrida. Según el flujo, alimenta la tabla ofertas. Nomenclatura única:
+   un solo "recipiente" por corrida; el modo stateless muere con la corrida,
+   el stateful lo vuelca a la tabla. (Resuelve la ambigüedad §3/§7/§8.)
+3. **Persistencia por distrito**: la no-persistencia implica datos que NO se
+   pueden rearmar (actualizar ofertas históricas es costoso en proceso).
+   El informe por docente debe cubrir los distritos activos aunque no estén
+   persistidos: en stateful el informe se arma de tabla ∪ recipiente de la
+   corrida para los distritos no persistibles. (Resuelve el vaciado de
+   informes de distritos sin persistencia.)
+4. **Regla 12 hs**: es un **requisito formal de las ofertas** — deben estar
+   ubicables al menos 12 hs antes de su cierre, es atributo de la oferta y
+   verificable. Si no se cumple, es un **error de carga de la oferta y puede
+   ser recurrida**. No es filtro de calidad del sistema: es una causa de
+   caída/informe con ese motivo, dejando la recursa como acción del docente.
+5. **ige duplicado con datos distintos**: es una **inconsistencia severa de
+   datos** (analogía: dos personas con el mismo número de licencia de
+   conducir) y se analiza **prioritariamente** cuando aparezca. En la
+   corrida: warning de máxima severidad + registro de la anomalía para
+   investigación; no se fija política de conservación a priori.
+6. **Semántica transaccional de la corrida stateful**: adoptar el uso **más
+   seguro** para conservar integridad de datos y correspondencia del informe
+   generado: la tabla nunca se degrada ni borra por un fallo de corrida;
+   los informes se arman solo de datos consistentes (tabla + recipiente
+   completo y verificado). Corrida fallida = reintentar la ingesta sin
+   destruir lo ya persistido válido.
+7. **Techo de paginación**: **detectarlo con certeza antes de usarlo** —
+   no se asume; se observa la respuesta real (rechazo explícito o
+   truncamiento silencioso) y solo con el techo comprobado se aplica el
+   fallback "techo − 20 % aleatorio".
+8. **Duración de corrida**: la lectura de ofertas ocurre en CADA ejecución —
+   pueden ser 1, 2 o muchas corridas por día. Por precaución, cada corrida
+   tiene un **tiempo máximo de ejecución configurado**: si el proceso entra
+   en un loop o por cualquier motivo no finaliza, la corrida se corta y se
+   notifica, en lugar de colgar indefinidamente.
+9. **Orden de filtros del embudo (confirmado)**: materias (antes de
+   combinar) → requisito 12 hs → horarios ocupados → empalme gap 30 min.
+   Cada oferta cae con la **primera causa que aplica**; el informe muestra
+   esa única causa.
+10. **Materias del docente**: si un docente no tiene **al menos una materia
+    autorizada** declarada (modo `incluir` con lista vacía), no hay nada
+    contra lo que comparar: ese estado de docente no tiene sentido — el
+    docente **no recibe informe** y se **notifica para corregir su carga**
+    (incluyendo códigos que no matcheen ninguna incumbencia conocida).
+    En modo `excluir`, lista vacía = no se excluye nada (todas las
+    materias pasan el filtro del docente).
+11. **Oferta sin horario válido**: si la limpieza no puede corregir el
+    horario, la oferta **entra en elegibles con descripción correspondiente
+    en lugar del campo horario**. Así el docente evidencia el error de carga
+    en una materia que le interesa y es viable que la elija. No se descarta
+    por horario ausente.
+12. **Enriquecimiento con postulantes/escalafón**: Fase 2 posterior, dato
+    dependiente de todo lo anterior (CUIL + endpoint); no bloquea el resto
+    del flujo mientras tanto.
+13. **Privacidad del YAML**: en producción el **repo es privado**, por lo que
+    nombre + chat_id + CUIL quedan ocultos. No hace falta .gitignore ni
+    ejemplo-only.
+14. **Momento del informe**: se busca informar **luego del último momento de
+    carga posible, pero no tan tarde que el docente esté durmiendo**. Una
+    oferta puede cambiar en cualquier momento del día (el responsable corrige
+    errores mientras está activa). Impresión del usuario sobre el flujo real:
+    si la oferta ya tiene postulantes y se corrige, **la oferta se anula y
+    se vuelve a cargar con los datos corregidos** — problema para quien ya
+    estaba postulado; se registra como hipótesis de flujo a validar.
+15. **Investigación de carga masiva**: **pendiente** — el usuario aún no
+    sabe cómo descubrir ese límite. Dato empírico disponible: hasta **5000
+    registros por pedido** funcionan. La hipótesis del universo completo en
+    una sola llamada (§9, ronda 6) sigue en investigación manual; sin
+    automatizar consultas masivas hasta validarla.
+
+## Inventario de endpoints (hallazgo DevTools, usuario 2026-12-24)
+
+URLs capturadas al usar la app web. **Revelación central: la API es un
+Apache Solr expuesto directamente** — parámetros `q`, `rows`, `sort`,
+`facet`, `facet.field`, `facet.limit`, `wt=json`, `json.wrf` (JSONP de
+jQuery). No es REST a medida: es un buscador Solr abierto.
+
+Todos contra `https://servicios3.abc.gob.ar/valoracion.docente/api/`:
+
+1. **Listado paginado de ofertas**: `apd.oferta.encabezado/select` con
+   `q=*:*&rows=6&sort=finoferta desc&json.nl=map&wt=json`. La app pide
+   **6 por página**; el tope es decisión del cliente, no de la API
+   (coherente con el dato empírico de 5000 por pedido funcionando).
+2. **Facetas de conteo** (mismo endpoint, `rows=0&facet=true&
+   facet.limit=-1&facet.mincount=1&facet.field=<campo>`): devuelve **solo
+   conteos por agrupamiento** sin leer registros. Campos observados:
+   `descdistrito`, `descnivelmodalidad`, `cargo`, `estado`.
+   Usos para el plan:
+   - Conteo por distrito ANTES de paginar → cantidad exacta de páginas y
+     **detección certera del techo de paginación** (resuelve el punto 7 de
+     la 7ª ronda con una llamada liviana por corrida).
+   - `facet.field=estado` + conteos por distrito → **detección barata de
+     cambios de estado** en la corrida de tarde antes de re-leer volumen.
+3. **JSONP**: `json.wrf=jQuery...` es solo el envoltorio del navegador; el
+   scraper puede usar `wt=json` plano. `sort=finoferta desc` confirma orden
+   por cierre. El filtro por distrito real va probablemente como `fq`
+   (capturar una búsqueda filtrada de la app para confirmarlo).
+
+4. **Paginación confirmada**: `start=6` — offset Solr clásico (start/rows).
+5. **Filtro por distrito confirmado**: `fq=descdistrito:merlo` — filter
+   query aparte, con el valor en minúsculas tal como lo pasa la app.
+6. **`apd.oferta.encabezado/check/offer/?idop=<base64url>`**: el endpoint
+   nuevo capturado al paginar. `idop` es base64url de ids separados por `|`
+   (los `iddetalle` de las 6 ofertas visibles). Devuelve por oferta:
+   `estado`, `iddetalle`, `idoferta`, `postulacion_idganador`,
+   `nombreganador`, `cuilganador`. Probado con un lote real: todas
+   "Anulada" — **coherente con la hipótesis de la 7ª ronda (oferta
+   corregida se anula y recarga)**. Implicancias:
+   - **Frescura de estados barata**: check por lote de ids vigentes en vez
+     de re-leer todo el volumen de Publicadas (afina el punto 8.2/8.3).
+   - **Ganador sin leer postulantes**: `cuilganador`/`nombreganador` en la
+     misma llamada; la detección de adjudicada no depende del endpoint
+     `apd.oferta.postulante`.
+   - Lote no limitado a 6 por diseño (6 es lo que la app muestra; a validar
+     el tamaño máximo real del lote).
+
+7. **Filtro por materia confirmado**: `fq=cargo:"instalaciones y aplicaciones
+   de la energía (ape)"` — el campo Solr es `cargo` y el valor es el
+   **nombre completo del cargo entre comillas** (la UI resuelve el código
+   "APE" al nombre antes de filtrar). Nota para el filtro por materias del
+   docente: el YAML que hoy usa códigos de incumbencia necesitará una
+   tabla código→nombre de cargo, o filtrar por los nombres.
+8. **Análisis de `servado.apd.js`** (guardado en la raíz del proyecto,
+   27 KB). Endpoints adicionales que la app conoce:
+   - **`mis.postulaciones`** (mismo patrón Solr): query
+     `estadopostulacion:ACTIVA AND cuil:<cuil>`, `fl=iddetalle`,
+     `sort=iddetalle desc` — **las postulaciones activas de un docente por
+     su CUIL**. Es la pieza que faltaba para el enriquecimiento "puesto del
+     docente / mis postulaciones" del informe sin necesitar el endpoint de
+     incumbencias: por CUIL se consultan sus postulaciones y el resultado
+     se cruza con `apd.oferta.encabezado` vía `fq=iddetalle:... OR ...`.
+   - **`check/offer` campos adicionales** (confirmado en el JS): también
+     devuelve `fechadesignacion`, `listadoorigenganador` y
+     **`puntajeganador`** — el puntaje del ganador llega en la misma
+     llamada liviana, sin endpoint de escalafón aparte.
+   - **`postulantes?oferta=<>&detalle=<>`**: ruta de la app que genera el
+     listado de postulantes (complementaria a `apd.oferta.postulante/select`
+     que ya usa el scraper; probablemente render HTML/impresión).
+   - **`download?fn=<>&idd=<>&ide=<>`** y **`download/fof/?f=<>`**:
+     descargas de actos/fojas de la oferta (no prioritario para el plan).
+   - **`misaplicaciones6.abc.gob.ar/actos.publicos.digitales/api/cierres`**:
+     catálogo de cierres/marco (usado para poblar combos de modalidad y
+     cierre; útil como catálogo de ciclos).
+   - **`misaplicaciones5.abc.gob.ar/wssAPD/APD/republicar/<b64cuil>/
+     <b64iddetalle>`**: operación **privilegiada** de republicación (con
+     permisos SAD/PI025). El plan NO la usa; registrada solo para el
+     inventario.
+   - Codificación de `idop` en `check/offer`: base64 con reemplazos
+     `=→-`, `/→_`, `+→.` (función `enc` del JS, confirmada).
+   - **No aparece en este JS ningún endpoint de incumbencias/materias
+     autorizadas del docente** — esa pieza sigue pendiente (probablemente
+     viva en `wssAPD` u otra app de misaplicaciones; requeriría explorar
+     esas vistas con sesión).
+9. **Arquitectura confirmada**: la app usa AjaxSolr contra el núcleo
+   `apd.oferta.encabezado/`; todo el filtrado de la UI es `fq` Solr. La
+   hipótesis de carga masiva queda descartada: la app SIEMPRE pagina
+   (rows=6, start=N) y consulta facetas para los conteos — no existe la
+   llamada del universo completo.
+
+10. **Oblea PID de ServaDDo** (hallazgo del usuario 2026-12-24): `http://
+    servicios.abc.gob.ar/servaddo/puntaje.ingreso.docencia/ingreso.servaddo
+    .cfm` con parámetros **base64**: `documento` (DNI), `anio` (ciclo
+    lectivo), `listado` (`oficial`), `tipo` (opcional). Es **la pieza que
+    faltaba para puntajes por incumbencia**:
+    - Respuesta **HTML** (~800 KB, CFM) con datos del docente, títulos con
+      promedios, y **bloques por `cargoarea`** (código de incumbencia) con
+      subpuntajes por `rpi` (`titulo`, `promtitulo`, `cargotitular`), más
+      fecha de actualización por registro.
+    - No existe endpoint JSON de "incumbencias autorizadas": la oblea PID
+      es la fuente oficial — incumbencia + puntaje vigente por DNI/año.
+    - Enlaza también a `titulos_y_cursos/compact/default.cfm` (títulos y
+      cursos completos, mismos parámetros base64).
+    - **Parseo requerido** (validado con la oblea real 2027, 2026-12-24):
+      cada fila de la tabla es `Rama | Área (cargoarea) | Por Título
+      (puntaje base) | componentes... | Por Bon. | **Puntaje Total** |
+      Promedio | Motivo | Fecha`. La unidad correcta es la **FILA**
+      (`cargoarea` + `rama`): la misma incumbencia puntúa distinto según
+      la rama del título habilitante (NTI: 18 en A/E/T con totales 42.35 /
+      39.85 / 38.29; MTM: 15 en A/E/T; EFF: 10). NO se agregan filas de la
+      misma incumbencia. La celda "Puntaje Total" es un td sin atributo
+      `rpi`, siguiente al `rpi="bonificante"`. El servidor exige la cookie
+      anti-caché `z31tst3mp3l` (si no, reenvía la misma página). El
+      extractor corre en memoria y **excluye DNI/CUIL de logs** (dato
+      personal sensible; regla de la 7ª ronda, crítica aquí).
+    - **Validación del usuario (2026-12-24)**: la letra de rama del HTML
+      no define por sí sola el puntaje — la misma asignatura puntúa
+      distinto por rama y hay que cotejar contra la oblea: NTI Artística
+      18/38.29, Secundaria 18/39.85, Técnico Profesional 18/42.35; APE
+      25/49.35 (fila habilitante). Los pares por fila son autoritativos;
+      el extractor usa la letra de rama como identificador interno y no
+      asume el mapeo letra→denominación.
+    - Conecta con el campo reservado `puntajes` del YAML (Fase 1): clave
+      sugerida `(incumbencia, rama)` → `Puntaje Total` de la fila.
+
+11. **Postulantes: bono por distrito de residencia** (dato del usuario
+    2026-12-24, verificado contra la ige 4445751): el **distrito de
+    residencia otorga +5 puntos en la postulación**. El registro de
+    postulante de `apd.oferta.postulante/select` ya lo trae desglosado en
+    campos dedicados: `puntaje` (total), `pun_titu` (puntaje por título)
+    y `pun_res` (bono residencia = 5.0). Implicancia para el informe:
+    al cotejar el puntaje del docente contra los postulantes de una
+    oferta, la comparación debe incluir `pun_res` — un docente con
+    residencia en el distrito de la oferta compite con +5 puntos sobre
+    su puntaje de listado. Otros campos útiles del registro de
+    postulante: `orden` (orden de mérito), `listadoorigen`, `designado`,
+    `estado`, `distritoresidencia`, `pdistrito`.
+
+**Capturas ya realizadas**: JS de la app (guardado y analizado, entrada
+8), búsqueda paginada (`start=`), filtro por distrito y por materia.
+Pendiente: llamada al abrir una oferta individual (detalle completo).
+
+## Próximos pasos documentados (NO ejecutados aún)
+
+Al 2026-12-23, con las resoluciones de la 7ª ronda, el plan queda sin
+contradicciones internas ni zonas grises sin decisión. El orden de trabajo
+sugerido — pendiente de autorización del usuario, nada iniciado —:
+
+1. **Reconciliar** `odd/tasks/multi-docente-fase2.md` con las resoluciones
+   de las rondas 5ª–7ª (identidad CUIL opcional, recipiente único, orden de
+   filtros, timeout de corrida) antes de escribir código nuevo.
+2. **Tareas independientes del núcleo**, candidatas a arrancar primero:
+   - Tiempo máximo de ejecución por corrida (guardia anti-loop, notificación).
+   - Detección con certeza del techo real de paginación (rechazo vs
+     truncamiento) y fallback "techo − 20 % aleatorio".
+   - Pipeline de filtros ordenado: materias → 12 hs → horarios ocupados →
+     gap 30 min, una causa por oferta.
+   - Oferta sin horario corregible: elegible con descripción en el campo
+     horario.
+   - Regla de docente sin materias autorizadas: sin informe + notificación
+     de corrección.
+3. **Dependientes de datos/endpoint** (postergadas):
+   - Enriquecimiento con postulantes y puesto en escalafón (requiere CUIL
+     y endpoint de incumbencias).
+   - Investigación de carga masiva / endpoint del universo de ofertas
+     (DevTools, manual; dato empírico: 5000 por pedido funciona).
+   - Validación del flujo real ante oferta corregida con postulantes
+     (anulación y recarga) — hipótesis a confirmar con evidencia.
+   - Anomalía de ige duplicado: investigar con datos cuando aparezca.
+
 ## Cierre del análisis
 
 1. **Dónde corre el equipo definitivo**: ¿el equipo con BD (estado) es el
