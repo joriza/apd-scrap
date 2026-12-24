@@ -69,6 +69,7 @@ oblea oficial del año vigente (2027). Patrón default: docente id 2
 ## Reglas que ya están decididas (memoria)
 
 - Año de listado de la oblea: MANUAL; el usuario avisa el cambio (vigente 2027).
+- Multi-listado (regla del usuario, 2026-12-24): un docente puede estar inscripto a MÁS de un listado para el mismo año (valores del parámetro `listado` del PID: oficial, 108a, 108b, 108bfines, 108bEncierro, s108a, s108b, 108ainfine, 108binfine, encierro, fines, formacionProfesional*). El techo de incumbencias por año es la UNIÓN de todos los listados en que esté inscripto; detectar por sondeo del endpoint con el DNI. Los informes al docente (automáticos o a pedido) deben informar todos los listados del año.
 - Alta default = datos de la oblea; docente id 1 es caso especial de pruebas.
 - Chat_id: el docente puede pasarlo (variante A) o capturarlo el usuario
   (variante B). El CUIL/chat_id nunca se exponen en informes al docente.
