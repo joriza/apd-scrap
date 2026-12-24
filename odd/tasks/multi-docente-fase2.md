@@ -121,6 +121,16 @@ reporte al final de cada una.
 - L10 (2026-12-24): Etapa 7 completada: apd_scrap/enriquecimiento.py (postulantes por ige + ganador via check/offer un llamado, fallo suave); PDF columna Postul. en elegibles (ANCHOS_ELEGIDOS 8 columnas, 253mm) + copete 'datos al <fecha>'; mis.postulaciones documentado como pendiente de sesion (inventario 12). Smoke real: ige 4455369/4455370 con 6 postulantes y ganadores reales. 5 tests nuevos (499 total).
 - L11 (2026-12-24): Etapa 8 completada: log consolidado por corrida multi-docente (T8.2), diferencial --lectura vs origin/main sin diferencias (T8.1), docs finales (IMPLEMENTACION_FASE2.md, estado del plan). FASE 2 IMPLEMENTADA salvo pendientes: E6 oblea (horario endpoint), mis.postulaciones (sesion). 499 passed; ruff+mypy limpios.
 - L13 (usuario, verbatim): «muesvalo a lo ultimo en el backlog, cada docente conoce sus tiempos ocupados, como no es un endpoint publico, prefiero que esos datos los aporte el docente, con o sin codigo de escuela.» — Decision sobre T7.3 (mis.postulaciones): queda al FINAL del backlog; no se automatiza sesion; los datos propios del docente se cubren con carga manual en el YAML (horarios_ocupados v2 ya soporta bloques {dia, horario, escuela} con escuela opcional). T7.3 pasa a pendiente de decision futura, no trabajo ejecutable.
+- L15 (usuario, verbatim): «aclaración debe tomar mi puntaje 2026. No lo
+  perista, pero si lo hace que sea solo como un histórico, el año ya
+  termina y no se va a utilizar» — comparación de escalafón con oblea
+  del ciclo EN CURSO de las postulaciones (oblea_anio en config.yaml,
+  default 2026); el artefacto docentes/obleas/*-2026.json queda solo
+  histórico (gitignored, sin refresh). Verificaciones del usuario
+  contra datos reales: postulación ganada EIN/EAU/CYA A 2026 = 41.79
+  (match exacto oblea 2026); ige 4445751 IAF/E = oblea 25.84 + bono 5
+  (pun_res real) = 30.84 designado. Reglas confirmadas: oblea SIN bono;
+  ciclo de la oblea debe coincidir con el ciclo de la oferta.
 - L14 (2026-12-26): T7.2 completada: apd_scrap/escalafon.py (indice
   (cargoarea, nivel) desde el artefacto JSON de oblea;
   descnivelmodalidad de la oferta mapea al prefijo de la denominacion,

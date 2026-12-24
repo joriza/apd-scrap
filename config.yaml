@@ -38,6 +38,10 @@ traslados_activos: false
 # anti-loop): al vencer, la corrida se corta y notifica por Telegram.
 # 0 = sin límite (no recomendado).
 max_duracion_corrida_min: 120
+# Ciclo lectivo de la oblea para la comparación de escalafón (T7.2).
+# Decisión del usuario 2026-12-26: usar la oblea del ciclo EN CURSO de las
+# postulaciones; el artefacto del año que termina queda solo como histórico.
+oblea_anio: 2026
 
 # Output Configuration
 output:

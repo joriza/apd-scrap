@@ -624,13 +624,22 @@ class ScrapingPipeline:
                             continue
 
                         # S14: enriquecer elegibles con postulantes/ganador
-                        # T7.2: escalafón con oblea si hay artefacto cargado
+                        # T7.2: escalafón con oblea si hay artefacto cargado.
+                        # Anio de la oblea: config `oblea_anio` (default 2026,
+                        # decisión del usuario 2026-12-26: las postulaciones
+                        # vigentes se rigen por la oblea del ciclo en curso;
+                        # el artefacto del año que termina queda histórico).
                         indice_oblea = None
                         try:
+                            from apd_scrap.config import Config
                             from apd_scrap.escalafon import cargar_filas_oblea, indice_puntajes
 
+                            cfg_obj = getattr(self, "config", None) or Config()
+                            anio_oblea = str(
+                                (getattr(cfg_obj, "_config", {}) or {}).get("oblea_anio", 2026)
+                            )
                             slug_ob = self._slug_docente(docente.nombre)
-                            ruta_ob = Path("docentes/obleas") / f"{slug_ob}-2027.json"
+                            ruta_ob = Path("docentes/obleas") / f"{slug_ob}-{anio_oblea}.json"
                             filas_ob = cargar_filas_oblea(ruta_ob)
                             if filas_ob:
                                 indice_oblea = indice_puntajes(filas_ob)
