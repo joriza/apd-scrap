@@ -6,6 +6,7 @@ la API de ofertas educativas del sistema APD.
 """
 
 import json
+from collections.abc import Iterable
 from typing import Any, Optional
 
 import requests
@@ -203,6 +204,136 @@ class APDScraper(LoggerMixin):
         total = int(data.get("response", {}).get("numFound", 0))
         self.logger.debug(f"Total de registros encontrados: {total}")
         return total
+
+    def fetch_faceta_distritos(self, estado: Optional[str] = None) -> dict[str, int]:
+        """Conteo de ofertas por distrito vía faceta Solr (Fase 2, S4).
+
+        Una llamada liviana (rows=0) sin leer registros: la cantidad
+        exacta por distrito antes de paginar define las páginas y permite
+        detectar el techo de paginación con certeza.
+
+        Args:
+            estado: Filtro server-side opcional (ej. 'publicada').
+
+        Returns:
+            Dict con códigos de distrito normalizados a MAYÚSCULAS y su
+            cantidad de ofertas. Los distritos con 0 ofertas se omiten.
+        """
+        params: dict[str, Any] = {
+            "q": "*:*",
+            "rows": 0,
+            "facet": "true",
+            "facet.field": "descdistrito",
+            "facet.limit": -1,
+            "facet.mincount": 1,
+            "json.nl": "map",
+            "wt": "json",
+        }
+        if estado:
+            params["fq"] = f"estado:{estado.lower()}"
+        data = self._fetch_data(params)
+        campos = data.get("facet_counts", {}).get("facet_fields", {}).get("descdistrito", {})
+        conteos = {str(k).upper(): int(v) for k, v in campos.items() if int(v) > 0}
+        self.logger.debug("Faceta por distrito (%s): %d distritos", estado, len(conteos))
+        return conteos
+
+    def fetch_bloque(
+        self,
+        distrito: str,
+        start: int,
+        rows: int,
+        estado: Optional[str] = None,
+    ) -> tuple[int, list[dict[str, Any]]]:
+        """Lee un bloque paginado de ofertas (Fase 2, ingesta en bloques).
+
+        Args:
+            distrito: Distrito ya normalizado a mayúsculas.
+            start: Offset Solr del primer registro del bloque.
+            rows: Cantidad de registros a pedir.
+            estado: Filtro server-side opcional.
+
+        Returns:
+            (numFound del distrito/filtro, docs del bloque).
+        """
+        params = self.config.get_api_query_params(distrito, rows=rows, estado=estado)
+        params["start"] = start
+        data = self._fetch_data(params)
+        resp = data.get("response", {})
+        return int(resp.get("numFound", 0)), resp.get("docs", [])
+
+    @staticmethod
+    def _enc_idop(iddetalles: Iterable[int]) -> str:
+        """Codifica ids para check/offer: base64 con =→-, /→_, +→. (S9).
+
+        Formato observado en la app (servado.apd.js, función enc).
+        """
+        import base64
+
+        crudo = "|".join(str(int(i)) for i in iddetalles)
+        return (
+            base64.b64encode(crudo.encode())
+            .decode()
+            .replace("=", "-")
+            .replace("/", "_")
+            .replace("+", ".")
+        )
+
+    def _sesion_check_offer(self) -> requests.Session:
+        """Sesión dedicada para check/offer (cacheada).
+
+        El endpoint de check/offer exige ciphers legacy (SECLEVEL=1):
+        verificado 2026-12-24, falla con el adaptador de las ofertas y
+        funciona con LegacyHttpAdapter (mismo patrón que postulantes).
+        """
+        session = getattr(self, "_check_offer_session", None)
+        if session is None:
+            from apd_scrap.utils.ssl_adapter import LegacyHttpAdapter
+
+            session = requests.Session()
+            session.mount("https://", LegacyHttpAdapter())
+            self._check_offer_session = session
+        return session
+
+    @retry_with_backoff(
+        max_retries=3,
+        initial_delay=2.0,
+        max_delay=30.0,
+        exceptions=(
+            requests.Timeout,
+            requests.ConnectionError,
+            requests.exceptions.RequestException,
+        ),
+    )
+    def _fetch_check_offer_lote(self, url: str, params: dict[str, Any]) -> Any:
+        """Una llamada a check/offer con rate limit y reintentos."""
+        self.rate_limiter.wait_if_needed()
+        response = self._sesion_check_offer().get(
+            url, params=params, timeout=self.config.API_TIMEOUT
+        )
+        response.raise_for_status()
+        return json_desde_content(response)
+
+    def fetch_check_offer(self, iddetalles: Iterable[int]) -> list[dict[str, Any]]:
+        """Estado y ganador de un lote de ofertas vía check/offer (S9).
+
+        Una llamada liviana por lote de CHECK_OFFER_LOTE ids: devuelve por
+        oferta estado, iddetalle, idoferta, postulacion_idganador,
+        nombreganador, cuilganador y puntajeganador cuando hay ganador.
+        Reemplaza la re-lectura completa para frescura de estados.
+        """
+        from apd_scrap.stateful import CHECK_OFFER_LOTE
+
+        ids = [int(i) for i in iddetalles]
+        url = self.config.API_BASE_URL.rsplit("/", 1)[0] + "/check/offer/"
+        resultado: list[dict[str, Any]] = []
+        for i in range(0, len(ids), CHECK_OFFER_LOTE):
+            lote = ids[i : i + CHECK_OFFER_LOTE]
+            data = self._fetch_check_offer_lote(url, {"idop": self._enc_idop(lote)})
+            if isinstance(data, list):
+                resultado.extend(data)
+            else:
+                self.logger.warning("check/offer devolvió una respuesta inesperada para un lote")
+        return resultado
 
     def fetch_all_records(
         self,

@@ -72,6 +72,27 @@ class Notificador:
         )
         return self._enviar_texto(texto)
 
+    def sin_ofertas_materias(self, distrito: str, publicadas: int = 0) -> bool:
+        """Latido diferenciado: hay ofertas pero ninguna de sus materias (S11).
+
+        El copete muestra las Publicadas REALES del distrito (no ceros) para
+        que el docente vea que el servicio está funcionando y que el filtro
+        de sus materias fue lo que vació el resultado.
+        """
+        fecha = datetime.now().strftime("%Y-%m-%d")
+        texto = construir_caption(fecha, distrito, 0, 0, 0, publicadas)
+        texto += " — hay ofertas Publicadas, pero ninguna de tus materias"
+        return self._enviar_texto(texto)
+
+    def timeout_corrida(self, minutos: float, contexto: str = "") -> bool:
+        """La guardia de corrida cortó el proceso por tiempo máximo (S6)."""
+        ctx = f" ({contexto})" if contexto else ""
+        texto = (
+            f"⏱️ La corrida{ctx} superó su tiempo máximo de {minutos:.0f} min "
+            "y fue cortada por la guardia anti-loop. Revisar logs."
+        )
+        return self._enviar_texto(texto)
+
     def sin_ofertas(self, distrito: str) -> bool:
         """Latido de actividad: dias sin ofertas activas igual notifican."""
         fecha = datetime.now().strftime("%Y-%m-%d")

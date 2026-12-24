@@ -1,0 +1,315 @@
+# docentes/1.yaml — docente id 1 (el usuario)
+# Fusion de izaguirre.yaml (Fase 1) + 1.yaml (Fase 2): 2026-12-24.
+# Esquema v2 (docs/PLAN_FASE2_ETAPAS.md, Etapa 3).
+nombre: "Jorge Izaguirre"
+cuil: "20217355827"                # dato del docente; excluido de logs
+chat_id: 942975546
+distritos:
+  - codigo: MERLO
+    activo: true
+
+materias:
+  - "*RA"
+  - "*TM"
+  - "+3Z"
+  - "+4I"
+  - "+5L"
+  - "+5O"
+  - "+6D"
+  - "-4I"
+  - "-8L"
+  - "-8O"
+  - "-Q3"
+  - "/HO"
+  - "/LA"
+  - "/MS"
+  - "/PA"
+  - "/RA"
+  - "/TM"
+  - AAE
+  - AAG
+  - ADW
+  - APE
+  - BDD
+  - C3Z
+  - C4I
+  - CBP
+  - CDE
+  - CDL
+  - CDR
+  - CEN
+  - CMA
+  - CME
+  - CPR
+  - CUU
+  - CYA
+  - CZ3
+  - CZD
+  - CZZ
+  - DAC
+  - DPD
+  - DTA
+  - DTE
+  - DWD
+  - DWE
+  - EAL
+  - EAU
+  - ECP
+  - EEM
+  - EER
+  - EFF
+  - EIN
+  - ELD
+  - ELI
+  - EME
+  - EMI
+  - EMQ
+  - ENS
+  - ESQ
+  - EYE
+  - FCM
+  - FIS
+  - FQA
+  - GAD
+  - GER
+  - IAF
+  - IBT
+  - ICM
+  - IDA
+  - IE
+  - IEF
+  - IHA
+  - IHD
+  - IIM
+  - IMC
+  - IMO
+  - IMR
+  - IMU
+  - IND
+  - INM
+  - INS
+  - INT
+  - IOO
+  - IPP
+  - IRI
+  - ISC
+  - J3Z
+  - J4I
+  - JAM
+  - JBA
+  - JBP
+  - JCD
+  - JDL
+  - JFI
+  - JIC
+  - JIE
+  - JIF
+  - JJS
+  - JLM
+  - JLP
+  - JMA
+  - JOM
+  - JOS
+  - JPK
+  - JSP
+  - JUU
+  - JZ3
+  - JZD
+  - JZZ
+  - LAP
+  - LCC
+  - LDB
+  - LDW
+  - LEE
+  - LEI
+  - LHW
+  - LME
+  - LPR
+  - LRI
+  - LSO
+  - LT1
+  - LT2
+  - LTE
+  - LTR
+  - LTS
+  - MAE
+  - MAQ
+  - MCA
+  - MCC
+  - MCE
+  - MCI
+  - MDI
+  - MDS
+  - MEA
+  - MEE
+  - MEF
+  - MEM
+  - MEN
+  - MIN
+  - MIS
+  - MME
+  - MMO
+  - MMT
+  - MOE
+  - MOS
+  - MOX
+  - MQE
+  - MSE
+  - MTM
+  - MYA
+  - MYS
+  - NIA
+  - NIC
+  - NTI
+  - OFQ
+  - OI
+  - OIS
+  - OME
+  - OMM
+  - OPE
+  - OPM
+  - OTR
+  - OUG
+  - OYM
+  - OYV
+  - PCE
+  - PCS
+  - PCT
+  - PD4
+  - PD5
+  - PD6
+  - PDN
+  - PDS
+  - PIA
+  - PLI
+  - PMI
+  - PMO
+  - POO
+  - PPI
+  - PPQ
+  - PPR
+  - PPU
+  - PPV
+  - PQP
+  - PQT
+  - PRA
+  - PRM
+  - PRN
+  - PSR
+  - PT1
+  - PWD
+  - PYD
+  - PYR
+  - PYY
+  - REM
+  - RGG
+  - RMA
+  - RMO
+  - RPG
+  - SA
+  - SCT
+  - SD
+  - SEE
+  - SGA
+  - SHN
+  - SI
+  - SLE
+  - SM
+  - SP
+  - SS
+  - ST1
+  - ST2
+  - ST4
+  - STR
+  - STS
+  - TAM
+  - TAN
+  - TCN
+  - TCO
+  - TCT
+  - TDN
+  - TEM
+  - TER
+  - TET
+  - TGM
+  - TGS
+  - TIC
+  - TLI
+  - TLM
+  - TML
+  - TMT
+  - TQG
+  - TTM
+  - UYC
+  - VEN
+  - VMA
+  - WAS
+  - WIF
+  - WLA
+  - WMT
+  - WOP
+  - WPB
+  - WSL
+  - WTM
+  - WTR
+  - WUU
+  - YFF
+  - YLI
+  - YNM
+materias_modo: incluir
+
+# Sincronización NO standard (una sola vez, pedido del usuario 2026-12-24):
+# materias actuales quedan activas; las nuevas de la oblea 2027 (ServaDDo,
+# DNI id 1, listado oficial) se registran aquí como excluidas para no
+# alterar la cantidad activa. La oblea es fuente de verdad (techo); estas
+# exclusiones son capa de elección y NO se pisan al sincronizar.
+materias_excluidas:                 # nuevas en oblea 2027, no activas
+  - /PR                             # Preceptor
+  - AM
+  - CCD                             # Construcción de Ciudadanía
+  - IEM
+  - MAP
+  - MCS
+
+prioridad: 1                       # docente 1: orden mas alto
+activo: true
+
+# Ocupacion actual (formato bloques de ActosPublicos, 11 bloques)
+horarios_ocupados:
+  - dia: LUN
+    horario: "08:30-12:30"
+    escuela: MS0005
+  - dia: MAR
+    horario: "09:30-12:30"
+    escuela: MS0005
+  - dia: MAR
+    horario: "13:00-15:00"
+    escuela: MT0003
+  - dia: MIE
+    horario: "07:15-10:15"
+    escuela: MS0009
+  - dia: MIE
+    horario: "17:30-21:30"
+    escuela: MT0003
+  - dia: JUE
+    horario: "17:30-21:30"
+    escuela: MT0003
+  - dia: VIE
+    horario: "07:40-10:40"
+    escuela: MS0005
+  - dia: VIE
+    horario: "16:00-18:00"
+    escuela: MS0004
+  - dia: VIE
+    horario: "18:30-19:05"
+    escuela: DM0461
+  - dia: VIE
+    horario: "19:50-21:00"
+    escuela: DM0461
+  - dia: VIE
+    horario: "21:35-22:10"
+    escuela: DM0461
+
+# puntajes: se llena desde la oblea de ServaDDo (Etapa 6)
+puntajes: {}
+domicilio: {}

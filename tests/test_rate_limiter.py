@@ -1,8 +1,8 @@
 """Tests para el módulo de rate limiting."""
 
-import time
-import pytest
 from unittest.mock import patch
+
+import pytest
 
 from apd_scrap.utils.rate_limiter import (
     RateLimiter,
@@ -238,6 +238,7 @@ class TestRateLimitDecorator:
             call_count += 1
             return call_count
 
+        result = None
         for _ in range(5):
             result = my_function()
 

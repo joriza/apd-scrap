@@ -24,6 +24,21 @@ logging:
 lectura:
   reintentos_corrida_min: [5, 15, 30]
 
+# Fase 2 multi-docente:
+# Distritos con persistencia completa en BD (historial, estados,
+# postulantes); el resto = lectura efímera (solo informes).
+persistencia_distritos: ["MERLO"]
+
+# Capa de traslados haversine (distancia domicilio-escuela): OFF por
+# decisión de la 6ª ronda (embudo simplificado a solapes + gap 30 min).
+# El módulo y los tests se conservan para reactivación futura.
+traslados_activos: false
+
+# Tiempo máximo de ejecución de cada corrida en minutos (guardia
+# anti-loop): al vencer, la corrida se corta y notifica por Telegram.
+# 0 = sin límite (no recomendado).
+max_duracion_corrida_min: 120
+
 # Output Configuration
 output:
   directory: "."

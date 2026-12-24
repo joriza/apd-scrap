@@ -1,13 +1,15 @@
 """Tests para el módulo de validaciones."""
 
+from typing import Any
+
 import pytest
 
 from apd_scrap.utils.validators import (
-    Validators,
     ValidationError,
+    Validators,
     validate_cuil,
-    validate_ige,
     validate_distrito,
+    validate_ige,
 )
 
 
@@ -57,12 +59,14 @@ class TestValidateCuil:
     def test_invalid_cuil_none(self):
         """Rechaza CUIL None."""
         with pytest.raises(ValidationError, match="debe ser una cadena"):
-            Validators.validate_cuil(None)
+            valor: Any = None
+            Validators.validate_cuil(valor)
 
     def test_invalid_cuil_not_string(self):
         """Rechaza CUIL no string."""
         with pytest.raises(ValidationError, match="debe ser una cadena"):
-            Validators.validate_cuil(12345678901)
+            valor_num: Any = 12345678901
+            Validators.validate_cuil(valor_num)
 
     def test_invalid_cuil_too_short(self):
         """Rechaza CUIL muy corto."""
@@ -166,12 +170,14 @@ class TestValidateDistrito:
     def test_invalid_distrito_none(self):
         """Rechaza distrito None."""
         with pytest.raises(ValidationError, match="debe ser una cadena"):
-            Validators.validate_distrito(None)
+            valor: Any = None
+            Validators.validate_distrito(valor)
 
     def test_invalid_distrito_not_string(self):
         """Rechaza distrito no string."""
         with pytest.raises(ValidationError, match="debe ser una cadena"):
-            Validators.validate_distrito(123)
+            valor_num: Any = 123
+            Validators.validate_distrito(valor_num)
 
     def test_invalid_distrito_only_spaces(self):
         """Rechaza distrito solo espacios."""
@@ -207,7 +213,8 @@ class TestValidateEstado:
     def test_invalid_estado_none(self):
         """Rechaza estado None."""
         with pytest.raises(ValidationError, match="debe ser una cadena"):
-            Validators.validate_estado(None)
+            valor_: Any = None
+            Validators.validate_estado(valor_)
 
     def test_invalid_estado_lowercase_publicada(self):
         """Rechaza estado en minúsculas (case sensitive)."""
@@ -247,7 +254,8 @@ class TestValidateDesignado:
     def test_invalid_designado_none(self):
         """Rechaza designado None."""
         with pytest.raises(ValidationError, match="debe ser una cadena"):
-            Validators.validate_designado(None)
+            valor_: Any = None
+            Validators.validate_designado(valor_)
 
     def test_invalid_designado_x(self):
         """Rechaza designado X."""

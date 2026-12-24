@@ -4,7 +4,10 @@ Reglas definidas por el usuario (2026-12-21, docs semántica de estados):
 - DESIGNADA / RENUNCIADA: 1 designado. 0 = REVISAR (posible asignación
   externa); >=2 = ERROR (regla estructural: cero casos en toda la BD).
 - Publicada / Desierta / Finalizada: 0 designados. >0 = ERROR (oferta
-  activa con designado).
+  activa con designado). Caso confirmado con el usuario (2026-12-24):
+  ige 3802530 (MORÓN) figura Desierta con 1 designado también en la
+  app oficial — anomalía real de la plataforma, el ERROR es el
+  comportamiento esperado del validador, no un defecto.
 - Anulada: sin regla (puede tener designado por anulación posterior).
 - Cerrada: sin regla (semántica aún desconocida, 7 casos).
 
@@ -102,9 +105,7 @@ def auditar(con: sqlite3.Connection) -> dict[str, Any]:
 def auditar_filtrado(con: sqlite3.Connection, distrito: str) -> dict[str, Any]:
     """Audita solo las ofertas de un distrito (recalcula OK dentro del filtro)."""
     rep = auditar(con)
-    iges = {r[0] for r in con.execute(
-        "SELECT ige FROM ofertas WHERE descdistrito=?", (distrito,)
-    )}
+    iges = {r[0] for r in con.execute("SELECT ige FROM ofertas WHERE descdistrito=?", (distrito,))}
     filtradas: dict[str, Any] = {
         "errores": [d for d in rep["errores"] if d["ige"] in iges],
         "revisar": [d for d in rep["revisar"] if d["ige"] in iges],
@@ -116,6 +117,44 @@ def auditar_filtrado(con: sqlite3.Connection, distrito: str) -> dict[str, Any]:
         len(filtradas["errores"]) + len(filtradas["revisar"]) + filtradas["ok"]
     )
     return filtradas
+
+
+MAX_REVISAR_DETALLE = 20  # REVISAR listadas por alerta; el resto, solo conteo
+
+
+def registrar_alertas(rep: dict[str, Any], distrito: str) -> None:
+    """Deja las alertas del validador en el log unificado (apd_scrap.log).
+
+    Cada línea lleva el prefijo ALERTA-VALIDADOR para poder filtrar con
+    grep sin depender de la consola de la corrida (que en ejecución
+    automática se pierde). Los ERROR se listan siempre; REVISAR hasta
+    MAX_REVISAR_DETALLE y el resto como conteo.
+    """
+    log = logging.getLogger("apd_scrap.validador")
+    log.info(
+        "ALERTA-VALIDADOR [%s] Verificadas %d | OK %d | Errores %d | Revisar %d | No verificables %d",
+        distrito,
+        rep["verificadas"],
+        rep["ok"],
+        len(rep["errores"]),
+        len(rep["revisar"]),
+        len(rep["no_verificables"]),
+    )
+    for e in rep["errores"]:
+        log.warning(
+            "ALERTA-VALIDADOR [%s] ERROR %s  %s: %s", distrito, e["ige"], e["estado"], e["detalle"]
+        )
+    for r in rep["revisar"][:MAX_REVISAR_DETALLE]:
+        log.warning(
+            "ALERTA-VALIDADOR [%s] REVISAR %s  %s: sin designado", distrito, r["ige"], r["estado"]
+        )
+    if len(rep["revisar"]) > MAX_REVISAR_DETALLE:
+        log.warning(
+            "ALERTA-VALIDADOR [%s] ... y %d REVISAR más (ver python -m apd_scrap.validador -d %s --json)",
+            distrito,
+            len(rep["revisar"]) - MAX_REVISAR_DETALLE,
+            distrito,
+        )
 
 
 def main() -> int:
@@ -151,6 +190,7 @@ def main() -> int:
         log.info("  ERROR   %s  %s: %s", e["ige"], e["estado"], e["detalle"])
     for r in rep["revisar"]:
         log.info("  REVISAR %s  %s: sin designado", r["ige"], r["estado"])
+    registrar_alertas(rep, args.distrito or "TODOS")
     return 0 if not rep["errores"] else 1
 
 

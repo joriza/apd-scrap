@@ -1,0 +1,166 @@
+# docentes/2.yaml — docente id 2
+# Esquema v2 (docs/PLAN_FASE2_ETAPAS.md, Etapa 3).
+# nombre según la oblea oficial 2027 (MIRANDA VAZQUEZ ELIAS PATRICIO,
+# doc 92406190); primera inscripción del docente en el listado oficial.
+# El chat_id es de PRUEBA: la cuenta de Telegram ("Noemi Sierra") pertenece a
+# otra persona y solo se usa para verificar los envíos internos.
+nombre: "MIRANDA VAZQUEZ ELIAS PATRICIO"
+cuil: "20924061902"                # dato del docente; excluido de logs
+# chat_id obtenido via getUpdates tras /start del docente (2026-12-26)
+# NOTA (usuario, 2026-12-26): chat_id de PRUEBA interna; el docente real
+# (CUIL 20924061902) pasará su propio chat_id más adelante. Reemplazar.
+chat_id: 1239394691
+distritos:
+  - codigo: MERLO
+    # residencia: Merlo -> aplica bono pun_res +5 en postulaciones
+    activo: true
+  - codigo: MORENO
+    # distritos solicitados segun la oblea oficial 2027
+    activo: true
+  - codigo: ITUZAINGO
+    activo: true
+# materias segun la oblea oficial 2027 (109 codigos;
+# fuente: portal PID, doc 92406190)
+materias:
+  - "+5L"
+  - "+5O"
+  - "/PA"
+  - "/PR"
+  - APE
+  - CCD
+  - CDE
+  - CDL
+  - CEN
+  - CMA
+  - CME
+  - CYA
+  - DAC
+  - DTA
+  - DTE
+  - EAL
+  - EAU
+  - EEM
+  - EER
+  - EIN
+  - ELD
+  - EME
+  - EMI
+  - EMQ
+  - ENS
+  - EYE
+  - GAD
+  - GER
+  - IBT
+  - IE
+  - IEM
+  - IIM
+  - IMO
+  - IMU
+  - LCC
+  - LEI
+  - LME
+  - "LT1"
+  - LTE
+  - LTR
+  - LTS
+  - MAE
+  - MAQ
+  - MCA
+  - MCI
+  - MEA
+  - MEE
+  - MEF
+  - MEM
+  - MEN
+  - MIN
+  - MIS
+  - MME
+  - MMO
+  - MMT
+  - MOE
+  - MOS
+  - MOX
+  - MQE
+  - MYA
+  - NIA
+  - NIC
+  - OME
+  - OMM
+  - OPM
+  - OTR
+  - OYV
+  - PCE
+  - PCS
+  - PCT
+  - "PD4"
+  - "PD5"
+  - "PD6"
+  - PDN
+  - PMI
+  - PMO
+  - PPR
+  - PRA
+  - PRM
+  - PRN
+  - PYD
+  - REM
+  - RGG
+  - RMA
+  - RMO
+  - SA
+  - SEE
+  - SHN
+  - SI
+  - SLE
+  - SM
+  - SS
+  - "ST1"
+  - "ST2"
+  - STR
+  - STS
+  - TAM
+  - TCO
+  - TDN
+  - TEM
+  - TER
+  - TET
+  - TGM
+  - TML
+  - TMT
+  - TTM
+  - UYC
+  - VEN
+  - VMA
+materias_modo: incluir
+# explicitar materias_modo recien al cargar materias de la oblea
+prioridad: 2
+activo: true
+
+# Horarios ocupados actuales (ocupación real; estructura extendida
+# propuesta para el loader v2: entrada por franja con escuela y materia):
+horarios_ocupados:
+  lunes:
+    - desde: "13:00"
+      hasta: "17:10"
+      escuela: "0073MT0002"
+      # nota del usuario: parece un error, pero ocupe el horario mientras tanto
+      materia: IAE
+  martes:
+    - desde: "12:50"
+      hasta: "17:10"
+      escuela: "0136MT0002"
+      materia: PRM
+  jueves:
+    - desde: "20:10"
+      hasta: "22:20"
+      escuela: "0073MT0002"
+      materia: SHN
+  viernes:
+    - desde: "15:10"
+      hasta: "17:20"
+      escuela: "0073MT0002"
+      materia: CME
+
+# residencia: Merlo (para matriz de traslados futura)
+domicilio: {}
+puntajes: {}

@@ -6,13 +6,12 @@ en todos los niveles y componentes.
 """
 
 import sys
-import os
 from pathlib import Path
 
 # Agregar el directorio raíz al path
 sys.path.insert(0, str(Path(__file__).parent))
 
-from apd_scrap.utils.logging import setup_logging, get_logger, LoggerMixin
+from apd_scrap.utils.logging import LoggerMixin, get_logger, setup_logging
 
 
 def test_basic_logging():

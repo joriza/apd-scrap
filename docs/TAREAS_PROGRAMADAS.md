@@ -1,7 +1,26 @@
 # Tareas programadas y automatizaciones
 
 Todo lo que corre solo en este proyecto, dónde se registra y cómo operarlo.
-Última actualización: 2026-12-21.
+Última actualización: 2026-12-24.
+
+## Home server (secundario): acceso y administración
+
+El agente (Pi) **configuró y administra el home server en sesiones
+anteriores** (despliegue setiembre 2026: clon `~/apd-scrap-repo` + symlink,
+timers systemd de usuario `apd-update.timer` cada 15 min `--ff-only` y
+`apd-reporte.timer`; `.env` con credenciales preservado) y **tiene acceso
+SSH sin clave desde esta PC**:
+
+- Conexión: `ssh javier@192.168.1.200` (IP fija definida por el usuario;
+  usuario Linux `javier`; hostname `homeserver`). Otros usuarios (root,
+  jorge, etc.) NO autentican.
+- Distribución: Ubuntu mínima — sin CLI `sqlite3` ni cron; usar
+  `python3` (sqlite3 incluido) y systemd timers.
+- El proyecto NO está expuesto por Samba (solo `media` y `public`).
+- Sincronización de BD al server (modo (b) del diseño, dump + scp +
+  restauración en `~/apd_remota.db`): procedimiento validado el
+  2026-12-24 (ver memoria `homeserver-sincronizacion-bd`), pendiente de
+  formalizarse como comando `--restaurar` (backlog).
 
 ## Resumen
 

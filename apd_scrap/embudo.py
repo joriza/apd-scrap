@@ -18,11 +18,15 @@ Parser v3 de horarios: minutos opcionales en cada lado del rango
 (`20 A 20:50`) y hora compacta de 4 dígitos (`0940` = 09:40).
 """
 
+import logging
 import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
+from datetime import datetime
 from typing import Any, Optional
 
 from apd_scrap.database.schema import ASIGNATURAS_AUTORIZADAS
+
+logger = logging.getLogger("apd_scrap")
 
 GAP_MIN = 30
 DIAS = ["lunes", "martes", "miercoles", "jueves", "viernes", "sabado"]
@@ -37,6 +41,14 @@ RANGO_HORAS = re.compile(r"(\d{1,2})\s*(?:a|A|-|al)\s*(\d{1,2})", re.IGNORECASE)
 Franja = tuple[int, int]
 Franjas = dict[str, list[Franja]]
 
+def _clave_escuela(escuela: str) -> str:
+    """Identidad de escuela para comparar solapes: últimas 6 letras.
+
+    La API trae '0136DM0453' (código + sede); el código de escuela real
+    es el sufijo (formato ActosPublicos). Cadenas cortas quedan iguales.
+    """
+    s = (escuela or "").strip()
+    return s[-6:] if len(s) > 6 else s
 
 def parse_rango(txt: Optional[str]) -> Optional[list[Franja]]:
     """Devuelve lista de (inicio_min, fin_min) del día, o None si ilegible."""
@@ -71,7 +83,6 @@ def parse_rango(txt: Optional[str]) -> Optional[list[Franja]]:
         franjas.append((ini, fin))
     return franjas or None
 
-
 def franjas_de(row: Mapping[str, Any]) -> Optional[Franjas]:
     """Franjas por día de una oferta, o None si alguna es ilegible."""
     dias: Franjas = {}
@@ -84,7 +95,6 @@ def franjas_de(row: Mapping[str, Any]) -> Optional[Franjas]:
             if p:
                 dias[d] = p
     return dias if dias else None
-
 
 def hueco_mismo_dia(fa: Franjas, fb: Franjas) -> tuple[bool, Optional[int]]:
     """(solapa, mejor_hueco) considerando SOLO días compartidos."""
@@ -101,29 +111,106 @@ def hueco_mismo_dia(fa: Franjas, fb: Franjas) -> tuple[bool, Optional[int]]:
                         mejor = gap
     return solapa_algo, mejor
 
-
 def motivo_de(causas: set[str]) -> str:
-    """Un solo Motivo por caída: precedencia solape > traslado > ilegible."""
+    """Un solo Motivo por caída: precedencia 12hs > solape > traslado > ilegible."""
+    if "CAUSA_PUBLICACION_12HS" in causas:
+        return "Publicada < 12 hs"
     if "CAUSA_SOLAPE_MISMA_ESCUELA" in causas:
-        return "Solape misma escuela"
+        return "Incompatibilidad Horaria"
     if "CAUSA_SOLAPE_DISTINTA" in causas:
-        return "Solape escuela distinta"
+        return "Incompatibilidad Horaria"
+    if "CAUSA_TRASLADO_INSUFICIENTE" in causas:
+        return "Traslado insuficiente"
     if "CAUSA_TRASLADO_MENOR_30" in causas:
         return "Traslado < 30 min"
     return "Horario ilegible"
 
+_FORMATOS_FECHA = (
+    "%Y-%m-%d %H:%M:%S.%f",
+    "%Y-%m-%d %H:%M:%S",
+    "%Y-%m-%dT%H:%M:%S",
+    "%d/%m/%Y %H:%M",
+    "%d/%m/%Y",
+)
+
+def _parse_fecha(valor: Any) -> Optional[datetime]:
+    """Parsea fechas de la API en los formatos observados; None si no puede."""
+    if not valor:
+        return None
+    t = str(valor).strip()
+    for fmt in _FORMATOS_FECHA:
+        try:
+            return datetime.strptime(t, fmt)
+        except ValueError:
+            continue
+    try:
+        return datetime.fromisoformat(t)
+    except ValueError:
+        return None
+
+def publicada_12hs(row: Mapping[str, Any], horas: int = 12) -> bool:
+    """Requisito formal de la oferta: publicada >= 12 hs antes de cerrar (S10).
+
+    Es atributo de la oferta, verificable con iniciooferta/finoferta; su
+    incumplimiento es un error de carga recurrible por el docente. Si los
+    campos no son verificables, NO se descarta (fail-open, debug) hasta
+    validar los formatos reales de la API.
+    """
+    inicio = _parse_fecha(row.get("iniciooferta"))
+    fin = _parse_fecha(row.get("finoferta"))
+    if inicio is not None:
+        inicio = inicio.replace(tzinfo=None)  # mezcla naive/aware rompe la resta
+    if fin is not None:
+        fin = fin.replace(tzinfo=None)
+    if inicio is None or fin is None:
+        logger.debug(
+            "12 hs: fechas no verificables para ige=%s (%r/%r)",
+            row.get("ige"),
+            row.get("iniciooferta"),
+            row.get("finoferta"),
+        )
+        return True
+    return (fin - inicio).total_seconds() >= horas * 3600
+
+def materias_efectivas(
+    materias: Iterable[str],
+    modo: str,
+    piso: set[str] | tuple[str, ...] = ASIGNATURAS_AUTORIZADAS,
+) -> set[str]:
+    """Materias efectivas del docente pre-combinación (S10).
+
+    El piso global (ASIGNATURAS_AUTORIZADAS) actúa como piso: el filtro
+    del docente se aplica sobre lo que pasa ese piso.
+    - modo incluir: la lista es la whitelist de interés.
+    - modo excluir: la lista es la blacklist de descarte (vacío = todas).
+    """
+    piso_set = set(piso)
+    lista = {str(m).strip().upper() for m in materias or []}
+    if modo == "excluir":
+        return piso_set - lista
+    return lista & piso_set
 
 def evaluar(
     ofertas: Iterable[Mapping[str, Any]],
     gap_min: int = GAP_MIN,
-    autorizadas: set[str] = ASIGNATURAS_AUTORIZADAS,  # type: ignore[assignment]
+    autorizadas: set[str] | tuple[str, ...] = ASIGNATURAS_AUTORIZADAS,
+    traslados: Optional[Any] = None,
+    ocupacion_previa: Optional[Sequence[tuple[Optional[str], Franjas]]] = None,
+    horas_publicacion: int = 12,
 ) -> tuple[list[Mapping[str, Any]], list[tuple[Any, str, Franjas]], dict[Any, set[str]]]:
     """Ejecuta el embudo sobre ofertas en memoria (greedy por orden de entrada).
 
     Args:
         ofertas: ofertas candidatas (dicts o Rows con los campos de la API).
-        gap_min: minutos mínimos de traslado entre escuelas distintas.
+        gap_min: minutos mínimos de hueco entre franjas (proxy de traslado).
         autorizadas: conjunto de materias autorizadas (filtro duro previo).
+        traslados: callable opcional (esc_a, esc_b) -> minutos estimados
+            (apd_scrap.traslados.traslado_entre); None o None de retorno
+            por escuela sin coords -> proxy de hueco de reloj.
+
+        ocupacion_previa: bloqueos iniciales del docente [(escuela, franjas)],
+            p. ej. su cargo actual u horarios_ocupados del YAML; compiten
+            como si fueran ofertas ya elegidas pero NO aparecen en el informe.
 
     Returns:
         (autorizadas, elegidos, causas):
@@ -131,24 +218,47 @@ def evaluar(
         - elegidos: [(ige, escuela, franjas), ...] en orden de selección.
         - causas: {ige: set de CAUSA_*} para las caídas.
     """
-    cand = [r for r in ofertas if (r["areaincumbencia"] or "") in autorizadas]
+    autorizadas_set = (
+        set(autorizadas) if not isinstance(autorizadas, set) else autorizadas
+    )
+    cand = [r for r in ofertas if (r["areaincumbencia"] or "") in autorizadas_set]
     elegidos: list[tuple[Any, str, Franjas]] = []
+    # Ocupación previa del docente: bloquea solapes/traslados pero nunca
+    # sale en el informe (no se agrega a elegidos).
+    bloqueos: list[tuple[Optional[str], Franjas]] = list(ocupacion_previa or [])
     causas: dict[Any, set[str]] = {}
     for r in cand:
+        # S10 orden: materias (prefiltro) -> 12 hs -> horarios -> solapes.
+        # Una sola causa por oferta: la primera que aplica corta la cadena.
+        if not publicada_12hs(r, horas_publicacion):
+            causas.setdefault(r["ige"], set()).add("CAUSA_PUBLICACION_12HS")
+            continue
         fr = franjas_de(r)
         if fr is None:
-            causas.setdefault(r["ige"], set()).add("CAUSA_ILEGIBLE")
+            # S10: sin horario corregible -> ELEGIBLE con marca (no compite
+            # en solapes; el docente evidencia el error de carga y es
+            # viable que la elija).
+            logger.debug("ige=%s con horario ilegible: elegible con marca", r["ige"])
+            if isinstance(r, dict):
+                r["_horario_ilegible"] = True
+            elegidos.append((r["ige"], (r["escuela"] or "").strip(), {}))
             continue
         esc = (r["escuela"] or "").strip()
+        esc_clave = _clave_escuela(esc)
         por_que: set[str] = set()
-        for _eig, eesc, efr in elegidos:
+        for eesc, efr in bloqueos + [(e[1], e[2]) for e in elegidos]:
+            misma = esc_clave == _clave_escuela(eesc or "")
             solapa_algo, mejor = hueco_mismo_dia(fr, efr)
             if solapa_algo:
-                por_que.add(
-                    "CAUSA_SOLAPE_MISMA_ESCUELA" if esc == eesc else "CAUSA_SOLAPE_DISTINTA"
-                )
-            elif mejor is not None and esc != eesc and mejor < gap_min:
-                por_que.add("CAUSA_TRASLADO_MENOR_30")
+                por_que.add("CAUSA_SOLAPE_MISMA_ESCUELA" if misma else "CAUSA_SOLAPE_DISTINTA")
+            elif mejor is not None and not misma:
+                estimado = traslados(esc, eesc) if traslados is not None else None
+                if estimado is None:
+                    # Sin coords: proxy de hueco de reloj (comportamiento previo)
+                    if mejor < gap_min:
+                        por_que.add("CAUSA_TRASLADO_MENOR_30")
+                elif mejor < estimado:
+                    por_que.add("CAUSA_TRASLADO_INSUFICIENTE")
         if por_que:
             causas[r["ige"]] = por_que
         else:

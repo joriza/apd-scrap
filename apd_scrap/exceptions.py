@@ -24,3 +24,7 @@ class DatabaseError(APDScrapError):
 
 class ExportError(APDScrapError):
     """Fallo durante la exportación a Excel."""
+
+
+class TimeoutCorridaError(APDScrapError):
+    """La corrida superó su tiempo máximo configurado (guardia anti-loop)."""

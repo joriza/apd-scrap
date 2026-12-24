@@ -34,4 +34,5 @@ Correcciones derivadas de la auditoría de diseño (SOLID/GRASP, acoplamiento, e
 - L8: Hallazgo colateral H5: los tests test_validate_negative_max_retries/batch_size pasaban solo por el bug de contaminación de DEFAULT_CONFIG (shallow copy); se corrigió el bug (deepcopy) y se completó validate() para que la intención de esos tests sea real.
 - L9: Corte de slice 4 en commit 81a7827: 983 líneas acumuladas en 5 commits; queda etapa 6 (H8).
 - L10: Etapa 6 (H8, commit 61699c3): APIResponse eliminada (doc de estructura movida a json_desde_content); pendientes_*.txt/iges_*.txt des-versionados con .gitignore; docs/ARCHIVO_RAIZ.md documenta scripts de raíz. Verificación estructural: 0 referencias a APIResponse + suite 375 passed (sin test nuevo: eliminación de código muerto no admite RED).
-- L11: Feature completa: 6 etapas (H2, H1+H4, H3, H5, H6, H8). H7 y H9 quedan solo documentados (S8), sin implementar. Push/PR: decisión del usuario.
+- L11: Feature completa: 6 etapas (H2, H1+H4, H3, H5, H6, H8). Push/PR: decisión del usuario.
+- L12 (usuario, 2026-12-23): decisión sobre S8 — «Cerrar: solo documentados». H7 y H9 quedan cerrados sin implementar. Feature cerrada definitivamente.

@@ -27,15 +27,20 @@ def construir_caption(
     elegibles: int,
     caidas: int,
     publicadas: int,
+    docente: Optional[str] = None,
 ) -> str:
     """Copete del informe, vista rápida compacta (formato validado por el
     usuario 2026-12-21; total Publicadas agregado para confirmar que la
     API devolvió datos aunque los filtros den resultado vacío). La
-    versión del código va al final para trazabilidad de reportes."""
+    versión del código va al final para trazabilidad de reportes.
+
+    Con `docente`, el nombre se incluye entre corchetes para el modo
+    multi-docente (un informe por docente sobre sus distritos)."""
     from apd_scrap.version import version_texto
 
+    para = f" [{docente}]" if docente else ""
     return (
-        f"Ofertas APD — {fecha_fin} {distrito}: "
+        f"Ofertas APD — {fecha_fin} {distrito}{para}: "
         f"{publicadas} Publicadas → "
         f"{incumbencias} incumbencias, {elegibles} elegibles, {caidas} caídas"
         f" · {version_texto()}"

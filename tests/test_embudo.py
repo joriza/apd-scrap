@@ -98,11 +98,14 @@ class TestEmbudo:
         assert len(elegidos) == 2
         assert causas == {}
 
-    def test_horario_ilegible_causa_ilegible(self):
+    def test_horario_ilegible_es_elegible_con_marca(self):
+        # S10 (7a ronda): sin horario corregible -> ELEGIBLE con marca, no
+        # compite en solapes; el informe evidenciara el error de carga.
         a = oferta(1, "0071MS0001", lunes="17:10 a 16:10")
         _, elegidos, causas = evaluar([a], autorizadas={"MTM"})
-        assert elegidos == []
-        assert causas[1] == {"CAUSA_ILEGIBLE"}
+        assert [e[0] for e in elegidos] == [1]
+        assert causas == {}
+        assert dict(a).get("_horario_ilegible") is True
 
     def test_greedy_por_orden_de_entrada(self):
         # el orden de la lista determina el greedy: la primera gana la celda
@@ -116,7 +119,7 @@ class TestEmbudo:
 
         assert (
             motivo_de({"CAUSA_SOLAPE_DISTINTA", "CAUSA_TRASLADO_MENOR_30"})
-            == "Solape escuela distinta"
+            == "Incompatibilidad Horaria"
         )
         assert motivo_de({"CAUSA_TRASLADO_MENOR_30"}) == "Traslado < 30 min"
         assert motivo_de({"CAUSA_ILEGIBLE"}) == "Horario ilegible"

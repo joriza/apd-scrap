@@ -202,3 +202,40 @@ El endpoint de postulantes sigue sirviendo datos de ofertas viejas
 (verificado con IGEs 381xxxx y 3.794.xxx-4.456.xxx en la reparación
 U+FFFD), a diferencia de lo observado el 2026-12-21. Aprovechar para el
 backfill de `docentes` en la primera pasada de captura completa.
+
+## Secuencia de fechas de oferta (baja prioridad)
+
+Hallazgo 2026-12-24 (usuario): la secuencia natural
+`iniciooferta < finoferta < tomaposesion(real)` no siempre se cumple.
+
+- `finoferta` (cierre) es el campo confiable y el que importa: validado
+  al minuto contra la app oficial en dos casos (IGE 4445751 y 4255219).
+  Es la base del criterio de renuncias penalizables (mismo año).
+- `tomaposesion` NO es la presentación real del designado: es la ventana
+  estimada de suplencia pre-declarada por el operador al crear la oferta
+  (43.617 casos anteriores al cierre vs 43.231 mismo día o después;
+  modos +0 y -1 días; horarios default 21:00/00:00; placeholders 9999).
+- Anomalías de secuencia `iniciooferta >= finoferta`: solo 29 de 58.006
+  ofertas (0.05%), casi todas Desierta/Anulada — republicación tardía.
+
+Tarea (cuando toque): auditar y clasificar las anomalías de secuencia
+(inicio >= cierre; y eventualmente una fuente para la toma de posesión
+real, hoy inexistente en la API). No bloquea nada vigente.
+
+### Ciclo de fechas (modelo del usuario, 2026-12-24)
+
+Secuencia administrativa correcta: inicio de vacante (`supl_desde`) <=
+inicio publicacion (`iniciooferta`) <= cierre (`finoferta`) <= toma de
+posesion. Medido sobre 43.502 ofertas con las 4 fechas: ciclo completo
+72,1%; eslabon 2 cumple 99,9%; eslabon 1, 89,6% (cargas tardias);
+eslabon 3, 81,2% (tomaposesion estimada pre-cargada, no real). La
+cadencia de renuncias penalizables usa finoferta, el eslabon confiable.
+
+### Regla: vacante siempre con código de escuela (2026-12-24)
+
+Regla del usuario: una vacante SIN código de escuela es un error de
+publicación (sin el código no se conoce su ubicación). Verificado:
+0 casos en 58.006 ofertas — la API siempre lo trae. El embudo ya aplica
+comportamiento conservador ante el dato faltante (lo trata como escuela
+distinta, gap mínimo). Si algún día aparece un caso real, marcarlo como
+error de carga (paralelo S10 horario ilegible), no excluirlo en silencio.
