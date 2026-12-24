@@ -13,6 +13,7 @@ import sqlite3
 import time
 from collections.abc import Iterable, Mapping
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any, Optional
 
 import requests
@@ -623,9 +624,27 @@ class ScrapingPipeline:
                             continue
 
                         # S14: enriquecer elegibles con postulantes/ganador
+                        # T7.2: escalafón con oblea si hay artefacto cargado
+                        indice_oblea = None
+                        try:
+                            from apd_scrap.escalafon import cargar_filas_oblea, indice_puntajes
+
+                            slug_ob = self._slug_docente(docente.nombre)
+                            ruta_ob = Path("docentes/obleas") / f"{slug_ob}-2027.json"
+                            filas_ob = cargar_filas_oblea(ruta_ob)
+                            if filas_ob:
+                                indice_oblea = indice_puntajes(filas_ob)
+                        except Exception as e:  # noqa: BLE001 - fallo suave
+                            self.logger.warning("Oblea no disponible: %s", e)
                         rows_by_ige = {r["ige"]: r for r in cand}
                         try:
-                            info_elegidos = enriquecer_elegidos(scraper, elegidos, rows_by_ige)
+                            info_elegidos = enriquecer_elegidos(
+                                scraper,
+                                elegidos,
+                                rows_by_ige,
+                                indice_puntajes_oblea=indice_oblea,
+                                residencia_docente=docente.distrito_residencia,
+                            )
                         except Exception as e:  # noqa: BLE001 - fallo suave
                             self.logger.warning("Enriquecimiento no disponible: %s", e)
                             info_elegidos = None

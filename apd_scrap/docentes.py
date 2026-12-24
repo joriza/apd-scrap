@@ -52,6 +52,9 @@ class Docente:
     puntajes: dict[str, Any] = field(default_factory=dict)
     escuela_actual: Optional[str] = None
     cuil: Optional[str] = None  # id del docente; NUNCA loguear
+    distrito_residencia: Optional[str] = (
+        None  # distrito de residencia; si coincide con el de la oferta, +5 (T7.2)
+    )
     prioridad: int = 0  # 1 = más importante; a mayor número, menor (0 = sin prioridad)
     distritos_declarados: list[dict[str, Any]] = field(default_factory=list)
     archivo: Optional[str] = None
@@ -189,6 +192,11 @@ def _validar(datos: Any, archivo: str) -> Docente:
         puntajes=datos.get("puntajes") or {},
         escuela_actual=(datos.get("escuela_actual") or None),
         cuil=cuil,
+        distrito_residencia=(
+            str(datos["distrito_residencia"]).strip().upper()
+            if datos.get("distrito_residencia")
+            else None
+        ),
         prioridad=prioridad,
         archivo=archivo,
     )

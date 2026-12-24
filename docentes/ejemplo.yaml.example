@@ -7,7 +7,8 @@
 
 nombre: "Apellido, Nombre"
 chat_id: 123456789            # el docente debe escribirle al bot primero
-cuil: "20XXXXXXXXX"           # opcional; obligatorio recién con el extractor de la oblea
+cuil: "20XXXXXXXXX"           # opcional; dato del docente, nunca se loguea
+distrito_residencia: MERLO    # opcional; si coincide con el distrito de la oferta, +5 en el escalafón (oblea)
 
 # Distritos: lista de objetos {codigo, activo}, máx 3, cadencia anual.
 # El formato legacy distritos: ["MERLO"] sigue válido (= activo true).
