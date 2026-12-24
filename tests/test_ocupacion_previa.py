@@ -210,7 +210,7 @@ class TestOcupacionFormatoV2:
             },
         )
         resultado = ScrapingPipeline._ocupacion_docente(docente)
-        escuelas = {esc: franjas for esc, franjas in resultado}
+        escuelas = dict(resultado)
         assert set(escuelas) == {"0073MT0002", "0136MT0002"}
         assert escuelas["0073MT0002"]["lunes"] == [(13 * 60, 17 * 60 + 10)]
         assert escuelas["0136MT0002"]["martes"] == [(12 * 60 + 50, 17 * 60 + 10)]

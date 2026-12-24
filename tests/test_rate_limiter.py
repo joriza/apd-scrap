@@ -238,6 +238,7 @@ class TestRateLimitDecorator:
             call_count += 1
             return call_count
 
+        result = None
         for _ in range(5):
             result = my_function()
 

@@ -53,18 +53,23 @@ def _fila_oferta(row: Mapping[str, Any], motivo: str = "") -> tuple:
         nombre = (row.get("reemp_apeynom") or "").strip()
         if nombre:
             reemplazo = f"Reemplaza a: {nombre}"
-    horario = "; ".join(
-        f"{ab} {str(row[dia]).strip()}"
-        for dia, ab in [
-            ("lunes", "LU"),
-            ("martes", "MA"),
-            ("miercoles", "MI"),
-            ("jueves", "JU"),
-            ("viernes", "VI"),
-            ("sabado", "SA"),
-        ]
-        if row[dia] and str(row[dia]).strip()
-    )
+    if row.get("_horario_ilegible"):
+        # S10: sin horario corregible -> elegible con descripcion en lugar
+        # del campo horario (error de carga de la oferta, recurrible).
+        horario = "SIN HORARIO (error de carga - recurrible)"
+    else:
+        horario = "; ".join(
+            f"{ab} {str(row[dia]).strip()}"
+            for dia, ab in [
+                ("lunes", "LU"),
+                ("martes", "MA"),
+                ("miercoles", "MI"),
+                ("jueves", "JU"),
+                ("viernes", "VI"),
+                ("sabado", "SA"),
+            ]
+            if row[dia] and str(row[dia]).strip()
+        )
     return (
         srev,
         row["ige"],
