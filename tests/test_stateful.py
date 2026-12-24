@@ -45,9 +45,9 @@ def test_distritos_persistibles_default_y_config():
 def test_iges_con_cambio_estado_solo_existentes():
     previos = {1: "Publicada", 2: "Publicada"}
     docs = [
-        _docs(1, "Anulada"),      # cambio
-        _docs(2, "Publicada"),    # igual
-        _docs(3, "Publicada"),    # nuevo: no es cambio
+        _docs(1, "Anulada"),  # cambio
+        _docs(2, "Publicada"),  # igual
+        _docs(3, "Publicada"),  # nuevo: no es cambio
     ]
     assert iges_con_cambio_estado(previos, docs) == [1]
 
@@ -146,7 +146,9 @@ def _enc_esperado(ids):
 
     raw = "|".join(str(int(i)) for i in ids)
     return (
-        base64.b64encode(raw.encode()).decode().replace("=", "-")
+        base64.b64encode(raw.encode())
+        .decode()
+        .replace("=", "-")
         .replace("/", "_")
         .replace("+", ".")
     )
@@ -173,8 +175,7 @@ def test_scraper_check_offer_lote_y_url(monkeypatch):
         "config",
         types.SimpleNamespace(
             API_BASE_URL=(
-                "https://servicios3.abc.gob.ar/valoracion.docente/api/"
-                "apd.oferta.encabezado/select"
+                "https://servicios3.abc.gob.ar/valoracion.docente/api/apd.oferta.encabezado/select"
             )
         ),
         raising=False,

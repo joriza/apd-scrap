@@ -9,7 +9,7 @@ distritos:
     # residencia: Merlo -> aplica bono pun_res +5 en postulaciones
     activo: true
 materias: []
-materias_modo: incluir
+# materias_modo: incluir (explicitar recien al cargar materias de la oblea)
 prioridad: 2
 activo: true
 

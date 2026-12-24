@@ -28,6 +28,7 @@ logger = logging.getLogger(__name__)
 
 MAX_DISTRITOS = 3
 CAMPOS_OBLIGATORIOS = ("nombre", "distritos")
+MATERIAS_MODO_VALIDOS = ("incluir", "excluir")
 
 
 @dataclass
@@ -35,18 +36,67 @@ class Docente:
     """Perfil de un docente (docentes/*.yaml)."""
 
     nombre: str
-    distritos: list[str]
-    chat_id: Optional[int] = None  # None/ausente: usa TELEGRAM_CHAT_ID del entorno (docente único)
+    distritos: list[str]  # solo los activos (unidad de búsqueda)
+    chat_id: Optional[int] = None  # None/ausente: usa TELEGRAM_CHAT_ID del entorno (docente único); 0 = pendiente de alta en el bot
     materias: list[str] = field(default_factory=list)
+    materias_modo: str = "incluir"  # incluir (whitelist) | excluir (blacklist)
     activo: bool = True
-    # horarios_ocupados: dos formatos válidos —
+    # horarios_ocupados: tres formatos válidos —
     #   dict legacy {lunes: "08:00-12:00"} (escuela = escuela_actual) o
-    #   lista de bloques [{dia: LUN, horario: "08:30-12:30", escuela: MS0005}, ...]
+    #   lista de bloques [{dia: LUN, horario: "08:30-12:30", escuela: MS0005}, ...] o
+    #   dict extendido v2 {lunes: [{desde, hasta, escuela, materia}, ...], ...}
     horarios_ocupados: Any = field(default_factory=dict)
     domicilio: dict[str, Any] = field(default_factory=dict)
     puntajes: dict[str, Any] = field(default_factory=dict)
     escuela_actual: Optional[str] = None
+    cuil: Optional[str] = None  # id del docente; NUNCA loguear
+    prioridad: int = 0  # 1 = más importante; a mayor número, menor (0 = sin prioridad)
+    distritos_declarados: list[dict[str, Any]] = field(default_factory=list)
     archivo: Optional[str] = None
+
+
+def _validar_distritos(
+    entradas: list[Any], archivo: str
+) -> list[dict[str, Any]]:
+    """Valida distritos v2 (objetos {codigo, activo}) o legacy (strings)."""
+    declarados: list[dict[str, Any]] = []
+    for entrada in entradas:
+        if isinstance(entrada, str):
+            if not entrada.strip():
+                raise ValueError(f"{archivo}: distritos contiene elementos no válidos")
+            declarados.append({"codigo": entrada.strip().upper(), "activo": True})
+        elif isinstance(entrada, dict):
+            if not entrada.get("codigo"):
+                raise ValueError(f"{archivo}: cada distrito requiere 'codigo'")
+            if "activo" not in entrada:
+                raise ValueError(
+                    f"{archivo}: el distrito {entrada['codigo']!r} requiere "
+                    "'activo' (true/false)"
+                )
+            declarados.append(
+                {
+                    "codigo": str(entrada["codigo"]).strip().upper(),
+                    "activo": bool(entrada["activo"]),
+                }
+            )
+        else:
+            raise ValueError(f"{archivo}: distritos contiene elementos no válidos")
+    return declarados
+
+
+def _validar_horarios_dict(horarios: dict[str, Any], archivo: str) -> None:
+    """Valida el formato extendido v2: {dia: [{desde, hasta, ...}, ...]}."""
+    for franjas in horarios.values():
+        if not isinstance(franjas, list):
+            continue  # formato legacy {lunes: "08:00-12:00"}
+        for franja in franjas:
+            if isinstance(franja, dict) and (
+                not franja.get("desde") or not franja.get("hasta")
+            ):
+                raise ValueError(
+                    f"{archivo}: franja de horarios_ocupados requiere "
+                    "'desde' y 'hasta'"
+                )
 
 
 def _validar(datos: Any, archivo: str) -> Docente:
@@ -57,6 +107,9 @@ def _validar(datos: Any, archivo: str) -> Docente:
         raise ValueError(f"{archivo}: faltan campos obligatorios: {', '.join(faltantes)}")
 
     chat_id = datos.get("chat_id")
+    if chat_id in (0, "0"):
+        # pendiente de alta en el bot: no es error, se trata como ausente
+        chat_id = None
     if chat_id not in (None, ""):
         if not isinstance(chat_id, int) or isinstance(chat_id, bool):
             # acepta str numérico, rechaza cualquier otra cosa
@@ -72,17 +125,45 @@ def _validar(datos: Any, archivo: str) -> Docente:
     else:
         chat_id = None
 
-    distritos = datos["distritos"]
-    if not isinstance(distritos, list) or not (1 <= len(distritos) <= MAX_DISTRITOS):
+    distritos_crudo = datos["distritos"]
+    if not isinstance(distritos_crudo, list) or not (
+        1 <= len(distritos_crudo) <= MAX_DISTRITOS
+    ):
         raise ValueError(
             f"{archivo}: distritos debe ser una lista de 1 a {MAX_DISTRITOS} distritos"
         )
-    if not all(isinstance(d, str) and d.strip() for d in distritos):
-        raise ValueError(f"{archivo}: distritos contiene elementos no válidos")
+
+    declarados = _validar_distritos(distritos_crudo, archivo)
+    distritos = [d["codigo"] for d in declarados if d["activo"]]
+    if not distritos:
+        raise ValueError(
+            f"{archivo}: sin distritos activos (todos los declarados tienen "
+            "activo: false)"
+        )
 
     materias = datos.get("materias") or []
     if not isinstance(materias, list) or not all(isinstance(m, str) for m in materias):
         raise ValueError(f"{archivo}: materias debe ser una lista de códigos")
+
+    materias_modo = datos.get("materias_modo", "incluir")
+    if materias_modo not in MATERIAS_MODO_VALIDOS:
+        raise ValueError(
+            f"{archivo}: materias_modo inválido ({materias_modo!r}); "
+            "valores: incluir | excluir"
+        )
+    # Regla del docente sin materias autorizadas (7ª ronda): solo aplica
+    # con materias_modo EXPLÍCITO — el legacy sin la clave con materias
+    # vacías significa "todas" (retrocompatibilidad Fase 1).
+    if (
+        "materias_modo" in datos
+        and materias_modo == "incluir"
+        and not materias
+    ):
+        raise ValueError(
+            f"{archivo}: modo 'incluir' sin materias autorizadas: estado de "
+            "docente inválido (no hay nada contra lo que comparar). Cargar "
+            "sus materias o usar materias_modo: excluir"
+        )
 
     horarios_ocupados = datos.get("horarios_ocupados") or {}
     if isinstance(horarios_ocupados, list):
@@ -91,17 +172,31 @@ def _validar(datos: Any, archivo: str) -> Docente:
                 raise ValueError(
                     f"{archivo}: bloque de horarios_ocupados requiere 'dia' y 'horario'"
                 )
+    elif isinstance(horarios_ocupados, dict):
+        _validar_horarios_dict(horarios_ocupados, archivo)
+
+    cuil = datos.get("cuil") or None
+    if cuil is not None:
+        cuil = str(cuil).strip() or None
+
+    prioridad = datos.get("prioridad") or 0
+    if not isinstance(prioridad, int) or isinstance(prioridad, bool):
+        raise ValueError(f"{archivo}: prioridad debe ser un entero")
 
     return Docente(
         nombre=str(datos["nombre"]),
         chat_id=chat_id,
-        distritos=[d.strip().upper() for d in distritos],
+        distritos=distritos,
+        distritos_declarados=declarados,
         materias=list(materias),
+        materias_modo=materias_modo,
         activo=bool(datos.get("activo", True)),
         horarios_ocupados=horarios_ocupados,
         domicilio=datos.get("domicilio") or {},
         puntajes=datos.get("puntajes") or {},
         escuela_actual=(datos.get("escuela_actual") or None),
+        cuil=cuil,
+        prioridad=prioridad,
         archivo=archivo,
     )
 
@@ -128,4 +223,13 @@ def cargar_docentes(directorio: str | Path = "docentes") -> list[Docente]:
             docentes.append(docente)
         else:
             logger.info("Docente inactivo omitido: %s", ruta.name)
+    # Orden de informes: prioridad ascendente (1 = más importante); los
+    # docentes sin prioridad (0) van al final, por orden alfabético del
+    # archivo (determinista).
+    docentes.sort(
+        key=lambda d: (
+            d.prioridad if d.prioridad > 0 else float("inf"),
+            d.archivo or "",
+        )
+    )
     return docentes

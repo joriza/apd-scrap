@@ -99,8 +99,7 @@ def volcar_a_tabla(
             resultado["guardados"][distrito] = guardados
             resultado["cambiados"][distrito] = cambiados
             logger.info(
-                "Volcado %s: %d guardados, %d cambios de estado "
-                "(congeladas %d, a revisar %d)",
+                "Volcado %s: %d guardados, %d cambios de estado (congeladas %d, a revisar %d)",
                 distrito,
                 guardados,
                 len(cambiados),
@@ -131,11 +130,7 @@ def completar_desde_bd(
     tabla con estado Publicada.
     """
     merged = {k: list(v) for k, v in docs_por_distrito.items()}
-    faltantes = [
-        d.upper()
-        for d in distritos_persistir
-        if not merged.get(d.upper())
-    ]
+    faltantes = [d.upper() for d in distritos_persistir if not merged.get(d.upper())]
     if not faltantes:
         return merged
     try:
@@ -144,8 +139,7 @@ def completar_desde_bd(
                 de_bd = db.get_ofertas_by_estado_distrito("Publicada", distrito)
                 if de_bd:
                     logger.info(
-                        "Distrito %s ausente del recipiente: %d ofertas "
-                        "completadas desde la BD",
+                        "Distrito %s ausente del recipiente: %d ofertas completadas desde la BD",
                         distrito,
                         len(de_bd),
                     )

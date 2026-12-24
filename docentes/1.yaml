@@ -8,7 +8,7 @@ distritos:
   - codigo: MERLO
     activo: true
 materias: []                       # vacío = todas (hasta carga por oblea)
-materias_modo: incluir
+# materias_modo: incluir (explicitar recién al cargar materias de la oblea)
 prioridad: 1                       # docente 1: orden más alto
 activo: true
 

@@ -79,7 +79,7 @@ reporte al final de cada una.
   T2.6 tests. commits: (ver commit E2)
 - E3 — Loader v2: T3.1 esquema v2; T3.2 identidad slug+cuil; T3.3
   validación temprana (materias incluir vacío, códigos desconocidos);
-  T3.4 tests. commits:
+  T3.4 tests. commits: (ver commit E3)
 - E4 — Embudo v2: T4.1 pipeline ordenado; T4.2 filtro materias
   pre-combinación + catálogo cargo por faceta; T4.3 regla 12 hs; T4.4
   oferta sin horario; T4.5 copete post-filtro + mensajes; T4.6 traslados
@@ -104,3 +104,4 @@ reporte al final de cada una.
 - L4 (usuario, 2026-12-24): plan por etapas aprobado — «comience el plan, en cada etapa haga una pausa indicando lo realizado en la etapa y lo que va a realizar en la siguiente». Datos reales de docentes cargados en docentes/1.yaml y docentes/2.yaml (id 1 = usuario; id 2 con CUIL 20924061902, residencia Merlo y horarios ocupados IAE/PRM/SHN/CME). E0 iniciada.
 - L5 (2026-12-24): Etapa 0 completada (commit 11d1450). Etapa 1 completada: faceta por distrito (125 distritos verificados contra API real), ingesta en bloques con techo de paginación con certeza (Merlo: 57 docs, 1 bloque, server acepta 5000), dedup ige primera lectura + warning severo, guardia de corrida con timeout configurable y notificación Telegram (run_lectura y _correr_docentes, sin reintento tras timeout). 17 tests nuevos; suite 455 passed; corrida real --lectura -d merlo exit 0.
 - L6 (2026-12-24): Etapa 2 completada: apd_scrap/stateful.py (distritos_persistibles, volcar_a_tabla por-distrito con fallo suave y sin borrado, iges_con_cambio_estado movido desde pipeline, completar_desde_bd para informes tabla ∪ recipiente), scraper.fetch_check_offer con _enc_idop (formato validado contra la app) y SESIÓN DEDICADA con LegacyHttpAdapter — hallazgo: check/offer exige SECLEVEL=1 y falla con el adaptador de las ofertas (select funciona con ambos); smoke real: 3 ids reales devueltos (estado Anulada, confirma flujo anulación/recarga). 11 tests nuevos; suite 466 passed.
+- L7 (2026-12-24): Etapa 3 completada: loader v2 en apd_scrap/docentes.py — distritos objetos {codigo,activo} (+ strings legacy), materias_modo incluir|excluir con regla de docente sin materias (solo con modo EXPLICITO; el legacy sin clave = todas, retrocompat), prioridad ascendente con sin-prioridad al final, cuil opcional, chat_id 0 = pendiente, horarios_ocupados extendidos v2 con validacion desde/hasta; _validar refactorizado a helpers (cc 47 -> bajo). YAML reales 1.yaml/2.yaml cargan; 14 tests nuevos (480 total); corrida real exit 0.

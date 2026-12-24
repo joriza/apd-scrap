@@ -271,7 +271,8 @@ class APDScraper(LoggerMixin):
 
         crudo = "|".join(str(int(i)) for i in iddetalles)
         return (
-            base64.b64encode(crudo.encode()).decode()
+            base64.b64encode(crudo.encode())
+            .decode()
             .replace("=", "-")
             .replace("/", "_")
             .replace("+", ".")
@@ -312,9 +313,7 @@ class APDScraper(LoggerMixin):
         response.raise_for_status()
         return json_desde_content(response)
 
-    def fetch_check_offer(
-        self, iddetalles: Iterable[int]
-    ) -> list[dict[str, Any]]:
+    def fetch_check_offer(self, iddetalles: Iterable[int]) -> list[dict[str, Any]]:
         """Estado y ganador de un lote de ofertas vía check/offer (S9).
 
         Una llamada liviana por lote de CHECK_OFFER_LOTE ids: devuelve por
@@ -325,22 +324,15 @@ class APDScraper(LoggerMixin):
         from apd_scrap.stateful import CHECK_OFFER_LOTE
 
         ids = [int(i) for i in iddetalles]
-        url = (
-            self.config.API_BASE_URL.rsplit("/", 1)[0]
-            + "/check/offer/"
-        )
+        url = self.config.API_BASE_URL.rsplit("/", 1)[0] + "/check/offer/"
         resultado: list[dict[str, Any]] = []
         for i in range(0, len(ids), CHECK_OFFER_LOTE):
             lote = ids[i : i + CHECK_OFFER_LOTE]
-            data = self._fetch_check_offer_lote(
-                url, {"idop": self._enc_idop(lote)}
-            )
+            data = self._fetch_check_offer_lote(url, {"idop": self._enc_idop(lote)})
             if isinstance(data, list):
                 resultado.extend(data)
             else:
-                self.logger.warning(
-                    "check/offer devolvió una respuesta inesperada para un lote"
-                )
+                self.logger.warning("check/offer devolvió una respuesta inesperada para un lote")
         return resultado
 
     def fetch_all_records(
