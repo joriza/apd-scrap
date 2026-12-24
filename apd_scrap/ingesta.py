@@ -25,9 +25,7 @@ def _tam_aleatorio(page_size: int, rng: Any) -> int:
     return max(1, int(page_size * rng.uniform(0.9, 1.1)))
 
 
-def plan_bloques(
-    total: int, page_size: int, rng: Any = None
-) -> list[int]:
+def plan_bloques(total: int, page_size: int, rng: Any = None) -> list[int]:
     """Plan de tamaños de bloque que cubre `total` registros.
 
     Cada bloque completo pide page_size +-10% (aleatorio por bloque); el
@@ -39,20 +37,14 @@ def plan_bloques(
     plan: list[int] = []
     restante = total
     while restante > 0:
-        n = (
-            _tam_aleatorio(page_size, azar)
-            if restante >= page_size
-            else restante
-        )
+        n = _tam_aleatorio(page_size, azar) if restante >= page_size else restante
         n = min(n, restante)
         plan.append(n)
         restante -= n
     return plan
 
 
-def detectar_techo(
-    recibidos: int, pedidos: int, num_found: int, start: int = 0
-) -> int | None:
+def detectar_techo(recibidos: int, pedidos: int, num_found: int, start: int = 0) -> int | None:
     """Detección del techo real de paginación del server.
 
     Truncamiento silencioso: se pidieron `pedidos`, llegaron menos y aún
@@ -153,8 +145,7 @@ def obtener_distrito_en_bloques(
             break
         if bloques >= _MAX_BLOQUES:
             raise ValueError(
-                f"Ingesta de {distrito}: barrera de {_MAX_BLOQUES} bloques "
-                "alcanzada (posible loop)"
+                f"Ingesta de {distrito}: barrera de {_MAX_BLOQUES} bloques alcanzada (posible loop)"
             )
 
     resultado = deduplicar_por_ige(docs, log)

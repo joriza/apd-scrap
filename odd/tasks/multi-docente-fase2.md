@@ -76,7 +76,7 @@ reporte al final de cada una.
 - E2 — Persistencia y frescura: T2.1 persistencia_distritos; T2.2 volcado
   transaccional; T2.3 check/offer por lote (+ tamaño máx de lote); T2.4
   informes tabla ∪ recipiente; T2.5 validación flujo anulación (reporte);
-  T2.6 tests. commits:
+  T2.6 tests. commits: (ver commit E2)
 - E3 — Loader v2: T3.1 esquema v2; T3.2 identidad slug+cuil; T3.3
   validación temprana (materias incluir vacío, códigos desconocidos);
   T3.4 tests. commits:
@@ -103,3 +103,4 @@ reporte al final de cada una.
 - L3 (usuario, 2026-12-24): análisis del plan (15 hallazgos) resuelto en la 7ª ronda del doc de Fase 2; inventario de 11 endpoints verificados (Solr ofertas, check/offer por lote, oblea PID de puntajes por incumbencia+rama, mis.postulaciones por CUIL, bono residencia pun_res=5 en postulantes); hipótesis de carga masiva descartada; hipótesis de anulación/recarga confirmada. Solo documentación: ninguna tarea iniciada. Al arrancar Fase 2, revisar "Próximos pasos documentados (NO ejecutados)" en el doc y reconciliar este ODD (la re-lectura completa de L2 puede afinarse con check/offer).
 - L4 (usuario, 2026-12-24): plan por etapas aprobado — «comience el plan, en cada etapa haga una pausa indicando lo realizado en la etapa y lo que va a realizar en la siguiente». Datos reales de docentes cargados en docentes/1.yaml y docentes/2.yaml (id 1 = usuario; id 2 con CUIL 20924061902, residencia Merlo y horarios ocupados IAE/PRM/SHN/CME). E0 iniciada.
 - L5 (2026-12-24): Etapa 0 completada (commit 11d1450). Etapa 1 completada: faceta por distrito (125 distritos verificados contra API real), ingesta en bloques con techo de paginación con certeza (Merlo: 57 docs, 1 bloque, server acepta 5000), dedup ige primera lectura + warning severo, guardia de corrida con timeout configurable y notificación Telegram (run_lectura y _correr_docentes, sin reintento tras timeout). 17 tests nuevos; suite 455 passed; corrida real --lectura -d merlo exit 0.
+- L6 (2026-12-24): Etapa 2 completada: apd_scrap/stateful.py (distritos_persistibles, volcar_a_tabla por-distrito con fallo suave y sin borrado, iges_con_cambio_estado movido desde pipeline, completar_desde_bd para informes tabla ∪ recipiente), scraper.fetch_check_offer con _enc_idop (formato validado contra la app) y SESIÓN DEDICADA con LegacyHttpAdapter — hallazgo: check/offer exige SECLEVEL=1 y falla con el adaptador de las ofertas (select funciona con ambos); smoke real: 3 ids reales devueltos (estado Anulada, confirma flujo anulación/recarga). 11 tests nuevos; suite 466 passed.

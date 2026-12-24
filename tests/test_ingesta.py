@@ -52,10 +52,7 @@ def test_sin_techo_cuando_num_found_agota():
     # recibió menos de lo pedido pero numFound alcanzado: fin de resultados
     assert detectar_techo(recibidos=2000, pedidos=5000, num_found=2000) is None
     # último bloque: los disponibles desde start se agotan -> sin techo
-    assert (
-        detectar_techo(recibidos=1000, pedidos=2000, num_found=3000, start=2000)
-        is None
-    )
+    assert detectar_techo(recibidos=1000, pedidos=2000, num_found=3000, start=2000) is None
 
 
 def test_sin_techo_cuando_recibio_todo_lo_pedido():
@@ -159,9 +156,7 @@ def test_bloques_una_pasada_con_total_menor_que_pagina():
 def test_bloques_multiples_hasta_agotar_numfound():
     todos = _docs("A", "1") + _docs("B", "2") + _docs("C", "3")
     fake = _FakeScraper({0: (3, todos), 2: (3, todos)})
-    resultado, info = obtener_distrito_en_bloques(
-        fake, "MERLO", page_size=2, pagina_fija=True
-    )
+    resultado, info = obtener_distrito_en_bloques(fake, "MERLO", page_size=2, pagina_fija=True)
     assert [d["ige"] for d in resultado] == ["A", "B", "C"]
     assert info["techo"] is None
     assert info["bloques"] == 2
@@ -172,9 +167,7 @@ def test_techo_detectado_y_fallback_mas_chico():
     # primera página pide ~5, recibe 2 -> techo real 2. Los pedidos
     # posteriores usan el fallback (techo - 20%) y son < techo.
     todos = [{"ige": f"D{i}", "dato": "x"} for i in range(6)]
-    fake = _FakeScraper(
-        dict.fromkeys((0, 2, 3, 4, 5), (6, todos)), cap=2
-    )
+    fake = _FakeScraper(dict.fromkeys((0, 2, 3, 4, 5), (6, todos)), cap=2)
     resultado, info = obtener_distrito_en_bloques(fake, "MERLO", page_size=5)
     assert len(resultado) == 6
     assert info["techo"] == 2
@@ -187,9 +180,7 @@ def test_bloques_aplica_guardia():
     docs = _docs("A", "1")
     fake = _FakeScraper({0: (1, docs)})
     guardia = GuardiaCorrida(max_min=5)
-    resultado, _ = obtener_distrito_en_bloques(
-        fake, "MERLO", page_size=5000, guardia=guardia
-    )
+    resultado, _ = obtener_distrito_en_bloques(fake, "MERLO", page_size=5000, guardia=guardia)
     assert len(resultado) == 1
 
 
@@ -217,11 +208,7 @@ def test_scraper_faceta_distritos_parsea_map(monkeypatch):
     from apd_scrap.scrapers.apd_scraper import APDScraper
 
     s = APDScraper.__new__(APDScraper)  # sin __init__ (tests); logger via mixin
-    respuesta = {
-        "facet_counts": {
-            "facet_fields": {"descdistrito": {"merlo": 123, "moreno": 45}}
-        }
-    }
+    respuesta = {"facet_counts": {"facet_fields": {"descdistrito": {"merlo": 123, "moreno": 45}}}}
     monkeypatch.setattr(s, "_fetch_data", lambda params: respuesta)
     params_capturados = {}
     monkeypatch.setattr(
