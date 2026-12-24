@@ -612,7 +612,12 @@ Todos contra `https://servicios3.abc.gob.ar/valoracion.docente/api/`:
       18/38.29, Secundaria 18/39.85, Técnico Profesional 18/42.35; APE
       25/49.35 (fila habilitante). Los pares por fila son autoritativos;
       el extractor usa la letra de rama como identificador interno y no
-      asume el mapeo letra→denominación.
+      asume el mapeo letra→denominación. Ejemplo adicional del usuario:
+      **C3Z corresponde a la rama "Adultos y CENS"** — los códigos con
+      prefijo/sufijo (C3Z, CZ3, +3Z) son variantes de la misma asignatura
+      por rama, y la denominación completa aparece en la primera columna
+      de la fila (ej. "ADULTOS y CENS (L)") — el extractor debe tomar la
+      denominación de ahí, no inferirla del código.
     - Conecta con el campo reservado `puntajes` del YAML (Fase 1): clave
       sugerida `(incumbencia, rama)` → `Puntaje Total` de la fila.
 
@@ -628,6 +633,14 @@ Todos contra `https://servicios3.abc.gob.ar/valoracion.docente/api/`:
     su puntaje de listado. Otros campos útiles del registro de
     postulante: `orden` (orden de mérito), `listadoorigen`, `designado`,
     `estado`, `distritoresidencia`, `pdistrito`.
+
+15. **Ventana horaria de la plataforma (dato del usuario 2026-12-24)**:
+    algunas partes de la plataforma no responden entre las **01:00 y
+    05:00 horas** (verificado en la práctica: la oblea de ServaDDo dejó
+    de servir contenido en esa franja y solo devolvió el shell anti-bot;
+    el usuario espera que sea temporal). Implicancia operativa: evitar
+    programar corridas u obtenciones de obleas en esa ventana; los
+    reintentos y el timeout de corrida (S6) deben contemplarla.
 
 **Capturas ya realizadas**: JS de la app (guardado y analizado, entrada
 8), búsqueda paginada (`start=`), filtro por distrito y por materia.

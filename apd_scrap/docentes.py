@@ -37,7 +37,9 @@ class Docente:
 
     nombre: str
     distritos: list[str]  # solo los activos (unidad de búsqueda)
-    chat_id: Optional[int] = None  # None/ausente: usa TELEGRAM_CHAT_ID del entorno (docente único); 0 = pendiente de alta en el bot
+    chat_id: Optional[int] = (
+        None  # None/ausente: usa TELEGRAM_CHAT_ID del entorno (docente único); 0 = pendiente de alta en el bot
+    )
     materias: list[str] = field(default_factory=list)
     materias_modo: str = "incluir"  # incluir (whitelist) | excluir (blacklist)
     activo: bool = True
@@ -55,9 +57,7 @@ class Docente:
     archivo: Optional[str] = None
 
 
-def _validar_distritos(
-    entradas: list[Any], archivo: str
-) -> list[dict[str, Any]]:
+def _validar_distritos(entradas: list[Any], archivo: str) -> list[dict[str, Any]]:
     """Valida distritos v2 (objetos {codigo, activo}) o legacy (strings)."""
     declarados: list[dict[str, Any]] = []
     for entrada in entradas:
@@ -70,8 +70,7 @@ def _validar_distritos(
                 raise ValueError(f"{archivo}: cada distrito requiere 'codigo'")
             if "activo" not in entrada:
                 raise ValueError(
-                    f"{archivo}: el distrito {entrada['codigo']!r} requiere "
-                    "'activo' (true/false)"
+                    f"{archivo}: el distrito {entrada['codigo']!r} requiere 'activo' (true/false)"
                 )
             declarados.append(
                 {
@@ -90,12 +89,9 @@ def _validar_horarios_dict(horarios: dict[str, Any], archivo: str) -> None:
         if not isinstance(franjas, list):
             continue  # formato legacy {lunes: "08:00-12:00"}
         for franja in franjas:
-            if isinstance(franja, dict) and (
-                not franja.get("desde") or not franja.get("hasta")
-            ):
+            if isinstance(franja, dict) and (not franja.get("desde") or not franja.get("hasta")):
                 raise ValueError(
-                    f"{archivo}: franja de horarios_ocupados requiere "
-                    "'desde' y 'hasta'"
+                    f"{archivo}: franja de horarios_ocupados requiere 'desde' y 'hasta'"
                 )
 
 
@@ -126,9 +122,7 @@ def _validar(datos: Any, archivo: str) -> Docente:
         chat_id = None
 
     distritos_crudo = datos["distritos"]
-    if not isinstance(distritos_crudo, list) or not (
-        1 <= len(distritos_crudo) <= MAX_DISTRITOS
-    ):
+    if not isinstance(distritos_crudo, list) or not (1 <= len(distritos_crudo) <= MAX_DISTRITOS):
         raise ValueError(
             f"{archivo}: distritos debe ser una lista de 1 a {MAX_DISTRITOS} distritos"
         )
@@ -137,28 +131,27 @@ def _validar(datos: Any, archivo: str) -> Docente:
     distritos = [d["codigo"] for d in declarados if d["activo"]]
     if not distritos:
         raise ValueError(
-            f"{archivo}: sin distritos activos (todos los declarados tienen "
-            "activo: false)"
+            f"{archivo}: sin distritos activos (todos los declarados tienen activo: false)"
         )
 
     materias = datos.get("materias") or []
     if not isinstance(materias, list) or not all(isinstance(m, str) for m in materias):
         raise ValueError(f"{archivo}: materias debe ser una lista de códigos")
 
-    materias_modo = datos.get("materias_modo", "incluir")
+    if "materias_modo" not in datos:
+        # Legacy Fase 1: materias vacias = todas (equivale a excluir-vacio);
+        # con lista = whitelist de interes (incluir).
+        materias_modo = "incluir" if materias else "excluir"
+    else:
+        materias_modo = datos["materias_modo"]
     if materias_modo not in MATERIAS_MODO_VALIDOS:
         raise ValueError(
-            f"{archivo}: materias_modo inválido ({materias_modo!r}); "
-            "valores: incluir | excluir"
+            f"{archivo}: materias_modo inválido ({materias_modo!r}); valores: incluir | excluir"
         )
     # Regla del docente sin materias autorizadas (7ª ronda): solo aplica
     # con materias_modo EXPLÍCITO — el legacy sin la clave con materias
     # vacías significa "todas" (retrocompatibilidad Fase 1).
-    if (
-        "materias_modo" in datos
-        and materias_modo == "incluir"
-        and not materias
-    ):
+    if "materias_modo" in datos and materias_modo == "incluir" and not materias:
         raise ValueError(
             f"{archivo}: modo 'incluir' sin materias autorizadas: estado de "
             "docente inválido (no hay nada contra lo que comparar). Cargar "

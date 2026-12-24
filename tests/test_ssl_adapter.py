@@ -2,8 +2,7 @@
 Tests unitarios para el módulo apd_scrap.utils.ssl_adapter
 """
 
-import pytest
-from unittest.mock import Mock, patch, MagicMock
+from unittest.mock import Mock, patch
 
 from apd_scrap.utils.ssl_adapter import CustomHttpAdapter, LegacyHttpAdapter, CIPHERS
 

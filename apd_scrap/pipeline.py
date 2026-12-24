@@ -206,6 +206,14 @@ class ScrapingPipeline:
             max_min = 120.0
         return GuardiaCorrida(max_min=max_min)
 
+    def _traslados_activos(self) -> bool:
+        """Capa haversine ON/OFF por config (6ª ronda: OFF por default)."""
+        from apd_scrap.config import Config
+
+        cfg_obj = getattr(self, "config", None) or Config()
+        cfg = getattr(cfg_obj, "_config", {}) or {}
+        return bool(cfg.get("traslados_activos", False))
+
     def _esperas_corrida(self) -> list[float]:
         """Esperas entre reintentos de corrida completa (segundos).
 
@@ -475,7 +483,8 @@ class ScrapingPipeline:
         Trae las ofertas Publicadas de la unión de distritos UNA vez por
         distrito y evalúa el embudo por docente sobre sus distritos.
         """
-        from apd_scrap.embudo import evaluar
+        from apd_scrap.database.schema import ASIGNATURAS_AUTORIZADAS
+        from apd_scrap.embudo import evaluar, materias_efectivas
         from apd_scrap.reporte import generar_pdf
         from apd_scrap.traslados import traslado_entre
 
@@ -496,6 +505,7 @@ class ScrapingPipeline:
                 fecha_label = datetime.now().strftime("%Y-%m-%d")
                 todo_ok = True
 
+                traslados = traslado_entre if self._traslados_activos() else None
                 for docente in docentes:
                     guardia.verificar()
                     etiqueta = "+".join(docente.distritos)
@@ -509,11 +519,27 @@ class ScrapingPipeline:
                                 todo_ok = False
                             continue
 
+                        # S10: filtro de materias del docente ANTES de combinar.
+                        # incluir sin whitelist = piso completo (retrocompat).
+                        if docente.materias_modo == "incluir" and not docente.materias:
+                            autorizadas_docente = set(ASIGNATURAS_AUTORIZADAS)
+                        else:
+                            autorizadas_docente = materias_efectivas(
+                                docente.materias, docente.materias_modo
+                            )
                         cand, elegidos, causas = evaluar(
                             docs,
-                            traslados=traslado_entre,
+                            autorizadas=autorizadas_docente,
+                            traslados=traslados,
                             ocupacion_previa=self._ocupacion_docente(docente),
                         )
+                        if enviar and not cand:
+                            # S11: había ofertas pero ninguna de sus materias
+                            if not self._notificador_para(docente.chat_id).sin_ofertas_materias(
+                                etiqueta
+                            ):
+                                todo_ok = False
+                            continue
                         self.logger.info(
                             "Modo lectura %s [%s]: %d Publicadas, %d autorizadas, "
                             "%d elegibles, %d caídas",

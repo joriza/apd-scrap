@@ -1,0 +1,166 @@
+"""Etapa 4 Fase 2: embudo v2 (specs S10-S11 del ODD).
+
+- Pipeline ordenado: materias -> 12 hs -> horarios -> gap 30 min; una
+  causa por oferta (la primera que aplica).
+- Oferta sin horario corregible -> ELEGIBLE con marca (el informe mostrará
+  la descripción; no compite en solapes).
+- materias_efectivas: filtro del docente pre-combinación sobre el piso
+  global.
+"""
+
+
+from apd_scrap.database.schema import ASIGNATURAS_AUTORIZADAS
+from apd_scrap.embudo import evaluar, materias_efectivas, motivo_de
+
+
+def _oferta(ige, inc="APE", escuela="0136DM0453", dia="lunes", horario="08:00-12:00", **extra):
+    row = {
+        "ige": ige,
+        "areaincumbencia": inc,
+        "escuela": escuela,
+        "lunes": horario if dia == "lunes" else "",
+        "martes": horario if dia == "martes" else "",
+        "miercoles": horario if dia == "miercoles" else "",
+        "jueves": horario if dia == "jueves" else "",
+        "viernes": horario if dia == "viernes" else "",
+        "sabado": horario if dia == "sabado" else "",
+    }
+    row.update(extra)
+    return row
+
+
+# ---------------------------------------------------------------- materias_efectivas
+
+
+def test_materias_efectivas_incluir_sobre_piso():
+    ef = materias_efectivas(["APE", "ZZZ-NO-EXISTE"], "incluir")
+    assert "APE" in ef
+    assert "ZZZ-NO-EXISTE" not in ef  # el piso global recorta
+
+
+def test_materias_efectivas_excluir():
+    ef = materias_efectivas(["APE"], "excluir")
+    assert "APE" not in ef
+    assert "PRM" in ef  # el resto del piso queda
+
+
+def test_materias_efectivas_excluir_vacio_todas():
+    ef = materias_efectivas([], "excluir")
+    assert set(ef) == set(ASIGNATURAS_AUTORIZADAS)
+
+
+# ---------------------------------------------------------------- regla 12 hs
+
+
+def test_oferta_publicada_menos_de_12hs_cae():
+    docs = [
+        _oferta(
+            1,
+            iniciooferta="2026-12-24 07:00:00.0",
+            finoferta="2026-12-24 10:00:00.0",
+        )
+    ]
+    cand, elegidos, causas = evaluar(docs)
+    assert elegidos == []
+    assert causas[1] == {"CAUSA_PUBLICACION_12HS"}
+
+
+def test_oferta_publicada_12hs_o_mas_pasa():
+    docs = [
+        _oferta(
+            1,
+            iniciooferta="2026-12-23 19:00:00.0",
+            finoferta="2026-12-24 10:00:00.0",  # 15 hs
+        )
+    ]
+    cand, elegidos, causas = evaluar(docs)
+    assert [e[0] for e in elegidos] == [1]
+    assert causas == {}
+
+
+def test_sin_fechas_verificables_no_cae(fail_open=True):
+    docs = [_oferta(1)]  # sin iniciooferta/finoferta
+    cand, elegidos, causas = evaluar(docs)
+    assert [e[0] for e in elegidos] == [1]
+    assert causas == {}
+
+
+def test_formato_real_api_iso_z():
+    # formato real de la API: ISO con milisegundos y Z (verificado 2026-12-24)
+    docs = [
+        _oferta(
+            1,
+            iniciooferta="2026-12-22T13:39:05.157Z",
+            finoferta="2026-12-29T07:30:00Z",
+        )
+    ]
+    cand, elegidos, causas = evaluar(docs)
+    assert [e[0] for e in elegidos] == [1]
+    assert causas == {}
+
+
+# ---------------------------------------------------------------- sin horario
+
+
+def test_oferta_sin_horario_es_elegible_con_marca():
+    docs = [_oferta(1, horario="")]
+    cand, elegidos, causas = evaluar(docs)
+    assert [e[0] for e in elegidos] == [1]
+    assert causas == {}
+    assert dict(cand[0]).get("_horario_ilegible") is True
+
+
+def test_oferta_horario_ilegible_es_elegible_con_marca():
+    docs = [_oferta(1, horario="45:00 a 50:00")]  # inválido
+    cand, elegidos, causas = evaluar(docs)
+    assert [e[0] for e in elegidos] == [1]
+    assert causas == {}
+    assert dict(cand[0]).get("_horario_ilegible") is True
+
+
+# ---------------------------------------------------------------- orden de causas
+
+
+def test_orden_12hs_antes_que_solape():
+    # falla 12 hs Y además solapa con la ocupación previa: una sola causa
+    docs = [
+        _oferta(
+            1,
+            escuela="0073MT0002",
+            iniciooferta="2026-12-24 07:00:00.0",
+            finoferta="2026-12-24 09:00:00.0",
+        )
+    ]
+    ocupacion = [("0073MT0002", {"lunes": [(8 * 60, 12 * 60)]})]
+    cand, elegidos, causas = evaluar(docs, ocupacion_previa=ocupacion)
+    assert causas[1] == {"CAUSA_PUBLICACION_12HS"}
+
+
+def test_materias_prefiltro_antes_que_12hs():
+    # no autorizada: ni siquiera llega a 12 hs (prefiltro, sin causa)
+    docs = [
+        _oferta(
+            1,
+            inc="NO-EXISTE",
+            iniciooferta="2026-12-24 07:00:00.0",
+            finoferta="2026-12-24 10:00:00.0",
+        )
+    ]
+    cand, elegidos, causas = evaluar(docs)
+    assert cand == []
+    assert causas == {}
+
+
+# ---------------------------------------------------------------- motivo
+
+
+def test_motivo_publicacion_12hs():
+    assert motivo_de({"CAUSA_PUBLICACION_12HS"}) == "Publicada < 12 hs"
+
+
+def test_motivo_orden_completo():
+    # precedencia: 12hs > solape misma > solape distinta > traslado > ilegible
+    assert (
+        motivo_de({"CAUSA_PUBLICACION_12HS", "CAUSA_SOLAPE_MISMA_ESCUELA"})
+        == "Publicada < 12 hs"
+    )

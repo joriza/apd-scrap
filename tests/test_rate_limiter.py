@@ -1,6 +1,5 @@
 """Tests para el módulo de rate limiting."""
 
-import time
 import pytest
 from unittest.mock import patch
 

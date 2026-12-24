@@ -122,7 +122,7 @@ class TestPipelinePasaOcupacion:
 
         captura = {}
 
-        def fake_evaluar(ofertas, traslados=None, ocupacion_previa=None):
+        def fake_evaluar(ofertas, autorizadas=None, traslados=None, ocupacion_previa=None):
             captura["ocupacion"] = ocupacion_previa
             captura["traslados"] = traslados
             return [], [], {}
@@ -147,7 +147,8 @@ class TestPipelinePasaOcupacion:
             p.run_lectura_docentes([docente], enviar=False)
         # franja parseada del YAML + escuela actual del docente
         assert captura["ocupacion"] == [("0136DM0001", {"lunes": [(480, 720)]})]
-        assert captura["traslados"] is not None
+        # traslados OFF por config (6a ronda): None
+        assert captura["traslados"] is None
 
 
 class TestOcupacionBloques:

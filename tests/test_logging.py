@@ -6,7 +6,6 @@ en todos los niveles y componentes.
 """
 
 import sys
-import os
 from pathlib import Path
 
 # Agregar el directorio raíz al path

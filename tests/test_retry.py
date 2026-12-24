@@ -2,7 +2,7 @@
 
 import time
 import pytest
-from unittest.mock import Mock, patch
+from unittest.mock import patch
 
 from apd_scrap.utils.retry import (
     retry_with_backoff,
