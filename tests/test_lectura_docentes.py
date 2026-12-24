@@ -161,3 +161,39 @@ def test_caption_con_nombre_docente():
     # sin docente: idéntico al formato actual
     caption_sin = tg.construir_caption("2026-12-23", "MERLO", 1, 2, 0, 10)
     assert "Jorge Izaguirre" not in caption_sin
+
+
+def test_docente_sin_chat_no_envia_y_no_falla(enviar_ok, monkeypatch):
+    """Docente sin chat_id: se omite del envío (no es fallo de corrida)."""
+    from unittest.mock import MagicMock, patch
+
+    import apd_scrap.pipeline as pl
+    import apd_scrap.utils.telegram as tg
+    from apd_scrap.docentes import Docente
+
+    enviados = []
+    monkeypatch.setattr(
+        tg, "send_mensaje", lambda texto, chat_id: enviados.append(chat_id) or True
+    )
+    monkeypatch.setattr(
+        tg, "send_document", lambda ruta, chat_id, caption: enviados.append(chat_id) or True
+    )
+    docente = Docente(
+        nombre="Pendiente",
+        chat_id=None,  # sin alta en el bot
+        distritos=["MERLO"],
+        materias=["*RA"],
+        horarios_ocupados=[{"dia": "LUN", "horario": "08:30-12:30", "escuela": "MS0005"}],
+    )
+    scraper = MagicMock()
+    scraper.__enter__.return_value = scraper
+    scraper.__exit__.return_value = None
+    scraper.fetch_all_records.return_value = {
+        "response": {"docs": _docs(300, n=1)}
+    }
+
+    with patch("apd_scrap.pipeline.Notificador", MagicMock()):
+        p = pl.ScrapingPipeline(scraper=scraper)
+        rc = p.run_lectura_docentes([docente], enviar=True)
+    assert rc == 0  # no es fallo
+    assert enviados == []  # nada enviado a su nombre

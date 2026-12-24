@@ -547,6 +547,16 @@ class ScrapingPipeline:
                 for docente in docentes:
                     guardia.verificar()
                     etiqueta = "+".join(docente.distritos)
+                    if enviar and not docente.chat_id:
+                        # Regla del usuario (2026-12-24): envios reales solo
+                        # a docentes con chat de Telegram; los sin alta
+                        # pendiente se omiten del envio (no es fallo).
+                        self.logger.warning(
+                            "Docente %s sin chat_id: informe no enviado "
+                            "(alta pendiente en el bot)",
+                            docente.nombre,
+                        )
+                        continue
                     try:
                         docs = [x for d in docente.distritos for x in docs_por_distrito[d]]
                         if not docs:
