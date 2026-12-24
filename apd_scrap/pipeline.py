@@ -574,7 +574,7 @@ class ScrapingPipeline:
                         if enviar and not cand:
                             # S11: había ofertas pero ninguna de sus materias
                             if not self._notificador_para(docente.chat_id).sin_ofertas_materias(
-                                etiqueta
+                                etiqueta, publicadas=len(docs)
                             ):
                                 todo_ok = False
                             continue

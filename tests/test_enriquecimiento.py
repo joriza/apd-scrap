@@ -78,3 +78,18 @@ def test_columna_postulantes_en_pdf():
 
     assert len(ANCHOS_ELEGIDOS) == 8  # + Postul.
     assert sum(ANCHOS_ELEGIDOS) <= 277  # entra en A4 horizontal
+
+
+def test_latido_sin_materias_muestra_publicadas_reales(monkeypatch):
+    """El copete del latido muestra las Publicadas reales (57, no 0)."""
+    from apd_scrap.notificador import Notificador
+
+    capturado = {}
+    monkeypatch.setattr(
+        "apd_scrap.utils.telegram.send_mensaje",
+        lambda texto, chat_id: capturado.update(texto=texto) or True,
+    )
+    notif = Notificador(logger=None, chat_id=942975546)
+    assert notif.sin_ofertas_materias("MERLO", publicadas=57) is True
+    assert "57 Publicadas" in capturado["texto"]
+    assert "ninguna de tus materias" in capturado["texto"]

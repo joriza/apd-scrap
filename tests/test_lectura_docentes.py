@@ -58,7 +58,7 @@ def enviar_ok():
             self.chat_id = chat_id
             self._ok = True
 
-        def sin_ofertas_materias(self, distrito):
+        def sin_ofertas_materias(self, distrito, publicadas=0):
             return True
 
         def reporte(self, fecha_label, distrito, *a):
