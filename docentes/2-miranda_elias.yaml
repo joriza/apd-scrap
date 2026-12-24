@@ -1,37 +1,33 @@
 # docentes/2.yaml — docente id 2
 # Esquema v2 (docs/PLAN_FASE2_ETAPAS.md, Etapa 3).
-nombre: "PENDIENTE"                # TODO pedir nombre como figura
+# nombre según la oblea oficial 2027 (MIRANDA VAZQUEZ ELIAS PATRICIO,
+# doc 92406190); primera inscripción del docente en el listado oficial.
+# El chat_id es de PRUEBA: la cuenta de Telegram ("Noemi Sierra") pertenece a
+# otra persona y solo se usa para verificar los envíos internos.
+nombre: "MIRANDA VAZQUEZ ELIAS PATRICIO"
 cuil: "20924061902"                # dato del docente; excluido de logs
-# chat_id: TODO - el docente debe escribirle al bot primero
-chat_id: 0
+# chat_id obtenido via getUpdates tras /start del docente (2026-12-26)
+# NOTA (usuario, 2026-12-26): chat_id de PRUEBA interna; el docente real
+# (CUIL 20924061902) pasará su propio chat_id más adelante. Reemplazar.
+chat_id: 1239394691
 distritos:
   - codigo: MERLO
     # residencia: Merlo -> aplica bono pun_res +5 en postulaciones
     activo: true
+  - codigo: MORENO
+    # distritos solicitados segun la oblea oficial 2027
+    activo: true
+  - codigo: ITUZAINGO
+    activo: true
+# materias segun la oblea oficial 2027 (109 codigos;
+# fuente: portal PID, doc 92406190)
 materias:
   - "+5L"
   - "+5O"
-  - "/5L"
-  - "/5M"
-  - "/5N"
-  - "/5O"
-  - "/5P"
-  - "/5Q"
-  - "/6E"
-  - "/6F"
-  - "/6G"
-  - "/6H"
-  - "/6I"
-  - "/6J"
-  - "/6K"
-  - "/6L"
-  - "/6M"
-  - "/6O"
   - "/PA"
   - "/PR"
-  - ALE
-  - AME
   - APE
+  - CCD
   - CDE
   - CDL
   - CEN
@@ -56,14 +52,14 @@ materias:
   - GER
   - IBT
   - IE
+  - IEM
   - IIM
   - IMO
   - IMU
-  - IND
   - LCC
   - LEI
   - LME
-  - LT1
+  - "LT1"
   - LTE
   - LTR
   - LTS
@@ -96,8 +92,9 @@ materias:
   - PCE
   - PCS
   - PCT
-  - PD5
-  - PD6
+  - "PD4"
+  - "PD5"
+  - "PD6"
   - PDN
   - PMI
   - PMO
@@ -108,15 +105,17 @@ materias:
   - PYD
   - REM
   - RGG
+  - RMA
   - RMO
   - SA
   - SEE
   - SHN
+  - SI
   - SLE
   - SM
   - SS
-  - ST1
-  - ST2
+  - "ST1"
+  - "ST2"
   - STR
   - STS
   - TAM
@@ -133,7 +132,7 @@ materias:
   - VEN
   - VMA
 materias_modo: incluir
-# materias_modo: incluir (explicitar recien al cargar materias de la oblea)
+# explicitar materias_modo recien al cargar materias de la oblea
 prioridad: 2
 activo: true
 

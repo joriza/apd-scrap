@@ -172,9 +172,7 @@ def test_docente_sin_chat_no_envia_y_no_falla(enviar_ok, monkeypatch):
     from apd_scrap.docentes import Docente
 
     enviados = []
-    monkeypatch.setattr(
-        tg, "send_mensaje", lambda texto, chat_id: enviados.append(chat_id) or True
-    )
+    monkeypatch.setattr(tg, "send_mensaje", lambda texto, chat_id: enviados.append(chat_id) or True)
     monkeypatch.setattr(
         tg, "send_document", lambda ruta, chat_id, caption: enviados.append(chat_id) or True
     )
@@ -188,9 +186,7 @@ def test_docente_sin_chat_no_envia_y_no_falla(enviar_ok, monkeypatch):
     scraper = MagicMock()
     scraper.__enter__.return_value = scraper
     scraper.__exit__.return_value = None
-    scraper.fetch_all_records.return_value = {
-        "response": {"docs": _docs(300, n=1)}
-    }
+    scraper.fetch_all_records.return_value = {"response": {"docs": _docs(300, n=1)}}
 
     with patch("apd_scrap.pipeline.Notificador", MagicMock()):
         p = pl.ScrapingPipeline(scraper=scraper)

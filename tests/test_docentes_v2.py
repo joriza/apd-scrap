@@ -243,12 +243,13 @@ def test_horarios_ocupados_extendido_sin_desde_es_invalido(tmp_path):
 
 
 def test_yaml_reales_de_docentes_cargan():
-    """Los YAML reales del repo (docentes/1.yaml, 2.yaml) cargan con v2."""
+    """Los YAML reales del repo (docentes/1-izaguirre_jorge.yaml, 2-elias.yaml) cargan con v2."""
     docentes = cargar_docentes("docentes")
     por_slug = {d.archivo: d for d in docentes}
-    assert por_slug["1.yaml"].cuil == "20217355827"
-    assert por_slug["2.yaml"].cuil == "20924061902"
-    assert por_slug["2.yaml"].chat_id is None  # pendiente, no error
-    assert por_slug["2.yaml"].horarios_ocupados["lunes"][0]["materia"] == "IAE"
+    assert por_slug["1-izaguirre_jorge.yaml"].cuil == "20217355827"
+    assert por_slug["2-miranda_elias.yaml"].cuil == "20924061902"
+    # chat_id de pruebas (cuenta de otra persona); el docente real pasara el suyo
+    assert por_slug["2-miranda_elias.yaml"].chat_id == 1239394691
+    assert por_slug["2-miranda_elias.yaml"].horarios_ocupados["lunes"][0]["materia"] == "IAE"
     # izaguirre.yaml fue fusionado en 1.yaml (E5) y eliminado
     assert "izaguirre.yaml" not in por_slug
