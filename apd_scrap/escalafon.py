@@ -133,7 +133,9 @@ def puntaje_para(
         base = total_base
     bono = (
         BONO_RESIDENCIA
-        if residencia and distrito_oferta and normalizar_nivel(residencia) == normalizar_nivel(distrito_oferta)
+        if residencia
+        and distrito_oferta
+        and normalizar_nivel(residencia) == normalizar_nivel(distrito_oferta)
         else 0.0
     )
     return PuntajeDocente(
@@ -145,7 +147,9 @@ def puntaje_para(
     )
 
 
-def posicion_estimada(docente_total: float, puntajes_postulantes: list[float]) -> tuple[int | None, int]:
+def posicion_estimada(
+    docente_total: float, puntajes_postulantes: list[float]
+) -> tuple[int | None, int]:
     """Posición estimada del docente entre los postulantes de la oferta.
 
     Posición = 1 + cantidad de postulantes con puntaje estrictamente

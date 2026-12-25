@@ -21,9 +21,27 @@ from apd_scrap.escalafon import (
 )
 
 FILAS = [
-    {"cargoarea": "/PR", "rama": "L", "denominacion": "ADULTOS y CENS (L)", "total": "47.35", "puntaje_base": "25.00"},
-    {"cargoarea": "/PR", "rama": "E", "denominacion": "SECUNDARIA (E)", "total": "46.35", "puntaje_base": "25.00"},
-    {"cargoarea": "NTI", "rama": "T", "denominacion": "ARTISTICA (T)", "total": "38.29", "puntaje_base": "18.00"},
+    {
+        "cargoarea": "/PR",
+        "rama": "L",
+        "denominacion": "ADULTOS y CENS (L)",
+        "total": "47.35",
+        "puntaje_base": "25.00",
+    },
+    {
+        "cargoarea": "/PR",
+        "rama": "E",
+        "denominacion": "SECUNDARIA (E)",
+        "total": "46.35",
+        "puntaje_base": "25.00",
+    },
+    {
+        "cargoarea": "NTI",
+        "rama": "T",
+        "denominacion": "ARTISTICA (T)",
+        "total": "38.29",
+        "puntaje_base": "18.00",
+    },
 ]
 
 
@@ -47,7 +65,9 @@ class TestIndice:
         assert idx[("/PR", "ADULTOS Y CENS")].total == "47.35"
 
     def test_fila_sin_total_se_ignora(self):
-        idx = indice_puntajes([{"cargoarea": "X1", "denominacion": "SECUNDARIA (E)", "total": None}])
+        idx = indice_puntajes(
+            [{"cargoarea": "X1", "denominacion": "SECUNDARIA (E)", "total": None}]
+        )
         assert idx == {}
 
 
@@ -61,13 +81,17 @@ class TestPuntajePara:
         assert p.rama == "E"
 
     def test_bono_residencia(self):
-        p = puntaje_para(_indice(), "/PR", "SECUNDARIA", residencia="MERLO", distrito_oferta="MERLO")
+        p = puntaje_para(
+            _indice(), "/PR", "SECUNDARIA", residencia="MERLO", distrito_oferta="MERLO"
+        )
         assert p is not None
         assert p.bono == 5.0
         assert p.total == 51.35
 
     def test_residencia_en_otro_distrito_no_bono(self):
-        p = puntaje_para(_indice(), "/PR", "SECUNDARIA", residencia="MORENO", distrito_oferta="MERLO")
+        p = puntaje_para(
+            _indice(), "/PR", "SECUNDARIA", residencia="MORENO", distrito_oferta="MERLO"
+        )
         assert p is not None
         assert p.bono == 0.0
         assert p.total == 46.35
@@ -78,13 +102,24 @@ class TestPuntajePara:
         assert p.bono == 0.0
 
     def test_nivel_sin_match_devuelve_none(self):
-        assert puntaje_para(_indice(), "/PR", "INICIAL", residencia="MERLO", distrito_oferta="MERLO") is None
+        assert (
+            puntaje_para(_indice(), "/PR", "INICIAL", residencia="MERLO", distrito_oferta="MERLO")
+            is None
+        )
 
     def test_incumbencia_sin_match_devuelve_none(self):
-        assert puntaje_para(_indice(), "ZZZ", "SECUNDARIA", residencia="MERLO", distrito_oferta="MERLO") is None
+        assert (
+            puntaje_para(
+                _indice(), "ZZZ", "SECUNDARIA", residencia="MERLO", distrito_oferta="MERLO"
+            )
+            is None
+        )
 
     def test_nivel_vacio_o_desconocido(self):
-        assert puntaje_para(_indice(), "/PR", None, residencia="MERLO", distrito_oferta="MERLO") is None
+        assert (
+            puntaje_para(_indice(), "/PR", None, residencia="MERLO", distrito_oferta="MERLO")
+            is None
+        )
 
 
 class TestPosicion:
@@ -103,9 +138,7 @@ class TestPosicion:
 class TestCargarOblea:
     def test_carga_json_artefacto(self, tmp_path):
         ruta = tmp_path / "oblea.json"
-        ruta.write_text(
-            json.dumps({"anio": "2027", "filas": FILAS}), encoding="utf-8"
-        )
+        ruta.write_text(json.dumps({"anio": "2027", "filas": FILAS}), encoding="utf-8")
         filas = cargar_filas_oblea(ruta)
         assert len(filas) == 3
 
@@ -155,7 +188,9 @@ class TestInforme:
         from apd_scrap.docentes import cargar_docentes
 
         d = tmp_path / "t.yaml"
-        d.write_text("nombre: Test\ndistritos: [MERLO]\ndistrito_residencia: merlo\n", encoding="utf-8")
+        d.write_text(
+            "nombre: Test\ndistritos: [MERLO]\ndistrito_residencia: merlo\n", encoding="utf-8"
+        )
         doc = cargar_docentes(tmp_path)[0]
         assert doc.distrito_residencia == "MERLO"
 

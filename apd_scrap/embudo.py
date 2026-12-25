@@ -41,6 +41,7 @@ RANGO_HORAS = re.compile(r"(\d{1,2})\s*(?:a|A|-|al)\s*(\d{1,2})", re.IGNORECASE)
 Franja = tuple[int, int]
 Franjas = dict[str, list[Franja]]
 
+
 def _clave_escuela(escuela: str) -> str:
     """Identidad de escuela para comparar solapes: últimas 6 letras.
 
@@ -49,6 +50,7 @@ def _clave_escuela(escuela: str) -> str:
     """
     s = (escuela or "").strip()
     return s[-6:] if len(s) > 6 else s
+
 
 def parse_rango(txt: Optional[str]) -> Optional[list[Franja]]:
     """Devuelve lista de (inicio_min, fin_min) del día, o None si ilegible."""
@@ -83,6 +85,7 @@ def parse_rango(txt: Optional[str]) -> Optional[list[Franja]]:
         franjas.append((ini, fin))
     return franjas or None
 
+
 def franjas_de(row: Mapping[str, Any]) -> Optional[Franjas]:
     """Franjas por día de una oferta, o None si alguna es ilegible."""
     dias: Franjas = {}
@@ -95,6 +98,7 @@ def franjas_de(row: Mapping[str, Any]) -> Optional[Franjas]:
             if p:
                 dias[d] = p
     return dias if dias else None
+
 
 def hueco_mismo_dia(fa: Franjas, fb: Franjas) -> tuple[bool, Optional[int]]:
     """(solapa, mejor_hueco) considerando SOLO días compartidos."""
@@ -111,6 +115,7 @@ def hueco_mismo_dia(fa: Franjas, fb: Franjas) -> tuple[bool, Optional[int]]:
                         mejor = gap
     return solapa_algo, mejor
 
+
 def motivo_de(causas: set[str]) -> str:
     """Un solo Motivo por caída: precedencia 12hs > solape > traslado > ilegible."""
     if "CAUSA_PUBLICACION_12HS" in causas:
@@ -125,6 +130,7 @@ def motivo_de(causas: set[str]) -> str:
         return "Traslado < 30 min"
     return "Horario ilegible"
 
+
 _FORMATOS_FECHA = (
     "%Y-%m-%d %H:%M:%S.%f",
     "%Y-%m-%d %H:%M:%S",
@@ -132,6 +138,7 @@ _FORMATOS_FECHA = (
     "%d/%m/%Y %H:%M",
     "%d/%m/%Y",
 )
+
 
 def _parse_fecha(valor: Any) -> Optional[datetime]:
     """Parsea fechas de la API en los formatos observados; None si no puede."""
@@ -147,6 +154,7 @@ def _parse_fecha(valor: Any) -> Optional[datetime]:
         return datetime.fromisoformat(t)
     except ValueError:
         return None
+
 
 def publicada_12hs(row: Mapping[str, Any], horas: int = 12) -> bool:
     """Requisito formal de la oferta: publicada >= 12 hs antes de cerrar (S10).
@@ -172,6 +180,7 @@ def publicada_12hs(row: Mapping[str, Any], horas: int = 12) -> bool:
         return True
     return (fin - inicio).total_seconds() >= horas * 3600
 
+
 def materias_efectivas(
     materias: Iterable[str],
     modo: str,
@@ -189,6 +198,7 @@ def materias_efectivas(
     if modo == "excluir":
         return piso_set - lista
     return lista & piso_set
+
 
 def evaluar(
     ofertas: Iterable[Mapping[str, Any]],
@@ -218,9 +228,7 @@ def evaluar(
         - elegidos: [(ige, escuela, franjas), ...] en orden de selección.
         - causas: {ige: set de CAUSA_*} para las caídas.
     """
-    autorizadas_set = (
-        set(autorizadas) if not isinstance(autorizadas, set) else autorizadas
-    )
+    autorizadas_set = set(autorizadas) if not isinstance(autorizadas, set) else autorizadas
     cand = [r for r in ofertas if (r["areaincumbencia"] or "") in autorizadas_set]
     elegidos: list[tuple[Any, str, Franjas]] = []
     # Ocupación previa del docente: bloquea solapes/traslados pero nunca

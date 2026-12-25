@@ -71,7 +71,9 @@ class TestMainInformarConfig:
             ),
             patch(
                 "apd_scrap.escalafon.cargar_filas_oblea",
-                return_value=[{"cargoarea": "C1024", "denominacion": "SECUNDARIA (E)", "total": "90.00"}],
+                return_value=[
+                    {"cargoarea": "C1024", "denominacion": "SECUNDARIA (E)", "total": "90.00"}
+                ],
             ),
         ):
             code = main_mod.main()

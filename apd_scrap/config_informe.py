@@ -111,5 +111,7 @@ def mensaje_configuracion(
         reglas.append("traslados por distancia: desactivados (solo solapes)")
     lineas.append("• Otras reglas: " + "; ".join(reglas))
     lineas.append("")
-    lineas.append("¿Algo incorrecto? Los datos de oblea se reclaman en la plataforma; exclusiones y horarios se ajustan con tu referente.")
+    lineas.append(
+        "¿Algo incorrecto? Los datos de oblea se reclaman en la plataforma; exclusiones y horarios se ajustan con tu referente."
+    )
     return "\n".join(lineas)

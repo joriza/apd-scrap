@@ -74,7 +74,9 @@ def enriquecer_elegidos(
                         for d in (data or {}).get("response", {}).get("docs", [])
                         if isinstance(d, Mapping) and d.get("puntaje") is not None
                     ]
-                    info[ige].posicion, info[ige].postulantes_con_puntaje = posicion_estimada(p.total, puntajes)
+                    info[ige].posicion, info[ige].postulantes_con_puntaje = posicion_estimada(
+                        p.total, puntajes
+                    )
         except Exception as e:  # noqa: BLE001 - fallo suave
             logger.warning("Postulantes de ige=%s no disponibles: %s", ige, e)
 

@@ -30,10 +30,7 @@ import requests
 
 logger = logging.getLogger("apd_scrap")
 
-URL_BASE = (
-    "http://servicios.abc.gob.ar/servaddo/puntaje.ingreso.docencia/"
-    "ingreso.servaddo.cfm"
-)
+URL_BASE = "http://servicios.abc.gob.ar/servaddo/puntaje.ingreso.docencia/ingreso.servaddo.cfm"
 COOKIE_ANTI_CACHE = "z31tst3mp3l"
 
 
@@ -211,9 +208,7 @@ def fetch_oblea(
         )
         resp.raise_for_status()
         filas = parsear_oblea(resp.text)
-        logger.info(
-            "Oblea obtenida: %d filas (anio=%s, listado=%s)", len(filas), anio, listado
-        )
+        logger.info("Oblea obtenida: %d filas (anio=%s, listado=%s)", len(filas), anio, listado)
         return filas
     except requests.RequestException as e:
         logger.warning("Oblea no disponible (sin datos del documento en logs): %s", e)

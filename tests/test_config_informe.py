@@ -59,9 +59,7 @@ class TestMensaje:
         assert "oblea no cargada" in msg
 
     def test_modo_excluir_lista_materias(self):
-        msg = mensaje_configuracion(
-            _docente(materias_modo="excluir", materias=["FQA", "MCS"])
-        )
+        msg = mensaje_configuracion(_docente(materias_modo="excluir", materias=["FQA", "MCS"]))
         assert "Materias excluidas: FQA, MCS" in msg
 
     def test_modo_incluir_lista_materias(self):
