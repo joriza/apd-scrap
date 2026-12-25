@@ -253,3 +253,29 @@ def test_yaml_reales_de_docentes_cargan():
     assert por_slug["2-miranda_elias.yaml"].horarios_ocupados["lunes"][0]["materia"] == "IAE"
     # izaguirre.yaml fue fusionado en 1.yaml (E5) y eliminado
     assert "izaguirre.yaml" not in por_slug
+
+
+# --- escuelas_excluidas (T1, S2) ---
+
+def test_escuelas_excluidas_default_vacia(tmp_path):
+    _escribir(tmp_path, "a.yaml", "nombre: A\ndistritos: [MERLO]\n")
+    [docente] = cargar_docentes(tmp_path)
+    assert docente.escuelas_excluidas == []
+
+
+def test_escuelas_excluidas_se_cargan_y_normalizan(tmp_path):
+    _escribir(tmp_path, "a.yaml", "nombre: A\ndistritos: [MERLO]\nescuelas_excluidas: [\"ms0002\", \"0071DM0457\"]\n")
+    [docente] = cargar_docentes(tmp_path)
+    assert docente.escuelas_excluidas == ["MS0002", "0071DM0457"]
+
+
+def test_escuelas_excluidas_duplicado_es_invalido(tmp_path):
+    _escribir(tmp_path, "a.yaml", "nombre: A\ndistritos: [MERLO]\nescuelas_excluidas: [MS0002, ms0002]\n")
+    with pytest.raises(ValueError, match="duplicad"):
+        cargar_docentes(tmp_path)
+
+
+def test_escuelas_excluidas_elemento_vacio_es_invalido(tmp_path):
+    _escribir(tmp_path, "a.yaml", "nombre: A\ndistritos: [MERLO]\nescuelas_excluidas: [\"  \"]\n")
+    with pytest.raises(ValueError, match="escuelas_excluidas"):
+        cargar_docentes(tmp_path)

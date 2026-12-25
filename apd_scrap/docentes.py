@@ -7,6 +7,7 @@ Un archivo YAML por docente (opción A del análisis docs/ANALISIS_MULTIDOCENTE.
     chat_id: 942975546
     distritos: ["MERLO"]        # 1 a 3; unidad de búsqueda única del docente
     materias: []                # vacío = todas; códigos de incumbencia
+    escuelas_excluidas: []      # códigos (MS0002 o 0071MS0002); solo restringe
     activo: true                # default true
     # campos reservados para fases futuras (aceptados, aún sin efecto):
     horarios_ocupados: {}
@@ -42,6 +43,9 @@ class Docente:
     )
     materias: list[str] = field(default_factory=list)
     materias_modo: str = "incluir"  # incluir (whitelist) | excluir (blacklist)
+    # Escuelas excluidas por elección del docente (no dato de la oblea):
+    # solo restringe, nunca amplía; comparación por clave del embudo.
+    escuelas_excluidas: list[str] = field(default_factory=list)
     activo: bool = True
     # horarios_ocupados: tres formatos válidos —
     #   dict legacy {lunes: "08:00-12:00"} (escuela = escuela_actual) o
@@ -179,6 +183,18 @@ def _validar(datos: Any, archivo: str) -> Docente:
     if not isinstance(prioridad, int) or isinstance(prioridad, bool):
         raise ValueError(f"{archivo}: prioridad debe ser un entero")
 
+    escuelas_excluidas = datos.get("escuelas_excluidas") or []
+    if not isinstance(escuelas_excluidas, list) or not all(
+        isinstance(e, str) and e.strip() for e in escuelas_excluidas
+    ):
+        raise ValueError(
+            f"{archivo}: escuelas_excluidas debe ser una lista de códigos no vacíos"
+        )
+    # Normalización: mayúsculas y sin espacios; duplicados = config rota.
+    escuelas_excluidas = [str(e).strip().upper() for e in escuelas_excluidas]
+    if len(set(escuelas_excluidas)) != len(escuelas_excluidas):
+        raise ValueError(f"{archivo}: escuelas_excluidas contiene códigos duplicados")
+
     return Docente(
         nombre=str(datos["nombre"]),
         chat_id=chat_id,
@@ -186,6 +202,7 @@ def _validar(datos: Any, archivo: str) -> Docente:
         distritos_declarados=declarados,
         materias=list(materias),
         materias_modo=materias_modo,
+        escuelas_excluidas=escuelas_excluidas,
         activo=bool(datos.get("activo", True)),
         horarios_ocupados=horarios_ocupados,
         domicilio=datos.get("domicilio") or {},

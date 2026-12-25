@@ -580,6 +580,9 @@ class ScrapingPipeline:
                             autorizadas=autorizadas_docente,
                             traslados=traslados,
                             ocupacion_previa=self._ocupacion_docente(docente),
+                            escuelas_excluidas=getattr(
+                                docente, "escuelas_excluidas", None
+                            ),
                         )
                         if enviar and not cand:
                             # S11: había ofertas pero ninguna de sus materias

@@ -122,9 +122,12 @@ class TestPipelinePasaOcupacion:
 
         captura = {}
 
-        def fake_evaluar(ofertas, autorizadas=None, traslados=None, ocupacion_previa=None):
+        def fake_evaluar(
+            ofertas, autorizadas=None, traslados=None, ocupacion_previa=None, **kwargs
+        ):
             captura["ocupacion"] = ocupacion_previa
             captura["traslados"] = traslados
+            captura["escuelas_excluidas"] = kwargs.get("escuelas_excluidas")
             return [], [], {}
 
         docente = Docente(
