@@ -30,6 +30,7 @@ docente + listener de Telegram. Fuente: docs/BACKLOG_INFORME_CONFIGURACION.md
 - T3 (S3): apd_scrap/listener.py long polling /configuracion; CLI
   --escuchar; 13 tests. commit: c8f6c84
 - T4 (S4): diferencial CLI + docs (IMPLEMENTACION_INFORME_CONFIG.md). commit:
+  8db2ec6
 
 ## Log
 
