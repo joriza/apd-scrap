@@ -669,9 +669,7 @@ class ScrapingPipeline:
                             publicadas=len(docs),
                             info_elegidos=info_elegidos,
                             motivos_escuela=(
-                                estados_escuelas(
-                                    getattr(docente, "escuelas_excluidas", None)
-                                )[2]
+                                estados_escuelas(getattr(docente, "escuelas_excluidas", None))[2]
                                 or None
                             ),
                         )

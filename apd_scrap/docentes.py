@@ -196,33 +196,23 @@ def _validar(datos: Any, archivo: str) -> Docente:
     for item in escuelas_excluidas:
         if isinstance(item, str):
             if not item.strip():
-                raise ValueError(
-                    f"{archivo}: escuelas_excluidas no admite códigos vacíos"
-                )
-            normalizadas.append(
-                {"codigo": item.strip().upper(), "estado": "caida", "motivo": None}
-            )
+                raise ValueError(f"{archivo}: escuelas_excluidas no admite códigos vacíos")
+            normalizadas.append({"codigo": item.strip().upper(), "estado": "caida", "motivo": None})
         elif isinstance(item, dict):
             codigo = str(item.get("codigo") or "").strip().upper()
             if not codigo:
-                raise ValueError(
-                    f"{archivo}: escuela con estado requiere 'codigo'"
-                )
+                raise ValueError(f"{archivo}: escuela con estado requiere 'codigo'")
             estado = item.get("estado") or "caida"
             if estado not in ESTADOS_ESCUELA:
                 raise ValueError(
-                    f"{archivo}: estado de escuela inválido ({estado!r}); "
-                    "valores: caida | excluida"
+                    f"{archivo}: estado de escuela inválido ({estado!r}); valores: caida | excluida"
                 )
             motivo = item.get("motivo")
             motivo = str(motivo).strip() if motivo else None
-            normalizadas.append(
-                {"codigo": codigo, "estado": estado, "motivo": motivo}
-            )
+            normalizadas.append({"codigo": codigo, "estado": estado, "motivo": motivo})
         else:
             raise ValueError(
-                f"{archivo}: escuelas_excluidas acepta strings u objetos "
-                "{codigo, estado, motivo}"
+                f"{archivo}: escuelas_excluidas acepta strings u objetos {{codigo, estado, motivo}}"
             )
     codigos = [e["codigo"] for e in normalizadas]
     if len(set(codigos)) != len(codigos):

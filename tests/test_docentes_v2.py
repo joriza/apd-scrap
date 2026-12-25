@@ -293,6 +293,7 @@ def test_escuelas_excluidas_elemento_vacio_es_invalido(tmp_path):
 
 # --- escuelas_excluidas ternario (T6, S8) ---
 
+
 def test_escuelas_mixtas_se_normalizan_a_estado_caida(tmp_path):
     """String legacy = estado 'caida'; dict completo se respeta."""
     _escribir(
@@ -332,8 +333,7 @@ def test_escuelas_dict_sin_codigo_es_invalido(tmp_path):
     _escribir(
         tmp_path,
         "a.yaml",
-        "nombre: A\ndistritos: [MERLO]\n"
-        "escuelas_excluidas: [{estado: caida}]\n",
+        "nombre: A\ndistritos: [MERLO]\nescuelas_excluidas: [{estado: caida}]\n",
     )
     with pytest.raises(ValueError, match="codigo"):
         cargar_docentes(tmp_path)

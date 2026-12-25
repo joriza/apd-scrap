@@ -233,6 +233,7 @@ def test_motivo_escuela_excluida_tiene_precedencia():
 
 # --- estado ternario por escuela (T7, S8) ---
 
+
 def test_escuela_estado_excluida_es_como_si_no_existiera():
     """'excluida' sale del cand: ni elegible ni en caídas."""
     ofertas = [_oferta(1, escuela="0071MS0071")]
