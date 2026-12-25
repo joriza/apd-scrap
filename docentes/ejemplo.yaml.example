@@ -23,11 +23,15 @@ materias: []
 materias_modo: incluir        # incluir (whitelist) | excluir (blacklist)
                               # incluir vacío = estado inválido del docente
 
-# Escuelas excluidas por elección del docente (opcional, default []).
-# Ofertas de esas escuelas caen con motivo 'Escuela excluida' (visibles
-# en CAÍDAS del informe). Comparación por clave del embudo: "0071MS0002"
-# y "MS0002" son la misma escuela. Solo restringe, nunca amplía.
-escuelas_excluidas: []         # ej.: [MS0002, MS0015, DM0457]
+# Escuelas con estado por elección del docente (opcional, default []).
+# Estado ternario, espejo de distritos {codigo, activo}:
+#   string legacy  = estado 'caida' (se informa SIEMPRE en caídas del PDF,
+#                    con el motivo en la columna Motivo si se indica);
+#   'excluida'     = es como si no existiera: ni elegible ni en caídas.
+# Comparación por clave del embudo: "0071MS0002" y "MS0002" son la misma
+# escuela. Solo restringe, nunca amplía.
+escuelas_excluidas: []         # ej.: [MS0002, {codigo: MS0071, estado: excluida},
+                               #       {codigo: MT0005, motivo: "malas referencias"}]
 
 prioridad: 1                  # 1 = más importante; orden ascendente de informes
 activo: true

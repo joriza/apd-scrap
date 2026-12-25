@@ -202,6 +202,38 @@ def materias_efectivas(
     return lista & piso_set
 
 
+def estados_escuelas(
+    items: Optional[Iterable[Any]],
+) -> tuple[set[str], set[str], dict[str, str]]:
+    """Normaliza la lista de escuelas con estado del docente.
+
+    Acepta strings (estado 'caida' legacy) y objetos
+    {codigo, estado: caida|excluida, motivo?}. Devuelve:
+    (claves EXCLUIDAS "como si no existieran", claves con estado CAIDA
+    (se informan siempre en caídas), mapa clave -> motivo propio).
+    """
+    excluidas: set[str] = set()
+    caida: set[str] = set()
+    motivos: dict[str, str] = {}
+    for item in items or []:
+        if isinstance(item, dict):
+            codigo = str(item.get("codigo") or "").strip().upper()
+            estado = item.get("estado") or "caida"
+            motivo = item.get("motivo")
+        else:
+            codigo = str(item).strip().upper()
+            estado = "caida"
+            motivo = None
+        clave = _clave_escuela(codigo)
+        if estado == "excluida":
+            excluidas.add(clave)
+        else:
+            caida.add(clave)
+            if motivo:
+                motivos[clave] = str(motivo)
+    return excluidas, caida, motivos
+
+
 def evaluar(
     ofertas: Iterable[Mapping[str, Any]],
     gap_min: int = GAP_MIN,
@@ -209,7 +241,7 @@ def evaluar(
     traslados: Optional[Any] = None,
     ocupacion_previa: Optional[Sequence[tuple[Optional[str], Franjas]]] = None,
     horas_publicacion: int = 12,
-    escuelas_excluidas: Optional[Collection[str]] = None,
+    escuelas_excluidas: Optional[Collection[Any]] = None,
 ) -> tuple[list[Mapping[str, Any]], list[tuple[Any, str, Franjas]], dict[Any, set[str]]]:
     """Ejecuta el embudo sobre ofertas en memoria (greedy por orden de entrada).
 
@@ -232,10 +264,16 @@ def evaluar(
         - causas: {ige: set de CAUSA_*} para las caídas.
     """
     autorizadas_set = set(autorizadas) if not isinstance(autorizadas, set) else autorizadas
-    # Escuelas excluidas por el docente: comparación por la MISMA clave del
-    # embudo (últimas 6 letras): "0071MS0002" y "MS0002" son la misma escuela.
-    excluidas_set = {_clave_escuela(str(e)) for e in (escuelas_excluidas or [])}
-    cand = [r for r in ofertas if (r["areaincumbencia"] or "") in autorizadas_set]
+    # Estado ternario por escuela (espejo de distritos {codigo, activo}):
+    # 'caida' = se informa SIEMPRE en caídas (string legacy);
+    # 'excluida' = es como si no existiera: sale del cand sin rastro.
+    excl_silencio, caida_set, _motivos = estados_escuelas(escuelas_excluidas)
+    cand = [
+        r
+        for r in ofertas
+        if (r["areaincumbencia"] or "") in autorizadas_set
+        and _clave_escuela((r["escuela"] or "").strip()) not in excl_silencio
+    ]
     elegidos: list[tuple[Any, str, Franjas]] = []
     # Ocupación previa del docente: bloquea solapes/traslados pero nunca
     # sale en el informe (no se agrega a elegidos).
@@ -245,7 +283,7 @@ def evaluar(
         # S10 orden: escuela excluida (elección del docente) -> materias
         # (prefiltro) -> 12 hs -> horarios -> solapes. La exclusión corta
         # antes del bloqueo por ocupación: la escuela excluida no compite.
-        if _clave_escuela((r["escuela"] or "").strip()) in excluidas_set:
+        if _clave_escuela((r["escuela"] or "").strip()) in caida_set:
             causas.setdefault(r["ige"], set()).add("CAUSA_ESCUELA_EXCLUIDA")
             continue
         if not publicada_12hs(r, horas_publicacion):

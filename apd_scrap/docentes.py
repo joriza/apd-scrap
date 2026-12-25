@@ -30,6 +30,7 @@ logger = logging.getLogger(__name__)
 MAX_DISTRITOS = 3
 CAMPOS_OBLIGATORIOS = ("nombre", "distritos")
 MATERIAS_MODO_VALIDOS = ("incluir", "excluir")
+ESTADOS_ESCUELA = ("caida", "excluida")
 
 
 @dataclass
@@ -43,9 +44,11 @@ class Docente:
     )
     materias: list[str] = field(default_factory=list)
     materias_modo: str = "incluir"  # incluir (whitelist) | excluir (blacklist)
-    # Escuelas excluidas por elección del docente (no dato de la oblea):
-    # solo restringe, nunca amplía; comparación por clave del embudo.
-    escuelas_excluidas: list[str] = field(default_factory=list)
+    # Escuelas con estado por elección del docente (no dato de la oblea).
+    # Formato normalizado: [{codigo, estado: caida|excluida, motivo?}].
+    # String legacy en el YAML = estado 'caida' (se informa en caídas).
+    # Solo restringe, nunca amplía; comparación por clave del embudo.
+    escuelas_excluidas: list[dict[str, Any]] = field(default_factory=list)
     activo: bool = True
     # horarios_ocupados: tres formatos válidos —
     #   dict legacy {lunes: "08:00-12:00"} (escuela = escuela_actual) o
@@ -184,16 +187,47 @@ def _validar(datos: Any, archivo: str) -> Docente:
         raise ValueError(f"{archivo}: prioridad debe ser un entero")
 
     escuelas_excluidas = datos.get("escuelas_excluidas") or []
-    if not isinstance(escuelas_excluidas, list) or not all(
-        isinstance(e, str) and e.strip() for e in escuelas_excluidas
-    ):
+    if not isinstance(escuelas_excluidas, list):
         raise ValueError(
-            f"{archivo}: escuelas_excluidas debe ser una lista de códigos no vacíos"
+            f"{archivo}: escuelas_excluidas debe ser una lista de códigos "
+            "(string) u objetos {codigo, estado, motivo}"
         )
-    # Normalización: mayúsculas y sin espacios; duplicados = config rota.
-    escuelas_excluidas = [str(e).strip().upper() for e in escuelas_excluidas]
-    if len(set(escuelas_excluidas)) != len(escuelas_excluidas):
+    normalizadas: list[dict[str, Any]] = []
+    for item in escuelas_excluidas:
+        if isinstance(item, str):
+            if not item.strip():
+                raise ValueError(
+                    f"{archivo}: escuelas_excluidas no admite códigos vacíos"
+                )
+            normalizadas.append(
+                {"codigo": item.strip().upper(), "estado": "caida", "motivo": None}
+            )
+        elif isinstance(item, dict):
+            codigo = str(item.get("codigo") or "").strip().upper()
+            if not codigo:
+                raise ValueError(
+                    f"{archivo}: escuela con estado requiere 'codigo'"
+                )
+            estado = item.get("estado") or "caida"
+            if estado not in ESTADOS_ESCUELA:
+                raise ValueError(
+                    f"{archivo}: estado de escuela inválido ({estado!r}); "
+                    "valores: caida | excluida"
+                )
+            motivo = item.get("motivo")
+            motivo = str(motivo).strip() if motivo else None
+            normalizadas.append(
+                {"codigo": codigo, "estado": estado, "motivo": motivo}
+            )
+        else:
+            raise ValueError(
+                f"{archivo}: escuelas_excluidas acepta strings u objetos "
+                "{codigo, estado, motivo}"
+            )
+    codigos = [e["codigo"] for e in normalizadas]
+    if len(set(codigos)) != len(codigos):
         raise ValueError(f"{archivo}: escuelas_excluidas contiene códigos duplicados")
+    escuelas_excluidas = normalizadas
 
     return Docente(
         nombre=str(datos["nombre"]),
