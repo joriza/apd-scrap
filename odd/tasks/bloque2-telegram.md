@@ -33,6 +33,12 @@ docente + listener de Telegram. Fuente: docs/BACKLOG_INFORME_CONFIGURACION.md
 
 ## Log
 
+- L4 (usuario, verbatim): «detenga el plan de mejoras y pendientes» —
+  PARADA DEL PLAN (2026-12-26). El plan de mejoras y pendientes queda
+  detenido por decisión del usuario. Bloque 2 queda: T1/T2/T3
+  implementadas y commiteadas; T4 (docs + diferencial) sin hacer;
+  Bloques 3-5 sin iniciar. Todo lo entregado está commiteado en
+  feat/plan-mejoras (9 commits) con suite 582 passed.
 - L2 (usuario, 2026-12-26): regla segunda vuelta — suplencias que ya
   llegaron a fecha fin (supl_hasta vencida) NO computan al tope de
   módulos por rama; detección SOLO manual para casos puntuales (no
