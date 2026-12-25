@@ -94,8 +94,18 @@ def mensaje_configuracion(
     else:
         lineas.append("• Materias: todas")
 
-    # escuelas excluidas: feature futura (BACKLOG_EXCLUSION_ESCUELAS)
-    lineas.append("• Escuelas excluidas: —")
+    # Escuelas con estado (ternario, espejo de distritos): 'caida' se
+    # informa siempre en caídas; 'excluida' es como si no existiera.
+    escuelas = docente.escuelas_excluidas or []
+    if escuelas:
+        lineas.append("• Escuelas con estado:")
+        for e in escuelas:
+            detalle = f"{e['codigo']} ({e['estado']}"
+            if e.get("motivo"):
+                detalle += f" — {e['motivo']}"
+            lineas.append(f"    {detalle})")
+    else:
+        lineas.append("• Escuelas excluidas: —")
 
     ocupados = _horarios_ocupados_texto(docente.horarios_ocupados)
     if ocupados:

@@ -133,6 +133,7 @@ def generar_pdf(
     ruta: str,
     publicadas: int | None = None,
     info_elegidos: dict[Any, Any] | None = None,
+    motivos_escuela: dict[str, str] | None = None,
 ) -> str:
     """Genera el informe PDF y devuelve la ruta escrita."""
     rows_by_ige = {r["ige"]: r for r in cand}
@@ -204,6 +205,13 @@ def generar_pdf(
         if r["ige"] not in causas:
             continue
         txt = motivo_de(causas[r["ige"]])
+        # T8/S8: motivo propio por escuela (estado 'caida' con justificación).
+        if motivos_escuela:
+            from apd_scrap.embudo import _clave_escuela
+
+            motivo_propio = motivos_escuela.get(_clave_escuela((r["escuela"] or "").strip()))
+            if motivo_propio:
+                txt = f"Escuela excluida: {motivo_propio}"
         motivos[txt] = motivos.get(txt, 0) + 1
         filas_caid.append(_fila_oferta(r, txt))
     _tabla(

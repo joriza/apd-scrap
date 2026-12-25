@@ -44,3 +44,29 @@ CAÍDAS con motivo explícito).
   2026-12-18), domicilios de DD-consolidado/Adultos 2026. Default de
   diseño (caídas con motivo) confirmado por el usuario al aprobar el
   punto 4 sin objeción.
+
+## Cambio de alcance (2026-12-27): estado ternario por escuela
+
+- L3 (usuario, verbatim): "si informa el motivo, está bien. Eso quise
+  decir. Entonces, evalue la exclusion de la escuela, como sucede con
+  los distritos, sería un estado ternario, Excluida, es como si no
+  existiera, Caida, se informa siempre entre las escuelas caidas, con
+  el dato en la columna motivo." — aprobado: implementar.
+- S8: estado ternario espejo de distritos: string legacy = estado
+  "caida" (retrocompat con los YAML sembrados); objeto
+  {codigo, estado: caida|excluida, motivo?} nuevo opt-in. "caida" =
+  siempre en caídas con motivo (propio o genérico); "excluida" = fuera
+  del cand (ni elegible ni caída). Contratos intactos (elegidos, causas,
+  informe binario).
+- T6 (S8): loader mixto + validación. T7 (S8): evaluar estados +
+  motivos_escuela. T8 (S8): reporte motivo por escuela + pipeline +
+  config_informe.
+
+- T6 (S8): loader mixto + validación ternaria. commit: 887df15
+- T7 (S8): estados_escuelas + evaluar (excluida fuera del cand, caida
+  forzada). commit: 887df15
+- T8 (S8): motivo propio en columna Motivo del PDF (generar_pdf
+  motivos_escuela) + pipeline + informe de configuración con estados.
+  commit: 536e9b3
+- Cierre: suite 599 passed; mypy limpio; YAMLs reales cargan (strings
+  legacy = caida); smoke mensaje_configuracion OK.

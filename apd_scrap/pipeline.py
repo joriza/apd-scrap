@@ -521,7 +521,7 @@ class ScrapingPipeline:
         distrito y evalúa el embudo por docente sobre sus distritos.
         """
         from apd_scrap.database.schema import ASIGNATURAS_AUTORIZADAS
-        from apd_scrap.embudo import evaluar, materias_efectivas
+        from apd_scrap.embudo import estados_escuelas, evaluar, materias_efectivas
         from apd_scrap.enriquecimiento import enriquecer_elegidos
         from apd_scrap.reporte import generar_pdf
         from apd_scrap.traslados import traslado_entre
@@ -580,9 +580,7 @@ class ScrapingPipeline:
                             autorizadas=autorizadas_docente,
                             traslados=traslados,
                             ocupacion_previa=self._ocupacion_docente(docente),
-                            escuelas_excluidas=getattr(
-                                docente, "escuelas_excluidas", None
-                            ),
+                            escuelas_excluidas=getattr(docente, "escuelas_excluidas", None),
                         )
                         if enviar and not cand:
                             # S11: había ofertas pero ninguna de sus materias
@@ -670,6 +668,12 @@ class ScrapingPipeline:
                             ruta,
                             publicadas=len(docs),
                             info_elegidos=info_elegidos,
+                            motivos_escuela=(
+                                estados_escuelas(
+                                    getattr(docente, "escuelas_excluidas", None)
+                                )[2]
+                                or None
+                            ),
                         )
 
                         if enviar and not notif.reporte(
