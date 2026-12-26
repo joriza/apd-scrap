@@ -16,3 +16,4 @@ Documentación de los hallazgos B2–B8 de la auditoría de diseño del 2026-12-
 
 - L1 (usuario, verbatim): «pase a B2-B8»
 - L2: Sin cambios de código: solo `docs/DISENO_BLOQUE_B.md` y este documento. B1 (`ingesta.py`/`stateful.py` sin cablear) sigue pendiente de decisión.
+- L3: Cierre de sesión documentado en `docs/SESION_2026-12-26_bloques_ab.md`. Commit `5bc35ac`. Revisión nativa `review-250b1c754c1ffd92` (target `sha256:0c84fd5f…20982`) quedó en `reviewing` bloqueada por 429 code 1308 del revisor `zai/glm-5.3-flash`; retomar con STATUS fresco cuando haya cuota o se cambie el perfil de revisores. B1 sigue pendiente de decisión del usuario.
