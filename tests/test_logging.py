@@ -41,7 +41,10 @@ def test_logger_levels(tmp_path):
 
     # Logger con nivel INFO (DEBUG no debería aparecer)
     logger_info = setup_logging(
-        name="test_info", log_level=logging.INFO, log_file=str(tmp_path / "test_logging.log"), console_output=False
+        name="test_info",
+        log_level=logging.INFO,
+        log_file=str(tmp_path / "test_logging.log"),
+        console_output=False,
     )
     logger_info.debug("Este mensaje DEBUG no debería aparecer")
     logger_info.info("Este mensaje INFO debería aparecer")
