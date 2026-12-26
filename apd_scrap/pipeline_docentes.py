@@ -302,9 +302,14 @@ class DocentesMixin(CoreMixin):
                             f"{len(elegidos)} elig, {len(causas)} caídas"
                         )
 
-                        ruta = (
-                            datetime.now().strftime("%y%m%d-%H%M")
-                            + f"-{self._slug_docente(docente.nombre)}-Ofertas-APD.pdf"
+                        out_dir = Path(cfg_obj.OUTPUT_DIR)
+                        out_dir.mkdir(parents=True, exist_ok=True)
+                        ruta = str(
+                            out_dir
+                            / (
+                                datetime.now().strftime("%y%m%d-%H%M")
+                                + f"-{self._slug_docente(docente.nombre)}-Ofertas-APD.pdf"
+                            )
                         )
                         notif = self._notificador_para(docente.chat_id)
 

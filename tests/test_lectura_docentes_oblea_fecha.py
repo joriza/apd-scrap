@@ -2,6 +2,7 @@
 
 import json
 from datetime import datetime
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -193,3 +194,23 @@ def test_fecha_sin_timestamp_caen_a_emision(capturar, tmp_path, monkeypatch):
     p = ScrapingPipeline(scraper=scraper)
     p.run_lectura_docentes([_doc("Oblea Test", 1, ["MERLO"], modo="excluir")], enviar=True)
     assert capturar["fechas"] == [datetime.now().strftime("%Y-%m-%d")]
+
+
+# --- Fix: PDFs del modo docentes en output.directory ------------------------
+
+
+def test_pdfs_del_modo_docentes_van_a_output_directory(capturar, tmp_path, monkeypatch):
+    """Los PDFs del modo docentes se escriben en output.directory, no en cwd."""
+    monkeypatch.chdir(tmp_path)
+    salida = tmp_path / "salida"
+    monkeypatch.setenv("APD_OUTPUT_DIR", str(salida))
+    scraper = _scraper({"MERLO": _docs_con_ts(100, "2026-10-30T00:00:00Z")})
+    p = ScrapingPipeline(scraper=scraper)
+    rc = p.run_lectura_docentes(
+        [_doc("Manual", 1, ["MERLO"], materias=["*RA"], modo="incluir")], enviar=True
+    )
+    assert rc == 0
+    assert len(capturar["pdfs"]) == 1
+    ruta = Path(capturar["pdfs"][0])
+    assert ruta.parent == salida
+    assert salida.is_dir()
