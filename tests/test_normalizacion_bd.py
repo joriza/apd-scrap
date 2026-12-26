@@ -31,10 +31,7 @@ class TestCanonicalizacion:
         assert canonical_key("0071dm0467") == "0071DM0467"
 
     def test_descripcion_prefiere_variante_sin_caracter_roto(self):
-        assert (
-            canonical_descripcion(["MART\ufffdN", "MARTÍN", "MARTÍN"])
-            == "MARTÍN"
-        )
+        assert canonical_descripcion(["MART\ufffdN", "MARTÍN", "MARTÍN"]) == "MARTÍN"
 
     def test_descripcion_mas_frecuente_entre_limpias(self):
         assert canonical_descripcion(["Docente", "Profesor", "Profesor"]) == "Profesor"
@@ -53,10 +50,7 @@ class TestCatalogos:
     def test_initialize_schema_crea_tablas_catalogo(self):
         db = self._db()
         conn = db.connect()
-        tablas = {
-            r[0]
-            for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")
-        }
+        tablas = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
         assert {"materias", "escuelas", "operadores", "niveles"} <= tablas
 
     def test_save_ofertas_puebla_catalogos(self):
@@ -75,18 +69,22 @@ class TestCatalogos:
         }
         assert db.save_ofertas([doc], distrito="MERLO") == 1
         conn = db.connect()
-        assert conn.execute(
-            "SELECT descripcion_canonica FROM materias WHERE codigo=?", ("*RA",)
-        ).fetchone()[0] == "Profesor de Educación"
+        assert (
+            conn.execute(
+                "SELECT descripcion_canonica FROM materias WHERE codigo=?", ("*RA",)
+            ).fetchone()[0]
+            == "Profesor de Educación"
+        )
         assert conn.execute(
             "SELECT domicilio_canonico, distrito FROM escuelas WHERE cue=?", ("0071DM0467",)
         ).fetchone() == ("Av. Siempreviva 742", "MERLO")
-        assert conn.execute(
-            "SELECT 1 FROM operadores WHERE cuil=?", ("20111111112",)
-        ).fetchone()
-        assert conn.execute(
-            "SELECT descripcion_canonica FROM niveles WHERE codigo=?", ("SEC",)
-        ).fetchone()[0] == "Secundaria"
+        assert conn.execute("SELECT 1 FROM operadores WHERE cuil=?", ("20111111112",)).fetchone()
+        assert (
+            conn.execute(
+                "SELECT descripcion_canonica FROM niveles WHERE codigo=?", ("SEC",)
+            ).fetchone()[0]
+            == "Secundaria"
+        )
         # La tabla ofertas conserva sus columnas y el dato original
         fila = conn.execute(
             "SELECT areaincumbencia, descripcioncargo FROM ofertas WHERE ige=1001"
@@ -96,10 +94,22 @@ class TestCatalogos:
     def test_save_ofertas_idempotente_y_no_inserta_vacios(self):
         db = self._db()
         docs = [
-            {"ige": 1, "estado": "Publicada", "areaincumbencia": "LT1",
-             "descripcioncargo": "Lengua", "escuela": "", "cuilautor": None},
-            {"ige": 2, "estado": "Publicada", "areaincumbencia": "LT1",
-             "descripcioncargo": "Lengua", "escuela": "", "cuilautor": None},
+            {
+                "ige": 1,
+                "estado": "Publicada",
+                "areaincumbencia": "LT1",
+                "descripcioncargo": "Lengua",
+                "escuela": "",
+                "cuilautor": None,
+            },
+            {
+                "ige": 2,
+                "estado": "Publicada",
+                "areaincumbencia": "LT1",
+                "descripcioncargo": "Lengua",
+                "escuela": "",
+                "cuilautor": None,
+            },
         ]
         assert db.save_ofertas(docs, distrito="MERLO") == 2
         db.save_ofertas(docs, distrito="MERLO")
@@ -112,19 +122,34 @@ class TestCatalogos:
     def test_descripcion_rota_no_pisa_descripcion_limpia(self):
         db = self._db()
         db.save_ofertas(
-            [{"ige": 1, "estado": "Publicada", "nivelmodalidad": "SEC",
-              "descnivelmodalidad": "Secundaria"}],
+            [
+                {
+                    "ige": 1,
+                    "estado": "Publicada",
+                    "nivelmodalidad": "SEC",
+                    "descnivelmodalidad": "Secundaria",
+                }
+            ],
             distrito="MERLO",
         )
         db.save_ofertas(
-            [{"ige": 2, "estado": "Publicada", "nivelmodalidad": "SEC",
-              "descnivelmodalidad": "Secund\ufffdria"}],
+            [
+                {
+                    "ige": 2,
+                    "estado": "Publicada",
+                    "nivelmodalidad": "SEC",
+                    "descnivelmodalidad": "Secund\ufffdria",
+                }
+            ],
             distrito="MERLO",
         )
         conn = db.connect()
-        assert conn.execute(
-            "SELECT descripcion_canonica FROM niveles WHERE codigo='SEC'"
-        ).fetchone()[0] == "Secundaria"
+        assert (
+            conn.execute("SELECT descripcion_canonica FROM niveles WHERE codigo='SEC'").fetchone()[
+                0
+            ]
+            == "Secundaria"
+        )
 
 
 def _postulante(**overrides: object) -> dict[str, object]:
@@ -163,9 +188,7 @@ class TestDocentesYPostulaciones:
 
     def test_initialize_schema_crea_docentes_y_postulaciones(self):
         conn = self._db().connect()
-        tablas = {
-            r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")
-        }
+        tablas = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
         assert {"docentes", "postulaciones"} <= tablas
 
     def test_save_postulantes_escribe_docentes_y_postulaciones(self):
@@ -203,9 +226,10 @@ class TestDocentesYPostulaciones:
         conn = db.connect()
         assert conn.execute("SELECT COUNT(*) FROM docentes").fetchone()[0] == 1
         assert conn.execute("SELECT COUNT(*) FROM postulaciones").fetchone()[0] == 2
-        assert conn.execute(
-            "SELECT telefono FROM docentes WHERE cuil='20217355827'"
-        ).fetchone()[0] == "221-555-1111"
+        assert (
+            conn.execute("SELECT telefono FROM docentes WHERE cuil='20217355827'").fetchone()[0]
+            == "221-555-1111"
+        )
 
     def test_postulantes_desactualizado_no_pisa_dato_bueno_con_null(self):
         db = self._db()
@@ -295,9 +319,9 @@ class TestMigracionNoDestructiva:
         # tablas viejas intactas
         assert con.execute("SELECT COUNT(*) FROM ofertas").fetchone()[0] == 2
         assert con.execute("SELECT COUNT(*) FROM postulantes").fetchone()[0] == 2
-        assert con.execute(
-            "SELECT areaincumbencia FROM ofertas WHERE ige=1"
-        ).fetchone()[0] == " lt1 "
+        assert (
+            con.execute("SELECT areaincumbencia FROM ofertas WHERE ige=1").fetchone()[0] == " lt1 "
+        )
         con.close()
 
     def test_migracion_idempotente(self, tmp_path):
