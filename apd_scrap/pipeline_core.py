@@ -3,6 +3,7 @@
 import logging
 import sqlite3
 from collections.abc import Iterable, Mapping
+from pathlib import Path
 from typing import Any, Optional
 
 from apd_scrap.config import Config
@@ -41,7 +42,7 @@ class CoreMixin:
         config: Optional[Any] = None,
         logger: Optional[logging.Logger] = None,
         scraper: Optional[APDScraper] = None,
-        db_path: str = "apd.db",
+        db_path: Optional[str] = None,
     ) -> None:
         """
         Inicializa el pipeline.
@@ -55,7 +56,7 @@ class CoreMixin:
         self.logger = logger or logging.getLogger("apd_scrap")
         self._config: Any = config
         self._scraper = scraper
-        self.db_path = db_path
+        self._db_path: Optional[str] = db_path
         self._notif: Optional[Notificador] = None
 
     @property
@@ -64,6 +65,22 @@ class CoreMixin:
         if self._config is None:
             self._config = Config()
         return self._config
+
+    @property
+    def db_path(self) -> str:
+        """Ruta de la BD: la explícita o `database.path` de Config.
+
+        Si la ruta configurada tiene directorio padre, se asegura de que
+        exista antes de abrir SQLite.
+        """
+        if self._db_path is not None:
+            return self._db_path
+        ruta = str(self.config.get("database.path", "apd.db"))
+        if ruta != ":memory:":
+            padre = Path(ruta).parent
+            if str(padre) not in ("", "."):
+                padre.mkdir(parents=True, exist_ok=True)
+        return ruta
 
     def _notificador(self) -> Notificador:
         """Notificador compartido de esta corrida (credenciales leídas una vez)."""

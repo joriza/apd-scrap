@@ -16,6 +16,11 @@ from typing import Any, Optional, Protocol
 from openpyxl import Workbook
 from openpyxl.worksheet.table import Table, TableStyleInfo
 
+from apd_scrap.exceptions import ExportError
+from apd_scrap.version import version_texto
+
+from .formatters import ExcelFormatter
+
 # Patrón para detectar caracteres ilegales en Excel (caracteres de control)
 # Excel prohíbe caracteres de control 0x00-0x08, 0x0B-0x0C, 0x0E-0x1F excepto tab(0x09), newline(0x0A), CR(0x0D)
 _ILLEGAL_CHARACTERS_RE = re.compile(r"[\x00-\x08\x0B-\x0C\x0E-\x1F]")
@@ -37,15 +42,6 @@ def _sanitize_value(value: Any) -> Any:
     if isinstance(value, str):
         return _ILLEGAL_CHARACTERS_RE.sub("", value)
     return value
-
-
-from .formatters import ExcelFormatter
-
-
-class ExportError(Exception):
-    """Excepción personalizada para errores de exportación."""
-
-    pass
 
 
 class ExportSource(Protocol):
@@ -143,9 +139,11 @@ class ExcelExporter:
             self.logger.info(f"Exportación completada: {output_path}")
             return output_path
 
+        except ExportError:
+            raise
         except Exception as e:
             self.logger.error(f"Error durante exportación: {str(e)}")
-            raise ExportError(f"Falló la exportación: {str(e)}")
+            raise ExportError(f"Falló la exportación: {str(e)}") from e
 
     def _validate_export_params(self, export_type: str, output_path: Optional[str]) -> None:
         """Valida los parámetros de exportación."""
@@ -361,7 +359,7 @@ class ExcelExporter:
             ["", ""],
             ["Tipo de Exportación", export_type],
             ["Fecha Generación", datetime.now().strftime("%Y-%m-%d %H:%M:%S")],
-            ["Versión APD-Scrap", "2.0.0"],
+            ["Versión APD-Scrap", version_texto()],
             ["Base de Datos", "SQLite"],
             ["", ""],
             ["Columnas Tabla Ofertas", 55],

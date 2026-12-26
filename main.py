@@ -15,6 +15,7 @@ from apd_scrap.cli.commands import parse_args
 from apd_scrap.config import Config
 from apd_scrap.pipeline import ScrapingPipeline
 from apd_scrap.utils.logging import setup_logging
+from apd_scrap.version import version_texto
 
 if TYPE_CHECKING:
     from apd_scrap.docentes import Docente
@@ -180,7 +181,7 @@ def main() -> int:
         crear_backup(config.DB_PATH if hasattr(config, "DB_PATH") else "apd.db")
         return 0
 
-    logger.info("APD-Scrap iniciado - Versión 2.3.0")
+    logger.info("APD-Scrap iniciado - %s", version_texto())
     logger.info(f"Distrito seleccionado: {distrito}")
 
     pipeline = ScrapingPipeline(config=config, logger=logger)
