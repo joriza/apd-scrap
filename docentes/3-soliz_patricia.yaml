@@ -2,7 +2,7 @@
 # Alta 2026-12-27, datos desde postulantes en BD (MERLO).
 # Esquema v2 (docs/PLAN_FASE2_ETAPAS.md, Etapa 3).
 nombre: "Patricia Soliz"
-cuil: "27323568021"               # dato del docente; excluido de logs
+cuil: "27235680217"               # dato del docente; excluido de logs
 chat_id: 942975546                # provisorio: mismo del docente 1, reemplazar
 distrito_residencia: MERLO
 distritos:
