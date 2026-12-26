@@ -93,21 +93,11 @@ class TestRetryWithBackoff:
         assert mock_sleep.call_count == 1
 
     def test_retry_with_backoff_zero_retries(self):
-        """Prueba con max_retries=0 - la función nunca se ejecuta."""
-        # Con max_retries=0, el loop no se ejecuta, por lo que la función nunca se llama
-        call_count = 0
-
-        @retry_with_backoff(
-            max_retries=0, initial_delay=0.1, backoff_factor=2.0, exceptions=(ValueError,)
-        )
-        def fail_function():
-            nonlocal call_count
-            call_count += 1
-            raise ValueError("Fallo")
-
-        # La función nunca se ejecuta, call_count debería ser 0
-        fail_function()
-        assert call_count == 0
+        """max_retries=0 se rechaza al construir el decorador."""
+        with pytest.raises(ValueError):
+            retry_with_backoff(
+                max_retries=0, initial_delay=0.1, backoff_factor=2.0, exceptions=(ValueError,)
+            )
 
     def test_retry_with_backoff_multiple_exception_types(self):
         """Prueba captura de múltiples tipos de excepciones."""

@@ -267,16 +267,15 @@ class TestDatabaseConnection:
 
     @patch("apd_scrap.database.connection.sqlite3.connect")
     def test_get_count_con_error(self, mock_connect):
-        """Verifica get_count con error."""
+        """get_count propaga DatabaseError (lectura crítica)."""
         mock_conn = Mock()
         mock_conn.cursor.side_effect = sqlite3.Error("Error simulado")
         mock_conn.__enter__ = Mock(return_value=mock_conn)
         mock_conn.__exit__ = Mock(return_value=None)
         mock_connect.return_value = mock_conn
 
-        with DatabaseConnection() as db:
-            result = db.get_count()
-            assert result == 0
+        with DatabaseConnection() as db, pytest.raises(DatabaseError):
+            db.get_count()
 
     def test_get_count_rechaza_tabla_desconocida(self):
         """get_count solo acepta nombres de tabla en la whitelist."""

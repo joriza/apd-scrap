@@ -53,6 +53,8 @@ def clasificar(con: sqlite3.Connection, ige: int, estado: str) -> tuple[str, str
 
     if estado in ESTADOS_SIN_REGLA:
         return "OK", "sin regla (anulada)" if estado == "Anulada" else "sin regla (cerrada)"
+    if estado not in REGLAS:
+        return "NO_VERIFICABLE", f"estado sin regla: {estado}"
     if ige < UMBRAL_IGE_VERIFICABLE:
         return "NO_VERIFICABLE", "fuera de ventana API"
     if n_postulantes == 0:
@@ -69,8 +71,12 @@ def clasificar(con: sqlite3.Connection, ige: int, estado: str) -> tuple[str, str
     return "OK", f"{n_designados} designado" if n_designados else "sin designados"
 
 
-def auditar(con: sqlite3.Connection) -> dict[str, Any]:
-    """Audita todas las ofertas clasificadas según sus reglas."""
+def auditar(con: sqlite3.Connection, distrito: str | None = None) -> dict[str, Any]:
+    """Audita las ofertas clasificadas según sus reglas.
+
+    Con `distrito`, filtra en SQL por `descdistrito` (evita auditar toda la
+    tabla y descartar después).
+    """
     errores: list[dict[str, Any]] = []
     revisar: list[dict[str, Any]] = []
     no_verificables: list[dict[str, Any]] = []
@@ -78,7 +84,13 @@ def auditar(con: sqlite3.Connection) -> dict[str, Any]:
     ok = 0
     ok_iges: list[int] = []
 
-    for ige, estado in con.execute("SELECT ige, coalesce(estado,'') FROM ofertas"):
+    if distrito:
+        filas = con.execute(
+            "SELECT ige, coalesce(estado,'') FROM ofertas WHERE descdistrito=?", (distrito,)
+        )
+    else:
+        filas = con.execute("SELECT ige, coalesce(estado,'') FROM ofertas")
+    for ige, estado in filas:
         clase, detalle = clasificar(con, ige, estado)
         if clase == "OK":
             ok += 1
@@ -103,20 +115,8 @@ def auditar(con: sqlite3.Connection) -> dict[str, Any]:
 
 
 def auditar_filtrado(con: sqlite3.Connection, distrito: str) -> dict[str, Any]:
-    """Audita solo las ofertas de un distrito (recalcula OK dentro del filtro)."""
-    rep = auditar(con)
-    iges = {r[0] for r in con.execute("SELECT ige FROM ofertas WHERE descdistrito=?", (distrito,))}
-    filtradas: dict[str, Any] = {
-        "errores": [d for d in rep["errores"] if d["ige"] in iges],
-        "revisar": [d for d in rep["revisar"] if d["ige"] in iges],
-        "no_verificables": [d for d in rep["no_verificables"] if d["ige"] in iges],
-    }
-    ok_iges = set(rep.get("ok_iges", []))
-    filtradas["ok"] = len(ok_iges & iges)
-    filtradas["verificadas"] = (
-        len(filtradas["errores"]) + len(filtradas["revisar"]) + filtradas["ok"]
-    )
-    return filtradas
+    """Audita solo las ofertas de un distrito (filtro en SQL)."""
+    return auditar(con, distrito)
 
 
 MAX_REVISAR_DETALLE = 20  # REVISAR listadas por alerta; el resto, solo conteo
@@ -169,10 +169,13 @@ def main() -> int:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     log = logging.getLogger("apd_scrap.validador")
     con = sqlite3.connect(args.db)
-    if args.distrito:
-        rep = auditar_filtrado(con, args.distrito.upper())
-    else:
-        rep = auditar(con)
+    try:
+        if args.distrito:
+            rep = auditar_filtrado(con, args.distrito.upper())
+        else:
+            rep = auditar(con)
+    finally:
+        con.close()
 
     if args.json:
         log.info(json.dumps(rep, ensure_ascii=False, indent=2))

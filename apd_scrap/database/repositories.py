@@ -356,6 +356,7 @@ class OfertaRepository(LoggerMixin):
             result = cursor.fetchone()
             return result[0] if result else 0
         except sqlite3.Error:
+            # Best-effort: las lecturas de conveniencia conservan el centinela.
             self.logger.error(f"Error al obtener conteo de registros para distrito {distrito}")
             return 0
 
@@ -423,6 +424,7 @@ class OfertaRepository(LoggerMixin):
             return results
 
         except sqlite3.Error as e:
+            # Best-effort: las lecturas de conveniencia conservan el centinela.
             self.logger.error(f"Error al obtener ofertas paginadas: {e}")
             return []
 
@@ -471,6 +473,7 @@ class OfertaRepository(LoggerMixin):
             return results
 
         except sqlite3.Error as e:
+            # Best-effort: las lecturas de conveniencia conservan el centinela.
             self.logger.error(f"Error al obtener ofertas por estado/distrito: {e}")
             return []
 
@@ -508,6 +511,7 @@ class OfertaRepository(LoggerMixin):
                 return None
 
         except sqlite3.Error as e:
+            # Best-effort: las lecturas de conveniencia conservan el centinela.
             self.logger.error(f"Error al obtener ganador para IGE {ige}: {e}")
             return None
 
@@ -561,7 +565,7 @@ class OfertaRepository(LoggerMixin):
 
         except sqlite3.Error as e:
             self.logger.error(f"Error al obtener ofertas para exportación: {e}")
-            return []
+            raise DatabaseError("Fallo al obtener todas las ofertas") from e
 
     def estados_vigentes(self) -> dict[int, str]:
         """Snapshot ige -> estado vigente (visto_hasta IS NULL).
@@ -578,7 +582,7 @@ class OfertaRepository(LoggerMixin):
             return {int(ige): estado for ige, estado in filas}
         except sqlite3.Error as e:
             self.logger.error(f"Error al obtener estados vigentes: {e}")
-            return {}
+            raise DatabaseError("Fallo al obtener estados vigentes") from e
 
     def clasificar_cambios_estado(
         self, iges: Iterable[int], congelado_en: str
@@ -954,4 +958,4 @@ class PostulanteRepository(LoggerMixin):
 
         except sqlite3.Error as e:
             self.logger.error(f"Error al obtener postulantes para exportación: {e}")
-            return []
+            raise DatabaseError("Fallo al obtener todos los postulantes") from e

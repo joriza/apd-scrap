@@ -5,11 +5,11 @@ Este módulo proporciona un decorador para reintentar operaciones
 automáticamente con reintentos con backoff exponencial entre intentos.
 """
 
+import logging
 import random
 import time
-import logging
-from typing import Optional
 from functools import wraps
+from typing import Optional
 
 # Obtener logger
 logger = logging.getLogger(__name__)
@@ -74,7 +74,14 @@ def retry_with_backoff(
         - El delay se calcula como: min(initial_delay * (backoff_factor ** attempt), max_delay)
         - Jitter añade variación aleatoria para evitar sincronización
         - Se loggea cada intento para debug
+
+    Raises:
+        ValueError: Si max_retries < 1 o backoff_factor <= 0.
     """
+    if max_retries < 1:
+        raise ValueError("max_retries debe ser >= 1")
+    if backoff_factor <= 0:
+        raise ValueError("backoff_factor debe ser positivo")
 
     def decorator(func):
         """
@@ -165,6 +172,8 @@ def retry_conditionally(condition, max_retries: int = 3, initial_delay: float = 
         >>> def fetch_data():
         ...     return requests.get(url)
     """
+    if max_retries < 1:
+        raise ValueError("max_retries debe ser >= 1")
 
     def decorator(func):
         @wraps(func)

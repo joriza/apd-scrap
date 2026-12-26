@@ -30,7 +30,7 @@ from apd_scrap.database.schema import (
     get_insert_asignaturas_sql,
     get_insert_estados_sql,
 )
-from apd_scrap.exceptions import SchemaError
+from apd_scrap.exceptions import DatabaseError, SchemaError
 from apd_scrap.utils.logging import LoggerMixin
 
 
@@ -373,6 +373,9 @@ class DatabaseConnection(LoggerMixin):
         Returns:
             int: Número total de registros en la tabla especificada
 
+        Raises:
+            DatabaseError: Si falla la consulta a SQLite
+
         Example:
             >>> with DatabaseConnection() as db:
             ...     total_ofertas = db.get_count("ofertas")
@@ -388,7 +391,7 @@ class DatabaseConnection(LoggerMixin):
             return result[0] if result else 0
         except sqlite3.Error as e:
             self.logger.error(f"Error al obtener conteo de tabla {table_name}: {e}")
-            return 0
+            raise DatabaseError(f"Fallo al obtener conteo de tabla {table_name}") from e
 
     def get_all_ofertas_paginated(
         self, offset: int = 0, limit: Optional[int] = None
