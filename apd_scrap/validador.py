@@ -115,8 +115,13 @@ def auditar(con: sqlite3.Connection, distrito: str | None = None) -> dict[str, A
 
 
 def auditar_filtrado(con: sqlite3.Connection, distrito: str) -> dict[str, Any]:
-    """Audita solo las ofertas de un distrito (filtro en SQL)."""
-    return auditar(con, distrito)
+    """Audita solo las ofertas de un distrito (filtro en SQL).
+
+    Mantiene la forma de salida previa del filtrado: sin `ok_iges`.
+    """
+    rep = auditar(con, distrito)
+    rep.pop("ok_iges", None)
+    return rep
 
 
 MAX_REVISAR_DETALLE = 20  # REVISAR listadas por alerta; el resto, solo conteo

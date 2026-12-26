@@ -371,6 +371,7 @@ def test_a13_auditar_filtrado_solo_mira_el_distrito():
     rep = auditar_filtrado(con, "MERLO")
     assert [e["ige"] for e in rep["errores"]] == [9000201]
     assert rep["ok"] == 0
+    assert "ok_iges" not in rep
     con.close()
 
 

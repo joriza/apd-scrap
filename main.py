@@ -178,7 +178,12 @@ def main() -> int:
     if args.backup:
         from apd_scrap.database.backup import crear_backup
 
-        crear_backup(config.DB_PATH if hasattr(config, "DB_PATH") else "apd.db")
+        db_path_backup = (
+            config.get("database.path", "apd.db")
+            if hasattr(config, "get")
+            else getattr(config, "DB_PATH", "apd.db")
+        )
+        crear_backup(db_path_backup)
         return 0
 
     logger.info("APD-Scrap iniciado - %s", version_texto())

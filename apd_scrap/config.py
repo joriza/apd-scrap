@@ -243,6 +243,9 @@ class Config:
                         reintentos,
                     )
 
+        # Reexponer atributos al final: siempre reflejan las variables de entorno
+        self._expose_attributes()
+
     def _deep_merge(self, base: dict, override: dict) -> None:
         """
         Fusiona recursivamente dos diccionarios.
