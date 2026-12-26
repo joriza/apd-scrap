@@ -79,6 +79,7 @@ class Config:
             "directory": ".",
             "format": "json",
             "pretty_print": True,
+            "pendientes_cambio_estado": "pendientes_cambio_estado.txt",
         },
         # SSL Configuration
         "ssl": {

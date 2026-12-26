@@ -147,7 +147,11 @@ class LecturaMixin(CoreMixin):
         guardia = self._guardia_corrida()
         try:
             guardia.verificar()
-            with APDScraper() if self._scraper is None else _NullContext(self._scraper) as scraper:
+            with (
+                APDScraper(config=self.config)
+                if self._scraper is None
+                else _NullContext(self._scraper)
+            ) as scraper:
                 api_data = scraper.fetch_all_records(distrito, estado="publicada")
                 guardia.verificar()
                 if not api_data or not api_data.get("response", {}).get("docs", []):

@@ -5,6 +5,7 @@ import sqlite3
 from collections.abc import Iterable, Mapping
 from typing import Any, Optional
 
+from apd_scrap.config import Config
 from apd_scrap.notificador import Notificador
 from apd_scrap.scrapers.apd_scraper import APDScraper
 from apd_scrap.utils.guardia_corrida import GuardiaCorrida
@@ -35,7 +36,7 @@ class CoreMixin:
     """Nucleo compartido (attrs y helpers) para los mixins de modo."""
     def __init__(
         self,
-        config: Optional[object] = None,
+        config: Optional[Any] = None,
         logger: Optional[logging.Logger] = None,
         scraper: Optional[APDScraper] = None,
         db_path: str = "apd.db",
@@ -44,15 +45,23 @@ class CoreMixin:
         Inicializa el pipeline.
 
         Args:
-            config: Configuración (reservado para inyección futura)
+            config: Configuración inyectada; si None, se crea una
             logger: Logger a usar; si None, se usa el logger raíz de APD
             scraper: APDScraper inyectado (tests); si None, se crea uno
             db_path: Ruta de la base de datos
         """
         self.logger = logger or logging.getLogger("apd_scrap")
+        self._config: Any = config
         self._scraper = scraper
         self.db_path = db_path
         self._notif: Optional[Notificador] = None
+
+    @property
+    def config(self) -> Any:
+        """Config del pipeline: la inyectada o una creada al primer uso."""
+        if self._config is None:
+            self._config = Config()
+        return self._config
 
     def _notificador(self) -> Notificador:
         """Notificador compartido de esta corrida (credenciales leídas una vez)."""
@@ -65,13 +74,7 @@ class CoreMixin:
 
         Default 120 min; 0 = sin límite (no recomendado).
         """
-        from apd_scrap.config import Config
-
-        cfg_obj = getattr(self, "config", None)
-        if cfg_obj is None:
-            cfg_obj = Config()
-        cfg = getattr(cfg_obj, "_config", {}) or {}
-        max_min = cfg.get("max_duracion_corrida_min", 120)
+        max_min = self.config.get("max_duracion_corrida_min", 120)
         try:
             max_min = float(max_min)
         except (TypeError, ValueError):
@@ -84,11 +87,7 @@ class CoreMixin:
 
     def _traslados_activos(self) -> bool:
         """Capa haversine ON/OFF por config (6ª ronda: OFF por default)."""
-        from apd_scrap.config import Config
-
-        cfg_obj = getattr(self, "config", None) or Config()
-        cfg = getattr(cfg_obj, "_config", {}) or {}
-        return bool(cfg.get("traslados_activos", False))
+        return bool(self.config.get("traslados_activos", False))
 
     def _esperas_corrida(self) -> list[float]:
         """Esperas entre reintentos de corrida completa (segundos).
@@ -99,21 +98,31 @@ class CoreMixin:
         siguiente del timer).
         """
         try:
-            from apd_scrap.config import Config
-
-            return [m * 60 for m in Config().LECTURA_REINTENTOS_CORRIDA_MIN]
+            return [m * 60 for m in self.config.LECTURA_REINTENTOS_CORRIDA_MIN]
         except Exception:  # noqa: BLE001 - sin config disponible: valores por defecto
             self.logger.warning("Config no disponible: uso esperas de corrida por defecto")
             return [5.0 * 60, 15.0 * 60, 30.0 * 60]
 
-    def _log_validador(self, distrito: str) -> None:
-        """Loguea el resumen del validador de consistencia tras la ingesta."""
+    def _log_validador(self, distrito: str, con: Optional[sqlite3.Connection] = None) -> None:
+        """Loguea el resumen del validador de consistencia tras la ingesta.
+
+        Si recibe la conexión abierta del llamador, la reutiliza sin cerrarla;
+        si no, la abre con la fachada DatabaseConnection (dueña única).
+        """
+        if con is None:
+            from apd_scrap.database.connection import DatabaseConnection
+
+            try:
+                with DatabaseConnection(self.db_path) as db:
+                    self._log_validador(distrito, db.connect())
+            except Exception as e:  # noqa: BLE001 - el validador no debe romper la ingesta
+                self.logger.warning(f"Validador no pudo ejecutarse: {e}")
+            return
+
         from apd_scrap.validador import auditar_filtrado, registrar_alertas
 
         try:
-            con = sqlite3.connect(self.db_path)
             rep = auditar_filtrado(con, distrito)
-            con.close()
             self.logger.info(
                 "Validador %s: %d verificadas, %d OK, %d errores, %d a revisar, %d no verificables",
                 distrito,
@@ -123,9 +132,9 @@ class CoreMixin:
                 len(rep["revisar"]),
                 len(rep["no_verificables"]),
             )
-            for e in rep["errores"]:
+            for err in rep["errores"]:
                 self.logger.warning(
-                    "Validador ERROR  %s  %s: %s", e["ige"], e["estado"], e["detalle"]
+                    "Validador ERROR  %s  %s: %s", err["ige"], err["estado"], err["detalle"]
                 )
             for r in rep["revisar"]:
                 self.logger.warning(

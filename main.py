@@ -183,7 +183,7 @@ def main() -> int:
     logger.info("APD-Scrap iniciado - Versión 2.3.0")
     logger.info(f"Distrito seleccionado: {distrito}")
 
-    pipeline = ScrapingPipeline(logger=logger)
+    pipeline = ScrapingPipeline(config=config, logger=logger)
 
     # Modo multi-docente: docentes/*.yaml -> un informe por docente.
     if args.docentes is not None:

@@ -322,6 +322,15 @@ class OfertaRepository(LoggerMixin):
                     continue
                 raise
 
+    def max_ige(self) -> int:
+        """Máximo `ige` guardado en ofertas (0 si no hay filas)."""
+        try:
+            fila = self.db.connect().execute("SELECT MAX(ige) FROM ofertas").fetchone()
+        except sqlite3.Error as e:
+            self.logger.error(f"Error al obtener el máximo ige: {e}")
+            raise DatabaseError("Fallo al obtener el máximo ige de ofertas") from e
+        return int(fila[0]) if fila and fila[0] is not None else 0
+
     def get_distrito_count(self, distrito: str) -> int:
         """
         Obtiene el número de registros por distrito.

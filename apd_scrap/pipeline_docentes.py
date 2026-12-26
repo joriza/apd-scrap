@@ -175,7 +175,6 @@ class DocentesMixin(CoreMixin):
         Trae las ofertas Publicadas de la unión de distritos UNA vez por
         distrito y evalúa el embudo por docente sobre sus distritos.
         """
-        from apd_scrap.config import Config
         from apd_scrap.database.schema import ASIGNATURAS_AUTORIZADAS
         from apd_scrap.embudo import estados_escuelas, evaluar, materias_efectivas
         from apd_scrap.enriquecimiento import enriquecer_elegidos
@@ -186,7 +185,11 @@ class DocentesMixin(CoreMixin):
         guardia = self._guardia_corrida()
         try:
             guardia.verificar()
-            with APDScraper() if self._scraper is None else _NullContext(self._scraper) as scraper:
+            with (
+                APDScraper(config=self.config)
+                if self._scraper is None
+                else _NullContext(self._scraper)
+            ) as scraper:
                 distritos_union = sorted({d for doc in docentes for d in doc.distritos})
                 docs_por_distrito: dict[str, list] = {}
                 for distrito in distritos_union:
@@ -241,10 +244,7 @@ class DocentesMixin(CoreMixin):
                         # (aclaración del usuario 2026-12-27: aplica a docentes
                         # sin carga manual ni exclusiones; con whitelist manual
                         # se conserva el piso global por retrocompatibilidad).
-                        cfg_obj = getattr(self, "config", None) or Config()
-                        anio_oblea = str(
-                            (getattr(cfg_obj, "_config", {}) or {}).get("oblea_anio", 2026)
-                        )
+                        anio_oblea = str(self.config.get("oblea_anio", 2026))
                         ruta_ob = Path("docentes/obleas") / (
                             f"{self._slug_docente(docente.nombre)}-{anio_oblea}.json"
                         )
@@ -302,7 +302,7 @@ class DocentesMixin(CoreMixin):
                             f"{len(elegidos)} elig, {len(causas)} caídas"
                         )
 
-                        out_dir = Path(cfg_obj.OUTPUT_DIR)
+                        out_dir = Path(self.config.OUTPUT_DIR)
                         out_dir.mkdir(parents=True, exist_ok=True)
                         ruta = str(
                             out_dir

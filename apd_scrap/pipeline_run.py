@@ -2,6 +2,7 @@
 
 import json
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Optional
 
 import requests
@@ -45,12 +46,15 @@ class RunMixin(CoreMixin):
             int: 0 si éxito, 1 si error
         """
         try:
-            with APDScraper() if self._scraper is None else _NullContext(self._scraper) as scraper:
+            with (
+                APDScraper(config=self.config)
+                if self._scraper is None
+                else _NullContext(self._scraper)
+            ) as scraper:
                 ige_minimo: Optional[int] = None
                 if incremental:
                     with DatabaseConnection(self.db_path) as db:
-                        fila = db.connect().execute("SELECT MAX(ige) FROM ofertas").fetchone()
-                    ige_minimo = fila[0] if fila and fila[0] is not None else 0
+                        ige_minimo = OfertaRepository(db).max_ige()
                     self.logger.info("Modo incremental: trayendo ofertas con ige > %d", ige_minimo)
 
                 # Obtener datos de la API
@@ -90,13 +94,13 @@ class RunMixin(CoreMixin):
                     if detectar_cambios:
                         previos = repo.estados_vigentes()
 
-                    registros_guardados = db.save_ofertas(ofertas_docs, distrito)
+                    registros_guardados = repo.save_ofertas(ofertas_docs, distrito)
 
                     if registros_guardados > 0:
                         self.logger.info(
                             f"Se guardaron {registros_guardados} ofertas en la base de datos"
                         )
-                        self._log_validador(distrito)
+                        self._log_validador(distrito, db.connect())
                     else:
                         self.logger.warning("No se guardaron ofertas en la base de datos")
 
@@ -105,9 +109,12 @@ class RunMixin(CoreMixin):
                         congeladas, a_revisar = repo.clasificar_cambios_estado(
                             cambiados, datetime.now(timezone.utc).isoformat()
                         )
-                        ruta_cambios = "pendientes_cambio_estado.txt"
-                        with open(ruta_cambios, "w", encoding="utf-8") as f:
-                            f.write("\n".join(str(i) for i in a_revisar))
+                        ruta_cambios = self.config.get(
+                            "output.pendientes_cambio_estado", "pendientes_cambio_estado.txt"
+                        )
+                        ruta = Path(ruta_cambios)
+                        ruta.parent.mkdir(parents=True, exist_ok=True)
+                        ruta.write_text("\n".join(str(i) for i in a_revisar), encoding="utf-8")
                         self.logger.info(
                             "Cambios de estado: %d | congeladas con designado: %d | "
                             "a revisar postulantes: %d (%s)",
