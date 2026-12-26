@@ -71,6 +71,11 @@ Rama `feat/siguientes-caracteristicas` (pusheada a origin, 2026-12-27):
 - `c10f165` fix(docentes): PDFs del modo docentes bajo output.directory
 - `ab2d28c` feat(bot): /config, /help y menú de comandos; id del docente en informe; chat_id duplicado
 - `cc7e232` docs(odd): plan unificado, disposiciones de backlogs y cierre de sesión
+- `5c0c6bf` docs(odd): registrar entrega y slice de la rama
+- `1849d57` feat(database): catálogos y docentes/postulaciones normalizados con escritura dual
+- `92b0812` feat(scripts): migración no destructiva de normalización de BD
+- `da80fa4` docs(odd): normalización fases 0-2 implementada y aplicada
+- `a947659` style(test): formato de tests de normalización
 
-Slice de ~500 líneas autorizadas en 3 commits (por encima del objetivo de
-~400): separar en PR chained si se integra a main por partes.
+Slice acumulado: ~1.500 líneas en 8 commits sobre `origin/main`. Separar en
+PR chained si se integra a main por partes.
