@@ -12,8 +12,8 @@ Implementación de los hallazgos H1 y H3 de la auditoría de diseño 2026-12-26 
 
 ## Tasks
 
-- T1 (S2): H1 — inyección real de Config en pipeline y scraper; tests. commit:08a13c2 ✅
-- T2 (S4): H3 — max_ige en repositorio, guardado por repo, validador sobre conexión abierta, ruta de pendientes configurable; tests. commit:08a13c2 ✅
+- T1 (S2): H1 — inyección real de Config en pipeline y scraper; tests. commit:5396cf7 ✅
+- T2 (S4): H3 — max_ige en repositorio, guardado por repo, validador sobre conexión abierta, ruta de pendientes configurable; tests. commit:5396cf7 ✅
 
 ## Log
 
