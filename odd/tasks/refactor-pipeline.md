@@ -18,3 +18,10 @@
 ## Log
 
 - L1 (2026-12-27): "ok. ejecute" el plan b/c; C4 pendiente. Plan acordado: extraer orquestadores por modo, pipeline como fachada fina, después de higiene y defecto de tests. Usuario aprobó continuar ("si. continue").
+- L2 (2026-12-27): T1–T4 completadas. Evidencia commit `525ce2c`:
+  - `pipeline.py` 873→37 líneas (fachada: reexports + composición de mixins).
+  - Nuevos: `pipeline_core.py` (150, CoreMixin + `iges_con_cambio_estado` + `_NullContext`), `pipeline_lectura.py` (219), `pipeline_docentes.py` (381), `pipeline_run.py` (150).
+  - Contrato preservado (S2): `main.py` sin cambios; re-exports deliberados de `Notificador`, `time`, `DatabaseConnection` como locus de parcheo de tests.
+  - S3: 599 passed; LSP 0 diagnósticos en los 5 archivos; ruff limpio.
+  - Notas de implementación: mixins heredan `CoreMixin` para resolución de atributos; `_log_validador` vive en CoreMixin (usado por lectura y run); `Notificador` se resuelve vía fachada en `_notificador_para` (tests lo parchean ahí).
+- T5 (verificación funcional S4): raíz sin artefactos tras suite completa (defecto corregido antes, commit `3d86f73`); paths efectivos en `data/` verificados en la ronda de higiene.
