@@ -15,10 +15,11 @@ apd-scrap/
 │   ├── config.py                # Configuración centralizada
 │   ├── cli/                     # Módulo de CLI
 │   │   ├── __init__.py
-│   │   └── commands.py          # Parser de argumentos
+│   │   └── commands.py          # Parser de argumentos (flags)
 │   ├── database/                # Módulo de base de datos
 │   │   ├── __init__.py
 │   │   ├── connection.py        # Gestión de conexión y exportación
+│   │   ├── repositories.py      # Acceso a datos
 │   │   └── schema.py            # Definición del esquema
 │   ├── scrapers/                # Módulo de scrapers
 │   │   ├── __init__.py
@@ -26,17 +27,39 @@ apd-scrap/
 │   ├── exporters/               # Módulo de exportación
 │   │   ├── __init__.py
 │   │   ├── excel_exporter.py    # Exportador a Excel
-│   │   └── formatters.py       # Formateo de Excel
+│   │   └── formatters.py        # Formateo de Excel
+│   ├── pipeline.py              # Orquestador central (hub) de la corrida
+│   ├── embudo.py                # Embudo de asignaciones
+│   ├── oblea.py                 # Obleas e incumbencias
+│   ├── escalafon.py             # Cálculo de escalafón
+│   ├── enriquecimiento.py       # Enriquecimiento de ofertas
+│   ├── ingesta.py               # Ingesta de datos por distrito
+│   ├── traslados.py             # Gestión de traslados y coordenadas
+│   ├── validador.py             # Validación de datos
+│   ├── docentes.py              # Gestión de docentes (multi-docente)
+│   ├── listener.py              # Modo monitoreo continuo (--escuchar)
+│   ├── reporte.py               # Generación de reportes PDF
+│   ├── notificador.py           # Notificaciones (Telegram)
+│   ├── stateful.py              # Persistencia de estado
+│   ├── config_informe.py        # Configuración de informes por docente
+│   ├── exceptions.py            # Excepciones del dominio
 │   └── utils/                   # Utilidades
 │       ├── __init__.py
 │       ├── ssl_adapter.py       # Adaptador SSL personalizado
 │       ├── logging.py           # Configuración de logging
 │       ├── rate_limiter.py      # Limitación de tasa
-│       └── retry.py             # Mecanismos de reintento
+│       ├── retry.py             # Mecanismos de reintento
+│       ├── telegram.py          # Cliente de notificaciones
+│       ├── validators.py        # Validadores auxiliares
+│       └── guardia_corrida.py   # Protección contra corridas concurrentes
 ├── main.py                      # Punto de entrada principal
+├── config.yaml                  # Configuración del scraper
+├── tests/                       # Suite de pruebas (pytest)
+├── scripts/                     # Tareas programadas (backup, reporte diario)
+├── data/                        # Salidas generadas: reportes PDF, logs, CSV
+├── backups/                     # Backups de la base de datos
 ├── requirements.txt             # Dependencias de desarrollo
 ├── requirements-prod.txt        # Dependencias de producción
-├── test_modular.py              # Suite de pruebas
 └── README.md                    # Esta documentación
 ```
 
@@ -99,6 +122,21 @@ python main.py --help
 
 Distritos disponibles: `merlo`, `moreno`, `moron`, `ituzaingo`, `matanza`, etc.
 
+### Modos de ejecución
+
+`main.py` es un comando único con flags; cada modo activa un módulo distinto:
+
+| Modo | Flag | Módulo principal | Descripción |
+|------|------|------------------|-------------|
+| Corrida completa | *(default)* | `pipeline.run` | Ingesta + validación + embudo + reporte + escalafón + exportación Excel |
+| Lectura | `--lectura` | `pipeline.run_lectura` | Lectura con reintentos (config `lectura.reintentos_corrida_min`) |
+| Docentes | `--docentes` | `pipeline.run_lectura_docentes` | Lectura en modo multi-docente |
+| Monitoreo continuo | `--escuchar` | `listener` | Escucha periódica de nuevas ofertas |
+| Informar config | `--informar-config` | `config_informe` | Envía configuración de informes por docente |
+| Backup | `--backup` | `database.backup` | Backup de la base de datos a `backups/` |
+
+Los reportes PDF, logs y JSON generados se escriben en `data/` (`config.yaml` → `output.directory`, `logging.file`).
+
 ## ⚙️ Funcionamiento
 
 1. **Configuración SSL**: Implementa un `CustomHttpAdapter` para forzar un cipher suite específico requerido por el servidor.
@@ -110,7 +148,7 @@ Distritos disponibles: `merlo`, `moreno`, `moron`, `ituzaingo`, `matanza`, etc.
    - Luego descarga todos los registros
 
 3. **Almacenamiento**:
-   - Guarda JSON en `output_{distrito}.json`
+   - Guarda JSON en `data/output_{distrito}.json`
    - Inserta/actualiza registros en SQLite (`apd.db`)
    - Usa `INSERT OR REPLACE` para manejar duplicados
 
@@ -142,7 +180,7 @@ Distritos disponibles: `merlo`, `moreno`, `moron`, `ituzaingo`, `matanza`, etc.
 
 ## 🗄️ Base de Datos
 
-La base de datos se crea automáticamente en `apd.db` la primera vez que se ejecuta el scraper.
+La base de datos se crea automáticamente en `data/apd.db` la primera vez que se ejecuta el scraper.
 
 ### Esquema completo
 
