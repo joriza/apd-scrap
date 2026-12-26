@@ -167,7 +167,9 @@ def test_fecha_del_informe_es_la_del_contenido(capturar, tmp_path, monkeypatch):
     obleas = tmp_path / "docentes" / "obleas"
     obleas.mkdir(parents=True)
     (obleas / "oblea-test-2026.json").write_text(
-        json.dumps({"anio": 2026, "filas": [{"cargoarea": "*RA", "total": "40", "denominacion": "x"}]}),
+        json.dumps(
+            {"anio": 2026, "filas": [{"cargoarea": "*RA", "total": "40", "denominacion": "x"}]}
+        ),
         encoding="utf-8",
     )
     scraper = _scraper({"MERLO": _docs_con_ts(100, "2026-10-30T08:00:00Z")})
@@ -182,7 +184,9 @@ def test_fecha_sin_timestamp_caen_a_emision(capturar, tmp_path, monkeypatch):
     obleas = tmp_path / "docentes" / "obleas"
     obleas.mkdir(parents=True)
     (obleas / "oblea-test-2026.json").write_text(
-        json.dumps({"anio": 2026, "filas": [{"cargoarea": "*RA", "total": "40", "denominacion": "x"}]}),
+        json.dumps(
+            {"anio": 2026, "filas": [{"cargoarea": "*RA", "total": "40", "denominacion": "x"}]}
+        ),
         encoding="utf-8",
     )
     scraper = _scraper({"MERLO": _docs_con_ts(100, None)})

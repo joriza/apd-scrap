@@ -22,6 +22,16 @@ escuelas_excluidas: []
 prioridad: 3
 activo: true
 
-horarios_ocupados: {}
+horarios_ocupados:
+  martes:
+    - desde: "20:35"
+      hasta: "22:15"
+      escuela: "0071DM0467"
+      materia: C2R
+  jueves:
+    - desde: "19:05"
+      hasta: "20:15"
+      escuela: "0071DM0467"
+      materia: C2R
 domicilio: {}                     # {"partido": "Merlo"}
 puntajes: {}
