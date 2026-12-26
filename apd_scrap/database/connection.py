@@ -14,8 +14,14 @@ from apd_scrap.database.repositories import (
 )
 from apd_scrap.database.schema import (
     CREATE_TABLE_ASIGNATURAS_SQL,
+    CREATE_TABLE_DOCENTES_SQL,
+    CREATE_TABLE_ESCUELAS_SQL,
     CREATE_TABLE_ESTADO_HISTORICO_SQL,
     CREATE_TABLE_ESTADOS_SQL,
+    CREATE_TABLE_MATERIAS_SQL,
+    CREATE_TABLE_NIVELES_SQL,
+    CREATE_TABLE_OPERADORES_SQL,
+    CREATE_TABLE_POSTULACIONES_SQL,
     CREATE_TABLE_POSTULANTES_SQL,
     CREATE_TABLE_SQL,
     get_asignaturas_values,
@@ -209,6 +215,12 @@ class DatabaseConnection(LoggerMixin):
             cursor.execute(CREATE_TABLE_SQL)
             cursor.execute(CREATE_TABLE_POSTULANTES_SQL)
             cursor.execute(CREATE_TABLE_ASIGNATURAS_SQL)
+            cursor.execute(CREATE_TABLE_MATERIAS_SQL)
+            cursor.execute(CREATE_TABLE_ESCUELAS_SQL)
+            cursor.execute(CREATE_TABLE_OPERADORES_SQL)
+            cursor.execute(CREATE_TABLE_NIVELES_SQL)
+            cursor.execute(CREATE_TABLE_DOCENTES_SQL)
+            cursor.execute(CREATE_TABLE_POSTULACIONES_SQL)
             cursor.execute(
                 """
                 CREATE TABLE IF NOT EXISTS postulantes_congelado (

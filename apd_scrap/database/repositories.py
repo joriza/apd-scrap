@@ -10,9 +10,20 @@ from collections.abc import Iterable
 from datetime import datetime, timezone
 from typing import Any, Optional, Protocol
 
+from apd_scrap.database.canonical import (
+    canonical_descripcion,
+    canonical_key,
+    canonical_texto,
+)
 from apd_scrap.database.schema import (
     COLUMNAS,
     COLUMNAS_POSTULANTES,
+    CREATE_TABLE_DOCENTES_SQL,
+    CREATE_TABLE_ESCUELAS_SQL,
+    CREATE_TABLE_MATERIAS_SQL,
+    CREATE_TABLE_NIVELES_SQL,
+    CREATE_TABLE_OPERADORES_SQL,
+    CREATE_TABLE_POSTULACIONES_SQL,
     get_insert_postulantes_sql,
     get_insert_sql,
 )
@@ -198,6 +209,11 @@ class OfertaRepository(LoggerMixin):
                     (ige, estado, ahora),
                 )
 
+            # Fase 1: escritura dual de catálogos canónicos (materias,
+            # escuelas, operadores, niveles). Aditivo e idempotente: `ofertas`
+            # conserva sus columnas y valores originales.
+            self._guardar_catalogos(cursor, ofertas)
+
             conn.commit()
 
             if distrito:
@@ -214,6 +230,97 @@ class OfertaRepository(LoggerMixin):
         except sqlite3.Error as e:
             self.logger.error(f"Error al interactuar con la base de datos: {e}")
             raise DatabaseError("Fallo al guardar ofertas en la base de datos") from e
+
+    def _guardar_catalogos(self, cursor: sqlite3.Cursor, ofertas: list[dict[str, Any]]) -> None:
+        """Escritura dual de catálogos normalizados (Fase 1, no destructiva).
+
+        Resuelve claves canónicas desde las columnas actuales de `ofertas` y
+        hace upsert en `materias`, `escuelas`, `operadores` y `niveles`.
+        Claves vacías/NULL se omiten. Descripciones: se conserva la primera
+        limpia; una descripción rota (U+FFFD) se reemplaza si llega una limpia.
+        """
+        materias: dict[str, list[object]] = {}
+        escuelas: dict[str, tuple[object, object]] = {}
+        operadores: set[str] = set()
+        niveles: dict[str, list[object]] = {}
+        for oferta in ofertas:
+            cod = canonical_key(oferta.get("areaincumbencia"))
+            if cod:
+                materias.setdefault(cod, []).append(
+                    oferta.get("descripcioncargo") or oferta.get("descripcionarea")
+                )
+            cue = canonical_key(oferta.get("escuela"))
+            if cue and cue not in escuelas:
+                escuelas[cue] = (
+                    canonical_texto(oferta.get("domiciliodesempeno")) or None,
+                    canonical_texto(oferta.get("descdistrito")) or None,
+                )
+            cuil = canonical_texto(oferta.get("cuilautor"))
+            if cuil:
+                operadores.add(cuil)
+            niv = canonical_key(oferta.get("nivelmodalidad"))
+            if niv:
+                niveles.setdefault(niv, []).append(oferta.get("descnivelmodalidad"))
+
+        ddls_catalogo = (
+            CREATE_TABLE_MATERIAS_SQL,
+            CREATE_TABLE_ESCUELAS_SQL,
+            CREATE_TABLE_OPERADORES_SQL,
+            CREATE_TABLE_NIVELES_SQL,
+        )
+        for intento in range(2):
+            try:
+                cursor.executemany(
+                    """INSERT INTO materias (codigo, descripcion_canonica) VALUES (?, ?)
+                       ON CONFLICT(codigo) DO UPDATE SET descripcion_canonica =
+                         CASE WHEN (materias.descripcion_canonica IS NULL
+                                    OR materias.descripcion_canonica = ''
+                                    OR instr(materias.descripcion_canonica, char(65533)) > 0)
+                                   AND excluded.descripcion_canonica IS NOT NULL
+                                   AND excluded.descripcion_canonica != ''
+                              THEN excluded.descripcion_canonica
+                              ELSE materias.descripcion_canonica END""",
+                    [(c, canonical_descripcion(vs)) for c, vs in materias.items()],
+                )
+                cursor.executemany(
+                    """INSERT INTO escuelas (cue, domicilio_canonico, distrito) VALUES (?, ?, ?)
+                       ON CONFLICT(cue) DO UPDATE SET
+                         domicilio_canonico = CASE
+                           WHEN (escuelas.domicilio_canonico IS NULL
+                                 OR escuelas.domicilio_canonico = '')
+                                AND excluded.domicilio_canonico IS NOT NULL
+                             THEN excluded.domicilio_canonico
+                           ELSE escuelas.domicilio_canonico END,
+                         distrito = CASE
+                           WHEN (escuelas.distrito IS NULL OR escuelas.distrito = '')
+                                AND excluded.distrito IS NOT NULL
+                             THEN excluded.distrito
+                           ELSE escuelas.distrito END""",
+                    [(cue, dom, dist) for cue, (dom, dist) in escuelas.items()],
+                )
+                cursor.executemany(
+                    "INSERT OR IGNORE INTO operadores (cuil) VALUES (?)",
+                    [(cuil,) for cuil in sorted(operadores)],
+                )
+                cursor.executemany(
+                    """INSERT INTO niveles (codigo, descripcion_canonica) VALUES (?, ?)
+                       ON CONFLICT(codigo) DO UPDATE SET descripcion_canonica =
+                         CASE WHEN (niveles.descripcion_canonica IS NULL
+                                    OR niveles.descripcion_canonica = ''
+                                    OR instr(niveles.descripcion_canonica, char(65533)) > 0)
+                                   AND excluded.descripcion_canonica IS NOT NULL
+                                   AND excluded.descripcion_canonica != ''
+                              THEN excluded.descripcion_canonica
+                              ELSE niveles.descripcion_canonica END""",
+                    [(n, canonical_descripcion(vs)) for n, vs in niveles.items()],
+                )
+                break
+            except sqlite3.OperationalError as e:
+                if intento == 0 and 'no such table' in str(e):
+                    for ddl in ddls_catalogo:
+                        cursor.execute(ddl)
+                    continue
+                raise
 
     def get_distrito_count(self, distrito: str) -> int:
         """
@@ -573,6 +680,11 @@ class PostulanteRepository(LoggerMixin):
                 values_list.append(tuple(fila.get(col) for col in COLUMNAS_POSTULANTES))
             cursor.executemany(sql, values_list)
 
+            # Fase 2: escritura dual docentes (persona por cuil) y
+            # postulaciones (por idpostulacion). `postulantes` sigue siendo
+            # la tabla de respaldo/contrato; esto es aditivo.
+            self._guardar_docentes_y_postulaciones(cursor, postulantes, ige)
+
             # Sincronizar ganador: el origen expone cuil_ganador en el endpoint
             # de encabezados casi siempre en NULL; el ganador real es el
             # postulante con designado='S' en el endpoint de postulantes.
@@ -638,6 +750,107 @@ class PostulanteRepository(LoggerMixin):
         except sqlite3.Error as e:
             self.logger.error(f"Error al guardar postulantes en la base de datos: {e}")
             raise DatabaseError("Fallo al guardar postulantes en la base de datos") from e
+
+    def _guardar_docentes_y_postulaciones(
+        self,
+        cursor: sqlite3.Cursor,
+        postulantes: list[dict[str, Any]],
+        ige: Optional[int] = None,
+    ) -> None:
+        """Escritura dual de la Fase 2 (no destructiva, sin cambiar contratos).
+
+        - `docentes`: un registro por cuil con datos de persona y situación;
+          un valor NULL/vacío entrante no pisa el dato bueno existente.
+        - `postulaciones`: una fila por idpostulacion (PK); filas sin
+          idpostulacion se omiten aquí (quedan en `postulantes`).
+        """
+        ahora = datetime.now(timezone.utc).isoformat()
+        filas_docentes: dict[str, tuple[Any, ...]] = {}
+        filas_postulaciones: list[tuple[Any, ...]] = []
+        for doc in postulantes:
+            fila = dict(doc)
+            if fila.get("ige") is None and ige is not None:
+                fila["ige"] = ige
+            cuil = str(fila.get("cuil") or "").strip()
+            if cuil:
+                filas_docentes[cuil] = (
+                    cuil,
+                    fila.get("nombres"),
+                    fila.get("telefono"),
+                    fila.get("email"),
+                    fila.get("fechanacimiento"),
+                    fila.get("tienehojaruta"),
+                    fila.get("TieneCargoTitular", fila.get("tiene_cargo_titular")),
+                    fila.get("pun_titu"),
+                    fila.get("pun_res"),
+                    fila.get("recalificadoart"),
+                    ahora,
+                )
+            id_post = fila.get("idpostulacion")
+            if id_post is not None and fila.get("ige") is not None:
+                filas_postulaciones.append(
+                    (
+                        id_post,
+                        fila.get("ige"),
+                        cuil or None,
+                        fila.get("designado"),
+                        fila.get("puntaje"),
+                        fila.get("prioridad"),
+                        fila.get("estadopostulacion"),
+                        fila.get("listadoorigen"),
+                        fila.get("cupof"),
+                    )
+                )
+
+        for intento in range(2):
+            try:
+                cursor.executemany(
+                    """INSERT INTO docentes (
+                           cuil, nombres, telefono, email, fechanacimiento,
+                           tienehojaruta, tiene_cargo_titular, pun_titu, pun_res,
+                           recalificadoart, actualizado_en
+                       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                       ON CONFLICT(cuil) DO UPDATE SET
+                         nombres = COALESCE(NULLIF(excluded.nombres, ''), docentes.nombres),
+                         telefono = COALESCE(NULLIF(excluded.telefono, ''), docentes.telefono),
+                         email = COALESCE(NULLIF(excluded.email, ''), docentes.email),
+                         fechanacimiento = COALESCE(
+                           NULLIF(excluded.fechanacimiento, ''), docentes.fechanacimiento),
+                         tienehojaruta = COALESCE(
+                           NULLIF(excluded.tienehojaruta, ''), docentes.tienehojaruta),
+                         tiene_cargo_titular = COALESCE(
+                           NULLIF(excluded.tiene_cargo_titular, ''), docentes.tiene_cargo_titular),
+                         pun_titu = COALESCE(excluded.pun_titu, docentes.pun_titu),
+                         pun_res = COALESCE(excluded.pun_res, docentes.pun_res),
+                         recalificadoart = COALESCE(
+                           NULLIF(excluded.recalificadoart, ''), docentes.recalificadoart),
+                         actualizado_en = excluded.actualizado_en""",
+                    list(filas_docentes.values()),
+                )
+                cursor.executemany(
+                    """INSERT INTO postulaciones (
+                           idpostulacion, ige, cuil, designado, puntaje, prioridad,
+                           estadopostulacion, listadoorigen, cupof
+                       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                       ON CONFLICT(idpostulacion) DO UPDATE SET
+                         ige = excluded.ige,
+                         cuil = COALESCE(excluded.cuil, postulaciones.cuil),
+                         designado = COALESCE(excluded.designado, postulaciones.designado),
+                         puntaje = COALESCE(excluded.puntaje, postulaciones.puntaje),
+                         prioridad = COALESCE(excluded.prioridad, postulaciones.prioridad),
+                         estadopostulacion = COALESCE(
+                           excluded.estadopostulacion, postulaciones.estadopostulacion),
+                         listadoorigen = COALESCE(excluded.listadoorigen, postulaciones.listadoorigen),
+                         cupof = COALESCE(excluded.cupof, postulaciones.cupof)""",
+                    filas_postulaciones,
+                )
+                break
+            except sqlite3.OperationalError as e:
+                if intento == 0 and 'no such table' in str(e):
+                    cursor.execute(CREATE_TABLE_DOCENTES_SQL)
+                    cursor.execute(CREATE_TABLE_POSTULACIONES_SQL)
+                    continue
+                raise
 
     def get_postulantes_paginated(
         self,

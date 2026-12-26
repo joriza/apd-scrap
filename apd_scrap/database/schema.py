@@ -209,6 +209,68 @@ CREATE TABLE IF NOT EXISTS postulantes (
 );
 """
 
+# Catálogos normalizados (Fase 1): claves canónicas que referencian las
+# columnas texto de `ofertas` (escritura dual; las columnas actuales quedan).
+CREATE_TABLE_MATERIAS_SQL: str = """
+CREATE TABLE IF NOT EXISTS materias (
+    codigo TEXT PRIMARY KEY,
+    descripcion_canonica TEXT
+);
+"""
+
+CREATE_TABLE_ESCUELAS_SQL: str = """
+CREATE TABLE IF NOT EXISTS escuelas (
+    cue TEXT PRIMARY KEY,
+    domicilio_canonico TEXT,
+    distrito TEXT
+);
+"""
+
+CREATE_TABLE_OPERADORES_SQL: str = """
+CREATE TABLE IF NOT EXISTS operadores (
+    cuil TEXT PRIMARY KEY
+);
+"""
+
+CREATE_TABLE_NIVELES_SQL: str = """
+CREATE TABLE IF NOT EXISTS niveles (
+    codigo TEXT PRIMARY KEY,
+    descripcion_canonica TEXT
+);
+"""
+
+# Fase 2: personas (un registro por cuil) y postulaciones (una por
+# idpostulacion). Aditivas: `postulantes` queda como respaldo sin cambios.
+CREATE_TABLE_DOCENTES_SQL: str = """
+CREATE TABLE IF NOT EXISTS docentes (
+    cuil TEXT PRIMARY KEY,
+    nombres TEXT,
+    telefono TEXT,
+    email TEXT,
+    fechanacimiento TEXT,
+    tienehojaruta TEXT,
+    tiene_cargo_titular TEXT,
+    pun_titu REAL,
+    pun_res REAL,
+    recalificadoart TEXT,
+    actualizado_en TEXT
+);
+"""
+
+CREATE_TABLE_POSTULACIONES_SQL: str = """
+CREATE TABLE IF NOT EXISTS postulaciones (
+    idpostulacion INTEGER PRIMARY KEY,
+    ige INTEGER NOT NULL,
+    cuil TEXT,
+    designado TEXT,
+    puntaje REAL,
+    prioridad INTEGER,
+    estadopostulacion TEXT,
+    listadoorigen TEXT,
+    cupof INTEGER
+);
+"""
+
 # SQL para crear indexes de rendimiento
 CREATE_INDEXES_SQL: list[str] = [
     """CREATE INDEX IF NOT EXISTS idx_ofertas_estado_distrito
