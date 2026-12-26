@@ -69,5 +69,6 @@ anti-caché `z31tst3mp3l` (si falta, reenvía el shell anti-bot).
   Regla operativa: sondeo por defecto solo de **Oficial, fines y encierro**.
   También quedó unido ese trío para docentes 1 y 2: Jorge 2026 y 2027 → 272
   filas / 253 códigos (J=23, W=10); Elías 2027 → 114 filas / 110 códigos
-  (J=1, W=0).
+  (J=1, W=0). Docentes 3 y 4 tienen además artefacto vigente **2027**
+  (Patricia 161/149; Yanina 72/60), con `config.yaml` → `oblea_anio: 2027`.
 - Detalle completo de la sesión: `docs/SESION_2026-12-26_ingestas_oblea.md`.

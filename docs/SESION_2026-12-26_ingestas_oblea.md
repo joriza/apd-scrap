@@ -149,6 +149,10 @@ multi-listado** (solo JSON parseado, guardado incremental en disco):
   - `2-miranda_elias-2027`: oficial 113 + fines 0 + encierro 1 → unión
     **114 filas / 110 códigos** (J=1, W=0).
   - Las copias por listado y unión quedaron en `backups/obleas/{2026,2027}/`.
+- Docentes 3 y 4: además del histórico 2026 se cargó la oblea vigente **2027**
+  (mismos valores): Patricia 161 filas / 149 códigos (J=39, W=24); Yanina
+  72 filas / 60 códigos (J=19, W=12). `config.yaml` → `oblea_anio: 2027`
+  (año vigente hasta indicación distinta del usuario).
 - Copias en disco: `docentes/obleas/{slug}-{anio}.json` (artefacto),
   `backups/obleas/{anio}/{slug}/{listado}.json` (cache por listado),
   `backups/obleas/{anio}/{slug}-{anio}-union.json` (unión) y snapshot en

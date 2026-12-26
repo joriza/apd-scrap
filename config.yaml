@@ -2,7 +2,8 @@
 
 # API Configuration
 api:
-  base_url: "https://servicios3.abc.gob.ar/valoracion.docente/api/apd.oferta.encabezado/select"
+  base_url: "https://servicios3.abc.gob.ar/valoracion.docente/api/\
+    apd.oferta.encabezado/select"
   timeout: 60
 
 # Database Configuration
@@ -39,9 +40,9 @@ traslados_activos: false
 # 0 = sin límite (no recomendado).
 max_duracion_corrida_min: 120
 # Ciclo lectivo de la oblea para la comparación de escalafón (T7.2).
-# Decisión del usuario 2026-12-26: usar la oblea del ciclo EN CURSO de las
-# postulaciones; el artefacto del año que termina queda solo como histórico.
-oblea_anio: 2026
+# Decisión del usuario 2026-12-26: año vigente 2027 hasta indicación
+# distinta; el artefacto 2026 queda solo como histórico.
+oblea_anio: 2027
 
 # Output Configuration (data/ debe existir; los reportes y JSON se generan ahí)
 output:
@@ -51,7 +52,9 @@ output:
 
 # SSL Configuration
 ssl:
-  ciphers: "ECDH+AESGCM:DH+AESGCM:ECDH+AES256:DH+AES256:ECDH+AES128:DH+AES:ECDH+HIGH:DH+HIGH:ECDH+3DES:DH+3DES:RSA+AESGCM:RSA+AES:RSA+HIGH:RSA+3DES:!aNULL:!eNULL:!MD5"
+  ciphers: "ECDH+AESGCM:DH+AESGCM:ECDH+AES256:DH+AES256:ECDH+AES128:\
+    DH+AES:ECDH+HIGH:DH+HIGH:ECDH+3DES:DH+3DES:RSA+AESGCM:RSA+AES:\
+    RSA+HIGH:RSA+3DES:!aNULL:!eNULL:!MD5"
 
 # Environment (development, staging, production)
 environment: "development"
