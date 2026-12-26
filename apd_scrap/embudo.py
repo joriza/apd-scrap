@@ -244,8 +244,7 @@ def autorizadas_para(
                 )
             else:
                 log.warning(
-                    "Docente sin oblea cargada y sin whitelist manual: "
-                    "sin incumbencias definidas"
+                    "Docente sin oblea cargada y sin whitelist manual: sin incumbencias definidas"
                 )
     if modo == "incluir" and not materias_lista:
         return set(piso)
