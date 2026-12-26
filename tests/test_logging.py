@@ -14,13 +14,13 @@ sys.path.insert(0, str(Path(__file__).parent))
 from apd_scrap.utils.logging import LoggerMixin, get_logger, setup_logging
 
 
-def test_basic_logging():
+def test_basic_logging(tmp_path):
     """Prueba el logging básico."""
     print("=" * 60)
     print("TEST 1: Logging Básico")
     print("=" * 60)
 
-    logger = setup_logging(log_file="test_logging.log", console_output=True)
+    logger = setup_logging(log_file=str(tmp_path / "test_logging.log"), console_output=True)
 
     logger.debug("Mensaje DEBUG")
     logger.info("Mensaje INFO")
@@ -31,7 +31,7 @@ def test_basic_logging():
     print("[OK] Logging básico funcionando")
 
 
-def test_logger_levels():
+def test_logger_levels(tmp_path):
     """Prueba diferentes niveles de logging."""
     print("\n" + "=" * 60)
     print("TEST 2: Niveles de Logging")
@@ -41,7 +41,7 @@ def test_logger_levels():
 
     # Logger con nivel INFO (DEBUG no debería aparecer)
     logger_info = setup_logging(
-        name="test_info", log_level=logging.INFO, log_file="test_logging.log", console_output=False
+        name="test_info", log_level=logging.INFO, log_file=str(tmp_path / "test_logging.log"), console_output=False
     )
     logger_info.debug("Este mensaje DEBUG no debería aparecer")
     logger_info.info("Este mensaje INFO debería aparecer")
@@ -50,7 +50,7 @@ def test_logger_levels():
     logger_debug = setup_logging(
         name="test_debug",
         log_level=logging.DEBUG,
-        log_file="test_logging.log",
+        log_file=str(tmp_path / "test_logging.log"),
         console_output=False,
     )
     logger_debug.debug("Este mensaje DEBUG debería aparecer")
@@ -95,13 +95,13 @@ def test_logger_mixin():
     print("[OK] LoggerMixin funcionando")
 
 
-def test_file_logging():
+def test_file_logging(tmp_path):
     """Prueba que los logs se guarden en archivo."""
     print("\n" + "=" * 60)
     print("TEST 5: Logging a Archivo")
     print("=" * 60)
 
-    log_file = "test_output.log"
+    log_file = str(tmp_path / "test_output.log")
     logger = setup_logging(name="test_file", log_file=log_file, console_output=False)
 
     test_message = "Mensaje de prueba para archivo"
@@ -109,7 +109,7 @@ def test_file_logging():
 
     # Verificar que el archivo se creó y contiene el mensaje
     if Path(log_file).exists():
-        with open(log_file, "r", encoding="utf-8") as f:
+        with open(log_file, encoding="utf-8") as f:
             content = f.read()
             if test_message in content:
                 print(f"[OK] Mensaje encontrado en {log_file}")
