@@ -33,7 +33,7 @@ def test_default_config():
     print(f"[OK] Environment: {config.ENVIRONMENT}")
 
     assert config.API_TIMEOUT == 60
-    assert config.DB_PATH == "apd.db"
+    assert config.DB_PATH == "data/apd.db"
     assert config.ENVIRONMENT == "development"
 
 
@@ -129,7 +129,7 @@ def test_get_method():
     assert config.get("api.timeout") == 60
     print(f"[OK] config.get('api.timeout'): {config.get('api.timeout')}")
 
-    assert config.get("database.path") == "apd.db"
+    assert config.get("database.path") == "data/apd.db"
     print(f"[OK] config.get('database.path'): {config.get('database.path')}")
 
     assert config.get("logging.console_output") == True
@@ -420,7 +420,7 @@ logging:
         """Prueba carga sin archivo YAML."""
         config = Config(config_path="/nonexistent/path/config.yaml")
         assert config.API_TIMEOUT == 60  # Default value
-        assert config.DB_PATH == "apd.db"  # Default value
+        assert config.DB_PATH == "data/apd.db"  # Default value
 
     def test_yaml_malformed(self):
         """Prueba manejo de YAML malformado."""

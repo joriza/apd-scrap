@@ -34,7 +34,7 @@ def main() -> int:
         docs = api_data.get("response", {}).get("docs", [])
         logger.info("Descargados %d documentos de encabezados", len(docs))
 
-        with DatabaseConnection("apd.db") as db:
+        with DatabaseConnection("data/apd.db") as db:
             guardadas = db.save_ofertas(docs, distrito)
             logger.info("save_ofertas: %d registros procesados", guardadas)
     return 0

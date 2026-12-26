@@ -52,9 +52,16 @@ develop-eggs/
 *.tmp
 
 # Archivos JSON temporales (solo en la raíz del proyecto)
-*.json
+/*.json
 # Coordenadas de escuelas: dato versionable y editable (feature port-traslados)
 !escuelas_coords.json
+
+# Reportes generados (PDF de ofertas y análisis manuales en CSV)
+*.pdf
+*.csv
+
+# Archivo local de utilidades no usadas por el código
+zz-no-utilizados/
 
 # Reportes de pruebas y cobertura
 .pytest_cache/
