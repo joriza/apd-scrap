@@ -316,7 +316,7 @@ class OfertaRepository(LoggerMixin):
                 )
                 break
             except sqlite3.OperationalError as e:
-                if intento == 0 and 'no such table' in str(e):
+                if intento == 0 and "no such table" in str(e):
                     for ddl in ddls_catalogo:
                         cursor.execute(ddl)
                     continue
@@ -855,7 +855,7 @@ class PostulanteRepository(LoggerMixin):
                 )
                 break
             except sqlite3.OperationalError as e:
-                if intento == 0 and 'no such table' in str(e):
+                if intento == 0 and "no such table" in str(e):
                     cursor.execute(CREATE_TABLE_DOCENTES_SQL)
                     cursor.execute(CREATE_TABLE_POSTULACIONES_SQL)
                     continue

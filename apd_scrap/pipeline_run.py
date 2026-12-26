@@ -18,6 +18,7 @@ from apd_scrap.utils.retry import RetryError
 
 class RunMixin(CoreMixin):
     """Flujo completo: API -> JSON -> BD -> Excel opcional."""
+
     def run(
         self,
         distrito: str,

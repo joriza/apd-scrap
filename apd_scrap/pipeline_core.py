@@ -32,8 +32,10 @@ def iges_con_cambio_estado(
             cambiados.add(int(ige))
     return sorted(cambiados)
 
+
 class CoreMixin:
     """Nucleo compartido (attrs y helpers) para los mixins de modo."""
+
     def __init__(
         self,
         config: Optional[Any] = None,

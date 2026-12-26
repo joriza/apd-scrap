@@ -13,6 +13,7 @@ from apd_scrap.utils.retry import RetryError
 
 class LecturaMixin(CoreMixin):
     """Modo lectura: API -> embudo -> PDF -> Telegram."""
+
     def _avisar_api_caida(self, distrito: str, enviar: bool) -> int:
         """API inactiva tras reintentos: aviso por Telegram si hay credenciales.
 
