@@ -1,0 +1,23 @@
+# docentes/4.yaml — Yanina Duran Noemi
+# Alta 2026-12-27, datos desde postulantes en BD (MERLO).
+# Esquema v2 (docs/PLAN_FASE2_ETAPAS.md, Etapa 3).
+nombre: "Yanina Duran"
+cuil: "27329487542"               # dato del docente; excluido de logs
+chat_id: 0                        # TODO: escriba primero al bot
+distrito_residencia: MERLO
+distritos:
+  - codigo: MERLO
+    activo: true
+
+# Todo incluido por defecto: blacklist vacia; exclusiones pasaran luego.
+materias: []
+materias_modo: excluir
+
+escuelas_excluidas: []
+
+prioridad: 4
+activo: true
+
+horarios_ocupados: {}
+domicilio: {}                     # {"partido": "Merlo"}
+puntajes: {}
