@@ -93,7 +93,7 @@ def capturar():
         fechas.append(fecha)
 
     with (
-        patch("apd_scrap.pipeline.Notificador", _FakeNotif),
+        patch("apd_scrap.notificador.Notificador", _FakeNotif),
         patch("apd_scrap.reporte.generar_pdf", _pdf),
     ):
         yield {"envios": envios, "pdfs": pdfs, "fechas": fechas}

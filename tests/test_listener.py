@@ -88,8 +88,11 @@ class TestComandoConfiguracion:
         listener = _listener(docentes)
         enviados: list[tuple[int, str]] = []
 
-        def fake_post(url: str, json: Any = None, timeout: Any = None) -> _RespuestaFake:
-            enviados.append((json["chat_id"], json["text"]))
+        def fake_post(
+            url: str, json: Any = None, data: Any = None, timeout: Any = None
+        ) -> _RespuestaFake:
+            payload = json if json is not None else data
+            enviados.append((payload["chat_id"], payload["text"]))
             return _RespuestaFake({"ok": True, "result": {}})
 
         with (
@@ -117,8 +120,11 @@ class TestComandoConfiguracion:
         listener = _listener(docentes)
         enviados: list[tuple[int, str]] = []
 
-        def fake_post(url: str, json: Any = None, timeout: Any = None) -> _RespuestaFake:
-            enviados.append((json["chat_id"], json["text"]))
+        def fake_post(
+            url: str, json: Any = None, data: Any = None, timeout: Any = None
+        ) -> _RespuestaFake:
+            payload = json if json is not None else data
+            enviados.append((payload["chat_id"], payload["text"]))
             return _RespuestaFake({"ok": True, "result": {}})
 
         with patch("apd_scrap.listener.requests.post", side_effect=fake_post):
@@ -136,8 +142,11 @@ class TestComandoConfiguracion:
         listener = _listener(docentes)
         enviados: list[tuple[int, str]] = []
 
-        def fake_post(url: str, json: Any = None, timeout: Any = None) -> _RespuestaFake:
-            enviados.append((json["chat_id"], json["text"]))
+        def fake_post(
+            url: str, json: Any = None, data: Any = None, timeout: Any = None
+        ) -> _RespuestaFake:
+            payload = json if json is not None else data
+            enviados.append((payload["chat_id"], payload["text"]))
             return _RespuestaFake({"ok": True, "result": {}})
 
         with patch("apd_scrap.listener.requests.post", side_effect=fake_post):
@@ -159,8 +168,11 @@ class TestChatsDesconocidosYTextoLibre:
         listener = _listener(docentes)
         enviados: list[tuple[int, str]] = []
 
-        def fake_post(url: str, json: Any = None, timeout: Any = None) -> _RespuestaFake:
-            enviados.append((json["chat_id"], json["text"]))
+        def fake_post(
+            url: str, json: Any = None, data: Any = None, timeout: Any = None
+        ) -> _RespuestaFake:
+            payload = json if json is not None else data
+            enviados.append((payload["chat_id"], payload["text"]))
             return _RespuestaFake({"ok": True, "result": {}})
 
         with (
@@ -190,8 +202,11 @@ class TestChatsDesconocidosYTextoLibre:
         listener = _listener(docentes)
         enviados: list[tuple[int, str]] = []
 
-        def fake_post(url: str, json: Any = None, timeout: Any = None) -> _RespuestaFake:
-            enviados.append((json["chat_id"], json["text"]))
+        def fake_post(
+            url: str, json: Any = None, data: Any = None, timeout: Any = None
+        ) -> _RespuestaFake:
+            payload = json if json is not None else data
+            enviados.append((payload["chat_id"], payload["text"]))
             return _RespuestaFake({"ok": True, "result": {}})
 
         with patch("apd_scrap.listener.requests.post", side_effect=fake_post):
@@ -204,8 +219,11 @@ class TestChatsDesconocidosYTextoLibre:
         listener = _listener(docentes)
         enviados: list[tuple[int, str]] = []
 
-        def fake_post(url: str, json: Any = None, timeout: Any = None) -> _RespuestaFake:
-            enviados.append((json["chat_id"], json["text"]))
+        def fake_post(
+            url: str, json: Any = None, data: Any = None, timeout: Any = None
+        ) -> _RespuestaFake:
+            payload = json if json is not None else data
+            enviados.append((payload["chat_id"], payload["text"]))
             return _RespuestaFake({"ok": True, "result": {}})
 
         with patch("apd_scrap.listener.requests.post", side_effect=fake_post):
@@ -344,8 +362,11 @@ class TestChatIdDuplicado:
         listener = _listener([primero, segunda])
         enviados: list[tuple[int, str]] = []
 
-        def fake_post(url: str, json: Any = None, timeout: Any = None) -> _RespuestaFake:
-            enviados.append((json["chat_id"], json["text"]))
+        def fake_post(
+            url: str, json: Any = None, data: Any = None, timeout: Any = None
+        ) -> _RespuestaFake:
+            payload = json if json is not None else data
+            enviados.append((payload["chat_id"], payload["text"]))
             return _RespuestaFake({"ok": True, "result": {}})
 
         with (
@@ -368,8 +389,11 @@ class TestMenuHelp:
         listener = _listener(docentes)
         enviados: list[tuple[int, str]] = []
 
-        def fake_post(url: str, json: Any = None, timeout: Any = None) -> _RespuestaFake:
-            enviados.append((json["chat_id"], json["text"]))
+        def fake_post(
+            url: str, json: Any = None, data: Any = None, timeout: Any = None
+        ) -> _RespuestaFake:
+            payload = json if json is not None else data
+            enviados.append((payload["chat_id"], payload["text"]))
             return _RespuestaFake({"ok": True, "result": {}})
 
         with caplog.at_level(logging.INFO), patch(
@@ -388,8 +412,11 @@ class TestMenuHelp:
         listener = _listener(docentes)
         enviados: list[tuple[int, str]] = []
 
-        def fake_post(url: str, json: Any = None, timeout: Any = None) -> _RespuestaFake:
-            enviados.append((json["chat_id"], json["text"]))
+        def fake_post(
+            url: str, json: Any = None, data: Any = None, timeout: Any = None
+        ) -> _RespuestaFake:
+            payload = json if json is not None else data
+            enviados.append((payload["chat_id"], payload["text"]))
             return _RespuestaFake({"ok": True, "result": {}})
 
         with caplog.at_level(logging.INFO), patch(
@@ -405,8 +432,11 @@ class TestMenuHelp:
         listener = _listener(docentes)
         enviados: list[tuple[int, str]] = []
 
-        def fake_post(url: str, json: Any = None, timeout: Any = None) -> _RespuestaFake:
-            enviados.append((json["chat_id"], json["text"]))
+        def fake_post(
+            url: str, json: Any = None, data: Any = None, timeout: Any = None
+        ) -> _RespuestaFake:
+            payload = json if json is not None else data
+            enviados.append((payload["chat_id"], payload["text"]))
             return _RespuestaFake({"ok": True, "result": {}})
 
         with patch("apd_scrap.listener.requests.post", side_effect=fake_post):

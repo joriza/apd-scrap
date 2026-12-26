@@ -4,7 +4,7 @@ import logging
 import sqlite3
 from collections.abc import Iterable, Mapping
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Optional, cast
 
 from apd_scrap.config import Config
 from apd_scrap.notificador import Notificador
@@ -43,6 +43,7 @@ class CoreMixin:
         logger: Optional[logging.Logger] = None,
         scraper: Optional[APDScraper] = None,
         db_path: Optional[str] = None,
+        notificador_factory: Optional[Any] = None,
     ) -> None:
         """
         Inicializa el pipeline.
@@ -57,6 +58,7 @@ class CoreMixin:
         self._config: Any = config
         self._scraper = scraper
         self._db_path: Optional[str] = db_path
+        self._notif_factory = notificador_factory
         self._notif: Optional[Notificador] = None
 
     @property
@@ -82,10 +84,18 @@ class CoreMixin:
                 padre.mkdir(parents=True, exist_ok=True)
         return ruta
 
+    def _crear_notificador(self, chat_id: Optional[int] = None) -> Notificador:
+        """Crea un Notificador: fábrica inyectada o la implementación real."""
+        if self._notif_factory is not None:
+            return cast("Notificador", self._notif_factory(logger=self.logger, chat_id=chat_id))
+        from apd_scrap import notificador as _notif_mod
+
+        return _notif_mod.Notificador(logger=self.logger, chat_id=chat_id)
+
     def _notificador(self) -> Notificador:
         """Notificador compartido de esta corrida (credenciales leídas una vez)."""
         if self._notif is None:
-            self._notif = Notificador(logger=self.logger)
+            self._notif = self._crear_notificador()
         return self._notif
 
     def _guardia_corrida(self) -> GuardiaCorrida:

@@ -91,7 +91,7 @@ def _ejecutar_informe_config(
             traslados_activos=traslados_activos,
         )
         notificador = Notificador(logger=logger, chat_id=docente.chat_id)
-        if notificador._enviar_texto(mensaje):
+        if notificador.enviar_texto(mensaje):
             logger.info("Configuración enviada a %s", docente.nombre)
         else:
             ok = False

@@ -10,19 +10,17 @@ adapter de CLI y codigos de salida.
 import time
 
 from apd_scrap.database.connection import DatabaseConnection
-from apd_scrap.notificador import Notificador
 from apd_scrap.pipeline_core import CoreMixin, _NullContext, iges_con_cambio_estado
 from apd_scrap.pipeline_docentes import DocentesMixin
 from apd_scrap.pipeline_lectura import LecturaMixin
 from apd_scrap.pipeline_run import RunMixin
 
-# Re-exports deliberados: los tests parchan estos nombres en este modulo
-# (apd_scrap.pipeline.Notificador / apd_scrap.pipeline.time.sleep).
+# Re-exports deliberados de compatibilidad (los tests parchan
+# apd_scrap.pipeline.time.sleep). El notificador se inyecta por fábrica.
 __all__ = [
     "ScrapingPipeline",
     "iges_con_cambio_estado",
     "_NullContext",
-    "Notificador",
     "DatabaseConnection",
     "time",
 ]

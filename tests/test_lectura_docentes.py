@@ -82,7 +82,7 @@ def enviar_ok():
         pdfs.append(ruta)
 
     with (
-        patch("apd_scrap.pipeline.Notificador", _FakeNotif),
+        patch("apd_scrap.notificador.Notificador", _FakeNotif),
         patch("apd_scrap.reporte.generar_pdf", _pdf),
     ):
         yield envios, pdfs
@@ -123,7 +123,7 @@ def test_fallo_suave_un_docente_no_corta_los_demas(enviar_ok):
         def api_caida(self, *a):
             return True
 
-    with patch("apd_scrap.pipeline.Notificador", _NotifConFallo):
+    with patch("apd_scrap.notificador.Notificador", _NotifConFallo):
         p = ScrapingPipeline(scraper=scraper)
         rc = p.run_lectura_docentes([_doc("A", 1, ["MERLO"]), _doc("B", 2, ["MERLO"])], enviar=True)
     assert rc == 1
@@ -188,7 +188,7 @@ def test_docente_sin_chat_no_envia_y_no_falla(enviar_ok, monkeypatch):
     scraper.__exit__.return_value = None
     scraper.fetch_all_records.return_value = {"response": {"docs": _docs(300, n=1)}}
 
-    with patch("apd_scrap.pipeline.Notificador", MagicMock()):
+    with patch("apd_scrap.notificador.Notificador", MagicMock()):
         p = pl.ScrapingPipeline(scraper=scraper)
         rc = p.run_lectura_docentes([docente], enviar=True)
     assert rc == 0  # no es fallo

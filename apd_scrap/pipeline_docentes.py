@@ -8,6 +8,7 @@ from typing import Any, Optional
 
 import requests
 
+from apd_scrap.docentes import ruta_oblea_docente, slug_docente
 from apd_scrap.exceptions import APDScrapError, TimeoutCorridaError
 from apd_scrap.notificador import Notificador
 from apd_scrap.pipeline_core import CoreMixin, _NullContext
@@ -57,10 +58,7 @@ class DocentesMixin(CoreMixin):
 
     def _notificador_para(self, chat_id: int) -> Notificador:
         """Notificador con el chat de un docente (credenciales del entorno)."""
-        # Resuelto via fachada: los tests parchan apd_scrap.pipeline.Notificador.
-        from apd_scrap.pipeline import Notificador
-
-        return Notificador(logger=self.logger, chat_id=chat_id)
+        return self._crear_notificador(chat_id)
 
     def _avisar_api_caida_docentes(self, docentes: list, enviar: bool) -> int:
         """API caída en modo docentes: latido a cada docente activo."""
@@ -71,15 +69,6 @@ class DocentesMixin(CoreMixin):
             if not self._notificador_para(docente.chat_id).api_caida("+".join(docente.distritos)):
                 ok = False
         return 0 if ok else 1
-
-    @staticmethod
-    def _slug_docente(nombre: str) -> str:
-        """Slug ascii de un nombre de docente para el nombre del PDF."""
-        import re
-        import unicodedata
-
-        normalizado = unicodedata.normalize("NFKD", nombre).encode("ascii", "ignore").decode()
-        return re.sub(r"[^A-Za-z0-9]+", "-", normalizado).strip("-").lower() or "docente"
 
     @staticmethod
     def _ocupacion_docente(docente) -> list[tuple[Optional[str], dict[str, list[tuple[int, int]]]]]:
@@ -175,8 +164,7 @@ class DocentesMixin(CoreMixin):
         Trae las ofertas Publicadas de la unión de distritos UNA vez por
         distrito y evalúa el embudo por docente sobre sus distritos.
         """
-        from apd_scrap.database.schema import ASIGNATURAS_AUTORIZADAS
-        from apd_scrap.embudo import estados_escuelas, evaluar, materias_efectivas
+        from apd_scrap.embudo import autorizadas_para, estados_escuelas, evaluar
         from apd_scrap.enriquecimiento import enriquecer_elegidos
         from apd_scrap.escalafon import cargar_filas_oblea, materias_de_oblea
         from apd_scrap.reporte import generar_pdf
@@ -245,34 +233,16 @@ class DocentesMixin(CoreMixin):
                         # sin carga manual ni exclusiones; con whitelist manual
                         # se conserva el piso global por retrocompatibilidad).
                         anio_oblea = str(self.config.get("oblea_anio", 2026))
-                        ruta_ob = Path("docentes/obleas") / (
-                            f"{self._slug_docente(docente.nombre)}-{anio_oblea}.json"
+                        filas_ob = cargar_filas_oblea(
+                            ruta_oblea_docente(docente.nombre, anio_oblea)
                         )
-                        filas_ob = cargar_filas_oblea(ruta_ob)
-                        if filas_ob:
-                            piso_docente = materias_de_oblea(filas_ob)
-                        elif docente.materias_modo == "incluir" and not docente.materias:
-                            # Retrocompatibilidad: incluir sin whitelist = piso
-                            # completo (comportamiento previo a S1).
-                            piso_docente = set(ASIGNATURAS_AUTORIZADAS)
-                        elif docente.materias_modo == "incluir" and docente.materias:
-                            piso_docente = set(ASIGNATURAS_AUTORIZADAS)
-                        else:
-                            # S1: excluir sin lista y sin oblea = sin incumbencias
-                            # definidas (regla del usuario 2026-12-27, ids 3 y 4).
-                            piso_docente = set()
-                            self.logger.warning(
-                                "Docente %s sin oblea cargada y sin whitelist manual: "
-                                "sin incumbencias definidas",
-                                docente.nombre,
-                            )
-                        if docente.materias_modo == "incluir" and not docente.materias:
-                            # incluir sin whitelist = piso completo (retrocompat)
-                            autorizadas_docente = set(piso_docente)
-                        else:
-                            autorizadas_docente = materias_efectivas(
-                                docente.materias, docente.materias_modo, piso=piso_docente
-                            )
+                        piso_oblea = materias_de_oblea(filas_ob) if filas_ob else None
+                        autorizadas_docente = autorizadas_para(
+                            docente.materias,
+                            docente.materias_modo,
+                            piso_oblea=piso_oblea,
+                            log=self.logger,
+                        )
                         cand, elegidos, causas = evaluar(
                             docs,
                             autorizadas=autorizadas_docente,
@@ -308,7 +278,7 @@ class DocentesMixin(CoreMixin):
                             out_dir
                             / (
                                 datetime.now().strftime("%y%m%d-%H%M")
-                                + f"-{self._slug_docente(docente.nombre)}-Ofertas-APD.pdf"
+                                + f"-{slug_docente(docente.nombre)}-Ofertas-APD.pdf"
                             )
                         )
                         notif = self._notificador_para(docente.chat_id)

@@ -17,15 +17,13 @@ chat_id.
 from __future__ import annotations
 
 import logging
-import re
 import threading
-import unicodedata
-from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import requests
 
 from apd_scrap.config_informe import mensaje_configuracion
+from apd_scrap.docentes import ruta_oblea_docente, slug_docente  # noqa: F401 - re-export
 from apd_scrap.escalafon import cargar_filas_oblea
 
 if TYPE_CHECKING:
@@ -50,22 +48,6 @@ LONG_POLLING_SEGUNDOS = 25
 HTTP_TIMEOUT_SEGUNDOS = 30  # total, mayor al long polling
 BACKOFF_INICIAL = 5.0
 BACKOFF_TOPE = 60.0
-
-
-def slug_docente(nombre: str) -> str:
-    """Slug ascii del nombre de un docente para el artefacto de oblea.
-
-    Replica la lógica de ScrapingPipeline._slug_docente (apd_scrap/
-    pipeline.py) como función libre, para uso de la CLI --informar-config
-    y del listener sin necesidad de instancia del pipeline.
-    """
-    normalizado = unicodedata.normalize("NFKD", nombre).encode("ascii", "ignore").decode()
-    return re.sub(r"[^A-Za-z0-9]+", "-", normalizado).strip("-").lower() or "docente"
-
-
-def ruta_oblea_docente(nombre: str, anio: str, base: str | Path = "docentes/obleas") -> Path:
-    """Ruta del artefacto de oblea del docente: {base}/{slug}-{anio}.json."""
-    return Path(base) / f"{slug_docente(nombre)}-{anio}.json"
 
 
 class TelegramListener:
@@ -133,20 +115,13 @@ class TelegramListener:
         return [u for u in datos.get("result", []) if isinstance(u, dict)]
 
     def _send_message(self, chat_id: int, texto: str) -> bool:
-        """sendMessage a un chat; devuelve True si Telegram lo aceptó."""
-        url = f"https://api.telegram.org/bot{self.bot_token}/sendMessage"
-        try:
-            respuesta = requests.post(
-                url,
-                json={"chat_id": chat_id, "text": texto},
-                timeout=HTTP_TIMEOUT_SEGUNDOS,
-            )
-            respuesta.raise_for_status()
-            datos = respuesta.json()
-            return bool(datos.get("ok"))
-        except requests.RequestException as e:
-            self.logger.error("sendMessage falló: %s", e)
-            return False
+        """sendMessage a un chat vía el transporte común de Telegram."""
+        from apd_scrap.utils import telegram
+
+        if telegram.send_mensaje(texto, chat_id, token=self.bot_token):
+            return True
+        self.logger.error("sendMessage falló")
+        return False
 
     # ------------------------------------------------------------------
     # Manejo de updates

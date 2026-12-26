@@ -212,6 +212,35 @@ def materias_efectivas(
     return lista & piso_set
 
 
+def autorizadas_para(
+    materias: Iterable[str],
+    modo: str,
+    piso_oblea: Optional[set[str]] = None,
+    log: Optional[logging.Logger] = None,
+) -> set[str]:
+    """Materias autorizadas efectivas de un docente (regla S1).
+
+    - Con oblea (`piso_oblea` no None): el piso es el de la oblea.
+    - Sin oblea y modo incluir: piso global ASIGNATURAS_AUTORIZADAS.
+    - Sin oblea y modo excluir: sin incumbencias (warning si hay log).
+    - incluir sin lista: el piso completo; en el resto, `materias_efectivas`.
+    """
+    materias_lista = list(materias or [])
+    if piso_oblea is not None:
+        piso = set(piso_oblea)
+    elif modo == "incluir":
+        piso = set(ASIGNATURAS_AUTORIZADAS)
+    else:
+        piso = set()
+        if log is not None:
+            log.warning(
+                "Docente sin oblea cargada y sin whitelist manual: sin incumbencias definidas"
+            )
+    if modo == "incluir" and not materias_lista:
+        return set(piso)
+    return materias_efectivas(materias_lista, modo, piso=piso)
+
+
 def estados_escuelas(
     items: Optional[Iterable[Any]],
 ) -> tuple[set[str], set[str], dict[str, str]]:

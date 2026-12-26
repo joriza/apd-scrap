@@ -144,7 +144,7 @@ class TestPipelinePasaOcupacion:
 
         with (
             patch("apd_scrap.embudo.evaluar", fake_evaluar),
-            patch("apd_scrap.pipeline.Notificador", MagicMock()),
+            patch("apd_scrap.notificador.Notificador", MagicMock()),
         ):
             p = pl.ScrapingPipeline(scraper=scraper)
             p.run_lectura_docentes([docente], enviar=False)

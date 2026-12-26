@@ -54,6 +54,10 @@ class Notificador:
         """True si hay chat de destino configurado."""
         return self.chat_id is not None
 
+    def enviar_texto(self, texto: str) -> bool:
+        """Envía un mensaje de texto al chat configurado (API pública)."""
+        return self._enviar_texto(texto)
+
     def _enviar_texto(self, texto: str) -> bool:
         if self.chat_id is None:
             self.logger.error("TELEGRAM_CHAT_ID ausente: no se envía por Telegram")

@@ -19,6 +19,8 @@ inválido levanta ValueError (config rota = mejor fallar al arrancar).
 """
 
 import logging
+import re
+import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Optional
@@ -65,6 +67,17 @@ class Docente:
     prioridad: int = 0  # 1 = más importante; a mayor número, menor (0 = sin prioridad)
     distritos_declarados: list[dict[str, Any]] = field(default_factory=list)
     archivo: Optional[str] = None
+
+
+def slug_docente(nombre: str) -> str:
+    """Slug ascii de un nombre de docente (compartido por pipeline y CLI)."""
+    normalizado = unicodedata.normalize("NFKD", nombre).encode("ascii", "ignore").decode()
+    return re.sub(r"[^A-Za-z0-9]+", "-", normalizado).strip("-").lower() or "docente"
+
+
+def ruta_oblea_docente(nombre: str, anio: str, base: str | Path = "docentes/obleas") -> Path:
+    """Ruta del artefacto de oblea del docente: {base}/{slug}-{anio}.json."""
+    return Path(base) / f"{slug_docente(nombre)}-{anio}.json"
 
 
 def _validar_distritos(entradas: list[Any], archivo: str) -> list[dict[str, Any]]:
