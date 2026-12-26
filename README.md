@@ -55,7 +55,7 @@ apd-scrap/
 ├── main.py                      # Punto de entrada principal
 ├── config.yaml                  # Configuración del scraper
 ├── tests/                       # Suite de pruebas (pytest)
-├── scripts/                     # Tareas programadas (backup, reporte diario)
+├── scripts/                     # Tareas programadas (backup, reporte diario) y simulador de fecha pasada
 ├── data/                        # Salidas generadas: reportes PDF, logs, CSV
 ├── backups/                     # Backups de la base de datos
 ├── requirements.txt             # Dependencias de desarrollo
@@ -341,6 +341,7 @@ with DatabaseConnection() as db:
 - `odd/tasks/design-refactor.md` - Registro del refactor de diseño por etapas (auditoría, commits, cierre)
 - `docs/RELACION_ACTOSPUBLICOS.md` - Integración con el embudo de elegibilidad compartido con ActosPublicos (asignaturas autorizadas, semántica de filtrado, simulaciones de validación)
 - `docs/BACKLOG_GITHUB_ACTIONS.md` - Backlog de alojamiento en GitHub Actions (corrida diaria, persistencia de estado)
+- **Simulador de fecha pasada (desarrollo)**: `scripts/simular_fecha_pasada.py YYYY-MM-DD [--docente NOMBRE|slug]... [--no-enviar] [--db RUTA]` — sirve las ofertas de la BD activas en esa fecha como snapshot "Publicadas" (informe fechado por contenido) y corre el modo lectura multi-docente real, con envío opcional por Telegram. Sirve para comprobar cambios del proyecto con datos reales de una fecha pasada. Ver `docs/SESION_2026-12-27.md` §8.2.
 
 ## 📊 Características de Exportación a Excel
 
