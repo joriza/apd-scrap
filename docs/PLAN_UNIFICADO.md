@@ -64,3 +64,13 @@ Leyenda de estado: ✅ hecho · 📋 backlog · ⏸ pospuesto · 🔍 aclaració
 - `docs/ANALISIS_Y_MEJORAS.md` — plan original (ítems ejecutados y los `[plan]`).
 - `docs/BACKLOG_*.md` — diseño y decisiones de cada ítem.
 - `docs/SESION_2026-12-27.md` — cierres y pendientes de la sesión.
+
+## Entrega de esta sesión
+
+Rama `feat/siguientes-caracteristicas` (pusheada a origin, 2026-12-27):
+- `c10f165` fix(docentes): PDFs del modo docentes bajo output.directory
+- `ab2d28c` feat(bot): /config, /help y menú de comandos; id del docente en informe; chat_id duplicado
+- `cc7e232` docs(odd): plan unificado, disposiciones de backlogs y cierre de sesión
+
+Slice de ~500 líneas autorizadas en 3 commits (por encima del objetivo de
+~400): separar en PR chained si se integra a main por partes.
