@@ -51,3 +51,19 @@ anti-caché `z31tst3mp3l` (si falta, reenvía el shell anti-bot).
 - Pendiente: T7.2 — comparación de escalafón con `pun_res`; requiere
   resolver el mapeo del código de incumbencia de la oferta al par
   (asignatura, rama) de la oblea.
+
+## Actualización 2026-12-26
+
+- Ventana observada (hora Argentina): el endpoint seguía devolviendo el
+  shell/form a las 05:22–05:26 (incluso para docente 1 y para 2026/2027) y
+  volvió a responder a las 05:48:58; el rango documentado `01:00–05:00` no
+  es exacto. A partir de las 06:04 el servidor devolvió HTTP 503 (caído al
+  cierre de la sesión).
+- Obleas reales 2026 cargadas para docentes 3 y 4 (solo listado `oficial`):
+  Patricia Soliz 98 filas / 86 códigos; Yanina Duran 41 filas / 29 códigos.
+- **Pendiente**: completar la **unión multi-listado** de docentes 3 y 4
+  (regla de `docs/SESION_2026-12-24.md`); los códigos postulados que faltan
+  en `oficial` (`WCO/WEC/WEE/WPC` de Patricia, `J4W` de Yanina) pertenecen a
+  otros listados (fines/encierro), no están fuera de la oblea. El intento
+  quedó bloqueado por el 503.
+- Detalle completo de la sesión: `docs/SESION_2026-12-26_ingestas_oblea.md`.
