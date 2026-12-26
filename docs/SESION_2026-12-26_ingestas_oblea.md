@@ -126,11 +126,33 @@ multi-listado ya documentada en `docs/SESION_2026-12-24.md` y
 con el DNI, listado por listado.
 
 Al sondear los 17 listados seguidos para docentes 3 y 4, el servicio pasó a
-503 (caída/rate-limit), por lo que **quedó pendiente** completar la unión
-multi-listado en los artefactos de docentes 3 y 4. El boceto de reintento
-(sondeo con pausas de 2 s, unión por `(cargoarea, rama)` y guardado del
-artefacto) quedó en un script temporal fuera del repo; al cierre se detuvo el
-job de reintento.
+503 (caída/rate-limit). Cuando volvió el servicio se completó la **unión
+multi-listado** (solo JSON parseado, guardado incremental en disco):
+
+| Docente | oficial | encierro | fines | Unión (filas / códigos) |
+|---|---:|---:|---:|---:|
+| Patricia Soliz | 98 filas / 86 códigos | 39 / 39 | 24 / 24 | **161 / 149** |
+| Yanina Duran | 41 / 29 | 19 / 19 | 12 / 12 | **72 / 60** |
+
+- Los únicos listados con datos fueron los 3 principales (`oficial`,
+  `encierro`, `fines`); el resto (108a/108b/s108*/formacionProfesional*)
+  devolvió 0 filas.
+- Verificado contra los YAML: las 19 materias postuladas de Patricia y las 8
+  de Yanina están presentes en la unión (`faltan = []`), incluidas
+  `WCO/WEC/WEE/WPC` y `J4W`.
+- Regla del usuario (2026-12-26): alcanza con sondear **Oficial, fines y
+  encierro** en la gran mayoría de los casos; otro listado se consulta solo
+  si se pide puntualmente.
+- También se completó la unión con esos 3 listados para los docentes 1 y 2:
+  - `1-izaguirre_jorge-2026` y `-2027`: oficial 239 + fines 10 + encierro 23
+    → unión **272 filas / 253 códigos** (J=23, W=10).
+  - `2-miranda_elias-2027`: oficial 113 + fines 0 + encierro 1 → unión
+    **114 filas / 110 códigos** (J=1, W=0).
+  - Las copias por listado y unión quedaron en `backups/obleas/{2026,2027}/`.
+- Copias en disco: `docentes/obleas/{slug}-{anio}.json` (artefacto),
+  `backups/obleas/{anio}/{slug}/{listado}.json` (cache por listado),
+  `backups/obleas/{anio}/{slug}-{anio}-union.json` (unión) y snapshot en
+  `backups/obleas/snapshot-20261226-061338/`. Nunca se persiste HTML crudo.
 
 ### 4.3 Estado de servicios ABC al cierre
 
@@ -145,14 +167,12 @@ responden, mientras `servicios.abc.gob.ar` (oblea) está caído.
 
 ## 5. Pendientes
 
-1. **Completar oblea multi-listado de docentes 3 y 4**: cuando vuelva
-   `servicios.abc.gob.ar`, sondear todos los listados (`oficial`, `108a`,
-   `108b`, `108bfines`, `108bEncierro`, `s108a`, `s108b`, `108ainfine`,
-   `108binfine`, `encierro`, `fines`, `formacionProfesional*`) con pausas,
-   unir filas por `(cargoarea, rama)` en los artefactos 2026 y verificar que
-   aparezcan `WCO/WEC/WEE/WPC` (Patricia) y `J4W` (Yanina).
-2. **Re-simular/evaluar docentes 3 y 4** con la oblea real y la regla de techo
-   vigente (p. ej. `scripts/simular_fecha_pasada.py 2026-04-16 --docente ...`)
-   y revisar el impacto de las materias postuladas.
+1. **Re-simular/evaluar docentes 3 y 4** con la oblea real (unión
+   multi-listado ya cargada) y la regla de techo vigente (p. ej.
+   `scripts/simular_fecha_pasada.py 2026-04-16 --docente ...`) y revisar el
+   impacto de las materias postuladas.
+2. **Oblea multi-listado ya completada** para docentes 3 y 4 (ver §4.2);
+   ante nuevas consultas, sondeo por defecto solo de Oficial + fines +
+   encierro.
 3. Siguen abiertos del backlog previo: chat_id reales de docentes 3 y 4,
    obleas 2027 cuando corresponda, etc. (ver `docs/SESION_2026-12-27.md`).

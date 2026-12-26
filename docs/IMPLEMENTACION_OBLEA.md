@@ -61,9 +61,13 @@ anti-caché `z31tst3mp3l` (si falta, reenvía el shell anti-bot).
   cierre de la sesión).
 - Obleas reales 2026 cargadas para docentes 3 y 4 (solo listado `oficial`):
   Patricia Soliz 98 filas / 86 códigos; Yanina Duran 41 filas / 29 códigos.
-- **Pendiente**: completar la **unión multi-listado** de docentes 3 y 4
-  (regla de `docs/SESION_2026-12-24.md`); los códigos postulados que faltan
-  en `oficial` (`WCO/WEC/WEE/WPC` de Patricia, `J4W` de Yanina) pertenecen a
-  otros listados (fines/encierro), no están fuera de la oblea. El intento
-  quedó bloqueado por el 503.
+- **Unión multi-listado completada** (2026-12-26) para docentes 3 y 4:
+  Patricia 161 filas / 149 códigos (oficial 98 + encierro 39 + fines 24) y
+  Yanina 72 / 60 (oficial 41 + encierro 19 + fines 12). Los demás listados
+  dieron 0 filas; todas las materias postuladas del YAML quedaron presentes
+  (`WCO/WEC/WEE/WPC`, `J4W` incluidas). Copias en `backups/obleas/2026/`.
+  Regla operativa: sondeo por defecto solo de **Oficial, fines y encierro**.
+  También quedó unido ese trío para docentes 1 y 2: Jorge 2026 y 2027 → 272
+  filas / 253 códigos (J=23, W=10); Elías 2027 → 114 filas / 110 códigos
+  (J=1, W=0).
 - Detalle completo de la sesión: `docs/SESION_2026-12-26_ingestas_oblea.md`.
