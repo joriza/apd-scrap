@@ -8,6 +8,10 @@ distrito_residencia: MERLO
 distritos:
   - codigo: MERLO
     activo: true
+  - codigo: MORENO
+    activo: false             # declarado, hoy sin busqueda (temporada alta)
+  - codigo: MORON
+    activo: false             # declarado, hoy sin busqueda (temporada alta)
 
 # Todo incluido por defecto: blacklist vacia; exclusiones pasaran luego.
 materias: []
