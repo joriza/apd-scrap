@@ -242,6 +242,7 @@ class DocentesMixin(CoreMixin):
                             docente.materias_modo,
                             piso_oblea=piso_oblea,
                             log=self.logger,
+                            docente=docente.nombre,
                         )
                         cand, elegidos, causas = evaluar(
                             docs,

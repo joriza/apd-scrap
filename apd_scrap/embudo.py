@@ -217,6 +217,7 @@ def autorizadas_para(
     modo: str,
     piso_oblea: Optional[set[str]] = None,
     log: Optional[logging.Logger] = None,
+    docente: Optional[str] = None,
 ) -> set[str]:
     """Materias autorizadas efectivas de un docente (regla S1).
 
@@ -224,6 +225,8 @@ def autorizadas_para(
     - Sin oblea y modo incluir: piso global ASIGNATURAS_AUTORIZADAS.
     - Sin oblea y modo excluir: sin incumbencias (warning si hay log).
     - incluir sin lista: el piso completo; en el resto, `materias_efectivas`.
+    - `docente`: nombre opcional para identificar el warning en corridas
+      multi-docente.
     """
     materias_lista = list(materias or [])
     if piso_oblea is not None:
@@ -233,9 +236,17 @@ def autorizadas_para(
     else:
         piso = set()
         if log is not None:
-            log.warning(
-                "Docente sin oblea cargada y sin whitelist manual: sin incumbencias definidas"
-            )
+            if docente:
+                log.warning(
+                    "Docente %s sin oblea cargada y sin whitelist manual: "
+                    "sin incumbencias definidas",
+                    docente,
+                )
+            else:
+                log.warning(
+                    "Docente sin oblea cargada y sin whitelist manual: "
+                    "sin incumbencias definidas"
+                )
     if modo == "incluir" and not materias_lista:
         return set(piso)
     return materias_efectivas(materias_lista, modo, piso=piso)

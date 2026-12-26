@@ -421,6 +421,15 @@ def test_a6_autorizadas_para_reglas():
     assert autorizadas_para(["MTM"], "excluir", {"MTM", "LEN"}) == {"LEN"}
     # incluir sin lista con oblea: piso de la oblea
     assert autorizadas_para([], "incluir", {"MTM"}) == {"MTM"}
+    # warning sin oblea en excluir identifica al docente (multi-docente)
+    avisos = []
+
+    class LogFake(logging.Logger):
+        def warning(self, mensaje, *args, **kwargs):
+            avisos.append(mensaje % args if args else mensaje)
+
+    assert autorizadas_para([], "excluir", None, log=LogFake("test"), docente="Ana") == set()
+    assert "Ana" in avisos[0]
 
 
 # --- A7: slug y ruta de oblea únicos ---------------------------------------
@@ -447,6 +456,9 @@ def test_a10_notificador_tiene_enviar_texto_publico():
     from unittest.mock import patch
 
     from apd_scrap.notificador import Notificador
+    from apd_scrap.pipeline import Notificador as NotificadorPipeline
+
+    assert NotificadorPipeline is Notificador
 
     with patch("apd_scrap.utils.telegram.send_mensaje", return_value=True) as mock_send:
         assert Notificador(chat_id=1).enviar_texto("hola") is True
