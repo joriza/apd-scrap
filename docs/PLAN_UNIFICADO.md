@@ -46,7 +46,7 @@ Leyenda de estado: ✅ hecho · 📋 backlog · ⏸ pospuesto · 🔍 aclaració
 
 | # | Ítem | Estado |
 |---|------|--------|
-| 16 | Normalización de `ofertas` y `postulantes` | 🔍 aclaración explicada 2026-12-27; esperando decisión del usuario |
+| 16 | Normalización de `ofertas` y `postulantes` | ✅ fases 0-2 + migración implementadas 2026-12-27 (fases 3-4 pendientes) |
 | 17 | Índices en base de datos | 📋 backlog |
 | 18 | Cache de respuestas con TTL | 📋 backlog |
 | 19 | Documentación de API con Sphinx | 📋 backlog |
