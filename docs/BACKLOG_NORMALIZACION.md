@@ -1,5 +1,8 @@
 # Backlog: Normalización de la tabla `postulantes`
 
+> Estado (2026-12-27): aclaración pendiente al usuario (ítem 16 del plan
+> unificado): qué alcance decidir antes de ejecutarlo.
+
 Registrado: 2026-12-21 (análisis pedido por el usuario; **corregir a futuro**,
 no urgente — la tabla actual funciona y el uso principal, consulta por oferta,
 es directo).

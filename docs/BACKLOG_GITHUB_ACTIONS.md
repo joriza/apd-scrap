@@ -2,6 +2,9 @@
 
 Registrado: 2026-12-20 · Estado: **intención confirmada por el usuario** ("seguro que lo hacemos") · Pendiente de implementar
 
+> Disposición del usuario (2026-12-27): al backlog. En modo lectura no hay
+> persistencia con la base de datos, como es hasta ahora.
+
 > Alternativa en evaluación ante la no ejecución programada de Actions: `docs/BACKLOG_VPS_GRATUITO.md`.
 
 ## Objetivo

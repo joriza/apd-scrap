@@ -1,5 +1,10 @@
 # Backlog: informe de configuración al docente (a pedido del usuario, 2026-12-26)
 
+> Estado (2026-12-27): **implementado** solo por comando — `/config`
+> (listener long polling con `--escuchar`, cada docente que recibe informes
+> ejecuta el comando) y `--informar-config` manual. Sin envío periódico
+> automático. Ver `docs/IMPLEMENTACION_INFORME_CONFIG.md`.
+
 > Agregar al backlog: que periódicamente se informe a cada docente la
 > configuración de la aplicación — datos de oblea, exclusiones, horarios
 > ocupados y demás cuestiones que afectan al informe. Hasta que se defina la
@@ -59,10 +64,10 @@
 - Futuras features que alimentan este informe: `fetch_oblea`,
   `escuelas_excluidas` (backlog de exclusión de escuelas).
 
-## Variante 2: comando del bot `/configuracion` (consulta del usuario, 2026-12-26)
+## Variante 2: comando del bot `/config` (consulta del usuario, 2026-12-26)
 
 Segunda vía de pedido: cada docente solicita su informe cuando lo requiere con
-un comando al bot (ej. `/configuracion`); complementa el envío manual con
+un comando al bot (ej. `/config`); complementa el envío manual con
 `--informar-config` (ambas vías comparten el mismo generador de mensaje).
 
 ### Mecanismo elegido: long polling
@@ -80,7 +85,7 @@ un comando al bot (ej. `/configuracion`); complementa el envío manual con
 1. **Whitelist por chat_id**: solo se atiende a chat_ids presentes en los YAML
    de `docentes/`; chat desconocido → ignorar (y loguear, ver punto 5). Cada
    docente solo puede obtener SU configuración; sin filtración cruzada.
-2. **Comandos**: `/configuracion` primero; extensible (`/estado`, `/ayuda`).
+2. **Comandos**: `/config` primero; extensible (`/estado`, `/ayuda`).
    Mensajes que no son comandos se ignoran (no responder a texto libre).
 3. **Un único consumidor de `getUpdates`**: mientras el listener corre, ningún
    otro proceso (script local, curl manual) debe llamar `getUpdates` — Telegram
@@ -105,6 +110,6 @@ un comando al bot (ej. `/configuracion`); complementa el envío manual con
 ### Relación con el informe de configuración
 
 - El generador de contenido es ÚNICO (misma función para `--informar-config`
-  y `/configuracion`); cambia solo el disparador (CLI manual vs mensaje del
+  y `/config`); cambia solo el disparador (CLI manual vs mensaje del
   docente). Implementar primero el generador + CLI; el listener es un wrapper
   posterior y opcional.

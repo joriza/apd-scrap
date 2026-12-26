@@ -1,5 +1,8 @@
 # Backlog: seguridad del bot de Telegram
 
+> Disposición del usuario (2026-12-27): al backlog. Todavía son pruebas
+> internas; regenerar el token al lanzar pruebas públicas.
+
 ## Pendiente 1 — Regenerar token del bot @apd_informes_bot (pedido del usuario, 2026-12-26)
 
 > Colocá en backlog regenerar token del bot de telegram, todavía son pruebas

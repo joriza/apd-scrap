@@ -1,5 +1,8 @@
 # Backlog: Rangos de fecha para docentes (inclusión/exclusión)
 
+> Disposición del usuario (2026-12-27): al backlog. Por ahora es elección
+> manual según las pruebas.
+
 ## Petición original (2026-12-27)
 
 > Para los docentes, rango de fecha, y que sea de inclusión o exclusión.

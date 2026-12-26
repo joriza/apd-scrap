@@ -25,7 +25,7 @@
   materias de la oblea sin exclusiones, sin informe de configuración.
 - **Pago** (suscripción mensual baja, ej. arancel fijo): todos los distritos
   de la oblea, exclusiones de materias y escuelas, horarios ocupados,
-  informes simulados, `/configuracion` por bot, prioridad de envío.
+  informes simulados, `/config` por bot, prioridad de envío.
 - **Pros**: la capa gratuita ya es útil y demuestra valor; la conversión
   natural es quien necesita más de 1 distrito o exclusiones.
 - **Contras**: requiere controlar límites por cliente (feature flag en el
@@ -82,7 +82,7 @@ preparar infra y probar con simulados.
    que le autorizó el filtro, elegibles, caídas y motivos, informes enviados
    OK/fallo. (Ya se loguea; agregar tabla de uso o resumen en la BD.)
 2. **Interacción del docente**: mensajes recibidos del docente (con listener:
-   /configuracion, /estado, consultas por texto), respuestas/reclamos,
+   /config, /estado, consultas por texto), respuestas/reclamos,
    reportes de error de datos de oblea.
 3. **Ciclo de vida**: fecha de alta, distritos solicitados vs usados, cambios
    de horarios/exclusiones pedidos por el cliente (son proxy directo de

@@ -1,5 +1,10 @@
 # Backlog: versión del proyecto y reintentos crecientes con API caída
 
+> Estado (2026-12-27): **Pendiente 1 HECHO** — `v2.0.0` + hash corto en pie
+> del PDF, copete de Telegram y `--version` (commit `4804227`; tests
+> `tests/test_version.py`). **Pendiente 2** (reintentos crecientes de la
+> corrida completa): al backlog por disposición del usuario.
+
 ## Pendiente 1 (pedido del usuario, 2026-12-21)
 
 > necesito tener un numero de version en el proyecto, suele tener muchos

@@ -1,5 +1,7 @@
 # Backlog: ingesta regular sobre la unión de distritos de todos los docentes
 
+> Disposición del usuario (2026-12-27): al backlog — insume mucho tiempo.
+
 > Pedido del usuario (2026-12-26): la ingesta regular debería tomar en cuenta
 > los distritos que suman todos los docentes registrados, **aunque estén
 > como inactivos** — todos los distritos declarados de los docentes.
