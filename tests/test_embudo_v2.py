@@ -174,8 +174,8 @@ def test_reporte_muestra_descripcion_sin_horario():
         reemp_apeynom="",
         domiciliodesempeno="DOM",
     )
-    evaluar([row])
-    fila = _fila_oferta(row)
+    cand, _, _ = evaluar([row])
+    fila = _fila_oferta(cand[0])
     assert fila[5] == "SIN HORARIO (error de carga - recurrible)"
 
 

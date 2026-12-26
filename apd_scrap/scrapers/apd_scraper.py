@@ -602,9 +602,9 @@ class APDScraper(LoggerMixin):
                 "sort": "orden asc",
             }
 
-            # Agregar filtro de designado si se especifica
+            # Agregar filtro de designado si se especifica (combinado con idoferta)
             if designado is not None:
-                params["fq"] = f"designado:{designado}"
+                params["fq"] = f"{params['fq']} AND designado:{designado}"
 
             limiter = getattr(self, "rate_limiter_postulantes", None)
             if limiter:

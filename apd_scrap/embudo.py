@@ -158,7 +158,17 @@ def _parse_fecha(valor: Any) -> Optional[datetime]:
         return None
 
 
-def publicada_12hs(row: Mapping[str, Any], horas: int = 12) -> bool:
+def _campo(row: Any, clave: str) -> Any:
+    """Lee un campo de una fila que puede ser dict o sqlite3.Row."""
+    if isinstance(row, Mapping):
+        return row.get(clave)
+    try:
+        return row[clave]
+    except (IndexError, KeyError):
+        return None
+
+
+def publicada_12hs(row: Any, horas: int = 12) -> bool:
     """Requisito formal de la oferta: publicada >= 12 hs antes de cerrar (S10).
 
     Es atributo de la oferta, verificable con iniciooferta/finoferta; su
@@ -166,8 +176,8 @@ def publicada_12hs(row: Mapping[str, Any], horas: int = 12) -> bool:
     campos no son verificables, NO se descarta (fail-open, debug) hasta
     validar los formatos reales de la API.
     """
-    inicio = _parse_fecha(row.get("iniciooferta"))
-    fin = _parse_fecha(row.get("finoferta"))
+    inicio = _parse_fecha(_campo(row, "iniciooferta"))
+    fin = _parse_fecha(_campo(row, "finoferta"))
     if inicio is not None:
         inicio = inicio.replace(tzinfo=None)  # mezcla naive/aware rompe la resta
     if fin is not None:
@@ -175,9 +185,9 @@ def publicada_12hs(row: Mapping[str, Any], horas: int = 12) -> bool:
     if inicio is None or fin is None:
         logger.debug(
             "12 hs: fechas no verificables para ige=%s (%r/%r)",
-            row.get("ige"),
-            row.get("iniciooferta"),
-            row.get("finoferta"),
+            _campo(row, "ige"),
+            _campo(row, "iniciooferta"),
+            _campo(row, "finoferta"),
         )
         return True
     return (fin - inicio).total_seconds() >= horas * 3600
@@ -279,7 +289,7 @@ def evaluar(
     # sale en el informe (no se agrega a elegidos).
     bloqueos: list[tuple[Optional[str], Franjas]] = list(ocupacion_previa or [])
     causas: dict[Any, set[str]] = {}
-    for r in cand:
+    for idx, r in enumerate(cand):
         # S10 orden: escuela excluida (elección del docente) -> materias
         # (prefiltro) -> 12 hs -> horarios -> solapes. La exclusión corta
         # antes del bloqueo por ocupación: la escuela excluida no compite.
@@ -293,11 +303,13 @@ def evaluar(
         if fr is None:
             # S10: sin horario corregible -> ELEGIBLE con marca (no compite
             # en solapes; el docente evidencia el error de carga y es
-            # viable que la elija).
+            # viable que la elija). Se marca en una COPIA para no mutar la
+            # fila de entrada (dict o sqlite3.Row).
             logger.debug("ige=%s con horario ilegible: elegible con marca", r["ige"])
-            if isinstance(r, dict):
-                r["_horario_ilegible"] = True
-            elegidos.append((r["ige"], (r["escuela"] or "").strip(), {}))
+            fila = dict(r) if isinstance(r, Mapping) else dict(zip(r.keys(), tuple(r)))
+            fila["_horario_ilegible"] = True
+            cand[idx] = fila
+            elegidos.append((fila["ige"], (fila["escuela"] or "").strip(), {}))
             continue
         esc = (r["escuela"] or "").strip()
         esc_clave = _clave_escuela(esc)

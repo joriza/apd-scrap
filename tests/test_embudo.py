@@ -102,10 +102,11 @@ class TestEmbudo:
         # S10 (7a ronda): sin horario corregible -> ELEGIBLE con marca, no
         # compite en solapes; el informe evidenciara el error de carga.
         a = oferta(1, "0071MS0001", lunes="17:10 a 16:10")
-        _, elegidos, causas = evaluar([a], autorizadas={"MTM"})
+        cand, elegidos, causas = evaluar([a], autorizadas={"MTM"})
         assert [e[0] for e in elegidos] == [1]
         assert causas == {}
-        assert dict(a).get("_horario_ilegible") is True
+        assert dict(cand[0]).get("_horario_ilegible") is True
+        assert "_horario_ilegible" not in a
 
     def test_greedy_por_orden_de_entrada(self):
         # el orden de la lista determina el greedy: la primera gana la celda

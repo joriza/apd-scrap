@@ -401,14 +401,10 @@ class DocentesMixin(CoreMixin):
             max_min = guardia.max_seg / 60
             self.logger.critical("Corrida multi-docente cortada por guardia de tiempo")
             if enviar:
-                ok = True
                 for docente in docentes:
-                    if not self._notificador_para(docente.chat_id).timeout_corrida(
+                    self._notificador_para(docente.chat_id).timeout_corrida(
                         max_min, "+".join(docente.distritos)
-                    ):
-                        ok = False
-                if not ok:
-                    return 1
+                    )
             return 1
         except (requests.exceptions.RequestException, RetryError):
             # Se propagan al wrapper de run_lectura_docentes para los
