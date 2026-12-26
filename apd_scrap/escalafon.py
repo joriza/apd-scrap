@@ -65,6 +65,21 @@ def _nivel_de_denominacion(denominacion: str) -> str:
     return normalizar_nivel(base)
 
 
+def materias_de_oblea(filas: list[dict[str, str | None]]) -> set[str]:
+    """Códigos de incumbencia (cargoarea) presentes en la oblea (S1).
+
+    Las incumbencias reales del docente son las filas de su oblea de
+    Puntaje Ingreso a la Docencia; define el piso de materias informables.
+    Ignora filas ilegibles o sin cargoarea. Códigos normalizados a mayúsculas.
+    """
+    out: set[str] = set()
+    for fila in filas or []:
+        ca = (fila.get("cargoarea") or "").strip() if isinstance(fila, dict) else ""
+        if ca:
+            out.add(ca.upper())
+    return out
+
+
 def cargar_filas_oblea(ruta: str | Path) -> list[dict[str, str | None]]:
     """Lee el artefacto JSON de la oblea. Fallo suave: [] si no existe
     o está corrupto (con warning; nunca loguea datos del docente)."""

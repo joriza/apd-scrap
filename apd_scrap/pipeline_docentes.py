@@ -17,6 +17,7 @@ from apd_scrap.utils.retry import RetryError
 
 class DocentesMixin(CoreMixin):
     """Modo lectura multi-docente."""
+
     def run_lectura_docentes(
         self,
         docentes: list,
@@ -174,9 +175,11 @@ class DocentesMixin(CoreMixin):
         Trae las ofertas Publicadas de la unión de distritos UNA vez por
         distrito y evalúa el embudo por docente sobre sus distritos.
         """
+        from apd_scrap.config import Config
         from apd_scrap.database.schema import ASIGNATURAS_AUTORIZADAS
         from apd_scrap.embudo import estados_escuelas, evaluar, materias_efectivas
         from apd_scrap.enriquecimiento import enriquecer_elegidos
+        from apd_scrap.escalafon import cargar_filas_oblea, materias_de_oblea
         from apd_scrap.reporte import generar_pdf
         from apd_scrap.traslados import traslado_entre
 
@@ -194,7 +197,19 @@ class DocentesMixin(CoreMixin):
                     )
                 guardia.verificar()
 
-                fecha_label = datetime.now().strftime("%Y-%m-%d")
+                # S2/S3: la fecha del informe es la del CONTENIDO (snapshot),
+                # no la de emisión. En corrida real ambas coinciden (el
+                # timestamp de la API es de hoy); en replay de datos
+                # históricos el informe queda fechado por su contenido.
+                fechas_docs = [
+                    str(d.get("timestamp") or "")[:10]
+                    for dd in docs_por_distrito.values()
+                    for d in dd
+                ]
+                fechas_validas = [f for f in fechas_docs if re.fullmatch(r"\d{4}-\d{2}-\d{2}", f)]
+                fecha_label = (
+                    max(fechas_validas) if fechas_validas else datetime.now().strftime("%Y-%m-%d")
+                )
                 todo_ok = True
                 conteos: list[str] = []  # T8.2: log consolidado por docente
 
@@ -221,13 +236,42 @@ class DocentesMixin(CoreMixin):
                                 todo_ok = False
                             continue
 
-                        # S10: filtro de materias del docente ANTES de combinar.
-                        # incluir sin whitelist = piso completo (retrocompat).
+                        # S10 + S1: filtro de materias del docente ANTES de
+                        # combinar. Las incumbencias reales vienen de la oblea
+                        # (aclaración del usuario 2026-12-27: aplica a docentes
+                        # sin carga manual ni exclusiones; con whitelist manual
+                        # se conserva el piso global por retrocompatibilidad).
+                        cfg_obj = getattr(self, "config", None) or Config()
+                        anio_oblea = str(
+                            (getattr(cfg_obj, "_config", {}) or {}).get("oblea_anio", 2026)
+                        )
+                        ruta_ob = Path("docentes/obleas") / (
+                            f"{self._slug_docente(docente.nombre)}-{anio_oblea}.json"
+                        )
+                        filas_ob = cargar_filas_oblea(ruta_ob)
+                        if filas_ob:
+                            piso_docente = materias_de_oblea(filas_ob)
+                        elif docente.materias_modo == "incluir" and not docente.materias:
+                            # Retrocompatibilidad: incluir sin whitelist = piso
+                            # completo (comportamiento previo a S1).
+                            piso_docente = set(ASIGNATURAS_AUTORIZADAS)
+                        elif docente.materias_modo == "incluir" and docente.materias:
+                            piso_docente = set(ASIGNATURAS_AUTORIZADAS)
+                        else:
+                            # S1: excluir sin lista y sin oblea = sin incumbencias
+                            # definidas (regla del usuario 2026-12-27, ids 3 y 4).
+                            piso_docente = set()
+                            self.logger.warning(
+                                "Docente %s sin oblea cargada y sin whitelist manual: "
+                                "sin incumbencias definidas",
+                                docente.nombre,
+                            )
                         if docente.materias_modo == "incluir" and not docente.materias:
-                            autorizadas_docente = set(ASIGNATURAS_AUTORIZADAS)
+                            # incluir sin whitelist = piso completo (retrocompat)
+                            autorizadas_docente = set(piso_docente)
                         else:
                             autorizadas_docente = materias_efectivas(
-                                docente.materias, docente.materias_modo
+                                docente.materias, docente.materias_modo, piso=piso_docente
                             )
                         cand, elegidos, causas = evaluar(
                             docs,
@@ -286,16 +330,8 @@ class DocentesMixin(CoreMixin):
                         # el artefacto del año que termina queda histórico).
                         indice_oblea = None
                         try:
-                            from apd_scrap.config import Config
-                            from apd_scrap.escalafon import cargar_filas_oblea, indice_puntajes
+                            from apd_scrap.escalafon import indice_puntajes
 
-                            cfg_obj = getattr(self, "config", None) or Config()
-                            anio_oblea = str(
-                                (getattr(cfg_obj, "_config", {}) or {}).get("oblea_anio", 2026)
-                            )
-                            slug_ob = self._slug_docente(docente.nombre)
-                            ruta_ob = Path("docentes/obleas") / f"{slug_ob}-{anio_oblea}.json"
-                            filas_ob = cargar_filas_oblea(ruta_ob)
                             if filas_ob:
                                 indice_oblea = indice_puntajes(filas_ob)
                         except Exception as e:  # noqa: BLE001 - fallo suave
