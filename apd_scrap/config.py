@@ -62,7 +62,7 @@ class Config:
         },
         # Database Configuration
         "database": {
-            "path": "apd.db",
+            "path": "data/apd.db",
             "batch_size": 1000,
         },
         # Logging Configuration

@@ -177,3 +177,95 @@ def test_reporte_muestra_descripcion_sin_horario():
     evaluar([row])
     fila = _fila_oferta(row)
     assert fila[5] == "SIN HORARIO (error de carga - recurrible)"
+
+
+# --- escuelas excluidas (T2, S3-S5) ---
+
+
+def test_escuela_excluida_cae_con_causa():
+    """S3/S4: la oferta de una escuela excluida aparece en caídas."""
+    ofertas = [_oferta(1, escuela="0071MS0002")]
+    cand, elegidos, causas = evaluar(ofertas, escuelas_excluidas={"MS0002"})
+    assert len(cand) == 1
+    assert elegidos == []
+    assert causas[1] == {"CAUSA_ESCUELA_EXCLUIDA"}
+
+
+def test_escuela_excluida_normaliza_codigo_completo():
+    """S4: la exclusión matchea por clave (últimas 6 letras)."""
+    ofertas = [_oferta(1, escuela="0071MS0002")]
+    cand, elegidos, causas = evaluar(ofertas, escuelas_excluidas={"0071MS0002"})
+    assert elegidos == []
+    assert causas[1] == {"CAUSA_ESCUELA_EXCLUIDA"}
+
+
+def test_escuela_no_excluida_pasa_y_sin_lista_todo_igual():
+    """S7: sin exclusión (o vacía) el comportamiento es idéntico."""
+    ofertas = [
+        _oferta(1, escuela="0071MS0002"),
+        _oferta(2, escuela="0136DM0453", horario="14:00-18:00"),
+    ]
+    c1, e1, x1 = evaluar(ofertas)
+    c2, e2, x2 = evaluar(ofertas, escuelas_excluidas=set())
+    assert (len(e1), len(x1)) == (len(e2), len(x2)) == (2, 0)
+    assert {e[0] for e in e1} == {1, 2}
+
+
+def test_escuela_excluida_no_compite_por_solape():
+    """S5: la excluida sale antes del bloqueo; una oferta solapada con ella pasa."""
+    excl = _oferta(1, escuela="0071MS0002", dia="lunes", horario="08:00-12:00")
+    otra = _oferta(2, escuela="0136DM0453", dia="lunes", horario="09:00-11:00")
+    _, elegidos, causas = evaluar([excl, otra], escuelas_excluidas={"MS0002"})
+    # Solo la oferta NO excluida queda elegible: la excluida no compite
+    # ni bloquea por solape, aunque sus franjas se pisen. La única causa
+    # es la de la excluida (ninguna de solape para la otra).
+    assert elegidos and elegidos[0][0] == 2
+    assert causas == {1: {"CAUSA_ESCUELA_EXCLUIDA"}}
+    # Y la excluida cae por exclusión, no por solape.
+    _, _, causas2 = evaluar([excl], escuelas_excluidas={"MS0002"})
+    assert causas2[1] == {"CAUSA_ESCUELA_EXCLUIDA"}
+
+
+def test_motivo_escuela_excluida_tiene_precedencia():
+    """S3: el motivo excluida gana aunque haya otras causas."""
+    assert motivo_de({"CAUSA_ESCUELA_EXCLUIDA", "CAUSA_PUBLICACION_12HS"}) == "Escuela excluida"
+
+
+# --- estado ternario por escuela (T7, S8) ---
+
+
+def test_escuela_estado_excluida_es_como_si_no_existiera():
+    """'excluida' sale del cand: ni elegible ni en caídas."""
+    ofertas = [_oferta(1, escuela="0071MS0071")]
+    cand, elegidos, causas = evaluar(
+        ofertas, escuelas_excluidas=[{"codigo": "MS0071", "estado": "excluida"}]
+    )
+    assert cand == []
+    assert elegidos == [] and causas == {}
+
+
+def test_escuela_estado_caida_se_informa_siempre():
+    """'caida' (default del string) fuerza la caída con causa."""
+    ofertas = [_oferta(1, escuela="0071MS0002")]
+    cand, elegidos, causas = evaluar(
+        ofertas,
+        escuelas_excluidas=[{"codigo": "MS0002", "estado": "caida", "motivo": "lejos"}],
+    )
+    assert len(cand) == 1
+    assert elegidos == []
+    assert causas[1] == {"CAUSA_ESCUELA_EXCLUIDA"}
+
+
+def test_estados_escuelas_helper():
+    from apd_scrap.embudo import estados_escuelas
+
+    excl, caida, motivos = estados_escuelas(
+        [
+            "MS0002",
+            {"codigo": "MS0071", "estado": "excluida"},
+            {"codigo": "0073MT0005", "motivo": "malas referencias"},
+        ]
+    )
+    assert excl == {"MS0071"}
+    assert caida == {"MS0002", "MT0005"}
+    assert motivos == {"MT0005": "malas referencias"}

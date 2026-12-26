@@ -52,9 +52,9 @@ def _fila_oferta(row: Mapping[str, Any], motivo: str = "") -> tuple:
     srev = "Prov." if row["supl_revista"] == "P" else "Supl."
     reemplazo = ""
     if srev == "Supl.":
-        nombre = (row.get("reemp_apeynom") or "").strip()
-        if nombre:
-            reemplazo = f"Reemplaza a: {nombre}"
+        # cabecera ya dice "Reemplaza a": solo el nombre, sin prefijo
+        # (el ancho de la columna es apretado)
+        reemplazo = (row.get("reemp_apeynom") or "").strip()
     if row.get("_horario_ilegible"):
         # S10: sin horario corregible -> elegible con descripcion en lugar
         # del campo horario (error de carga de la oferta, recurrible).
@@ -133,6 +133,7 @@ def generar_pdf(
     ruta: str,
     publicadas: int | None = None,
     info_elegidos: dict[Any, Any] | None = None,
+    motivos_escuela: dict[str, str] | None = None,
 ) -> str:
     """Genera el informe PDF y devuelve la ruta escrita."""
     rows_by_ige = {r["ige"]: r for r in cand}
@@ -169,9 +170,7 @@ def generar_pdf(
     from apd_scrap.enriquecimiento import texto_postulantes
 
     filas_eleg = []
-    for ige, _e, _f in sorted(
-        elegidos, key=lambda e: (rows_by_ige[e[0]]["supl_revista"], e[0])
-    ):
+    for ige, _e, _f in sorted(elegidos, key=lambda e: (rows_by_ige[e[0]]["supl_revista"], e[0])):
         fila = list(_fila_oferta(rows_by_ige[ige]))
         celda_post = "?"
         if info_elegidos and ige in info_elegidos:
@@ -182,8 +181,14 @@ def generar_pdf(
         pdf,
         filas_eleg,
         [
-            "S.Rev.", "ige", "Materia", "Escuela", "Domicilio", "Horario",
-            "Reemplaza a", "Postul.",
+            "S.Rev.",
+            "ige",
+            "Materia",
+            "Escuela",
+            "Domicilio",
+            "Horario",
+            "Reemplaza a",
+            "Postul.",
         ],
         fill=False,
         anchos=ANCHOS_ELEGIDOS,
@@ -200,6 +205,13 @@ def generar_pdf(
         if r["ige"] not in causas:
             continue
         txt = motivo_de(causas[r["ige"]])
+        # T8/S8: motivo propio por escuela (estado 'caida' con justificación).
+        if motivos_escuela:
+            from apd_scrap.embudo import _clave_escuela
+
+            motivo_propio = motivos_escuela.get(_clave_escuela((r["escuela"] or "").strip()))
+            if motivo_propio:
+                txt = f"Escuela excluida: {motivo_propio}"
         motivos[txt] = motivos.get(txt, 0) + 1
         filas_caid.append(_fila_oferta(r, txt))
     _tabla(

@@ -52,9 +52,16 @@ develop-eggs/
 *.tmp
 
 # Archivos JSON temporales (solo en la raíz del proyecto)
-*.json
+/*.json
 # Coordenadas de escuelas: dato versionable y editable (feature port-traslados)
 !escuelas_coords.json
+
+# Reportes generados (PDF de ofertas y análisis manuales en CSV)
+*.pdf
+*.csv
+
+# Archivo local de utilidades no usadas por el código
+zz-no-utilizados/
 
 # Reportes de pruebas y cobertura
 .pytest_cache/
@@ -104,3 +111,8 @@ backups/
 # Listas de IGEs generadas por corridas (no versionar)
 pendientes_*.txt
 iges_*.txt
+docentes/obleas/
+
+# Artefactos generados en data/ (el directorio se crea via .gitkeep)
+data/*
+!data/.gitkeep

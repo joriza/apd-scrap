@@ -12,6 +12,16 @@ from apd_scrap.database.schema import COLUMNAS, CREATE_TABLE_POSTULANTES_SQL
 from apd_scrap.exceptions import DatabaseError, SchemaError
 
 
+@pytest.fixture(autouse=True)
+def _aislar_escrituras_bd(tmp_path, monkeypatch):
+    """Aísla las escrituras de BD del módulo en un directorio temporal.
+
+    Los tests usan DatabaseConnection() sin argumento (default "apd.db" en
+    cwd); sin esto cada corrida crea/modifica apd.db en la raíz del repo.
+    """
+    monkeypatch.chdir(tmp_path)
+
+
 @pytest.fixture
 def mock_db_connection():
     """Fixture que crea un mock de conexión a base de datos."""

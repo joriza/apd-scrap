@@ -133,6 +133,14 @@ materias:
   - VMA
 materias_modo: incluir
 # explicitar materias_modo recien al cargar materias de la oblea
+
+# Escuela excluida por eleccion del docente
+# (docs/BACKLOG_EXCLUSION_ESCUELAS.md): aparece en CAIDAS con motivo
+# 'Escuela excluida'; solo restringe.
+#   MT0005 = 0073MT0005
+escuelas_excluidas:
+  - 0073MT0005
+
 prioridad: 2
 activo: true
 

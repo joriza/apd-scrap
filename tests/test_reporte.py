@@ -24,9 +24,13 @@ def _oferta(**overrides):
 
 
 def test_suplente_muestra_reemplazado():
-    """Suplente con reemp_apeynom: la última columna dice a quién reemplaza."""
+    """Suplente con reemp_apeynom: la última columna dice a quién reemplaza.
+
+    Ajuste del usuario (2026-12-26): sin el prefijo "Reemplaza a: " — la
+    cabecera ya lo indica y el ancho de la columna no cambia.
+    """
     fila = _fila_oferta(_oferta())
-    assert fila[-1] == "Reemplaza a: PEREZ JUAN"
+    assert fila[-1] == "PEREZ JUAN"
 
 
 class TestGenerarPdf:
@@ -67,3 +71,38 @@ def test_suplente_sin_nombre_no_muestra_reemplazado():
     """Suplente sin reemp_apeynom (vacío o None): la última columna queda vacía."""
     assert _fila_oferta(_oferta(reemp_apeynom="   "))[-1] == ""
     assert _fila_oferta(_oferta(reemp_apeynom=None))[-1] == ""
+
+
+def test_pdf_motivo_escuela_con_justificacion(tmp_path):
+    """T8/S8: la caída de escuela con estado 'caida' muestra el motivo propio."""
+    from pypdf import PdfReader
+
+    from apd_scrap.embudo import _clave_escuela
+
+    fila = {
+        "ige": 1,
+        "areaincumbencia": "APE",
+        "escuela": "0071MS0002",
+        "domiciliodesempeno": "Deseado 1525",
+        "supl_revista": "S",
+        "lunes": "08:00-12:00",
+        "martes": "",
+        "miercoles": "",
+        "jueves": "",
+        "viernes": "",
+        "sabado": "",
+    }
+    ruta = str(tmp_path / "test.pdf")
+    clave = _clave_escuela("0071MS0002")
+    generar_pdf(
+        "2026-12-27",
+        "MERLO",
+        [fila],
+        [],
+        {1: {"CAUSA_ESCUELA_EXCLUIDA"}},
+        ruta,
+        motivos_escuela={clave: "lejos de mi residencia"},
+    )
+    texto = PdfReader(ruta).pages[0].extract_text()
+    assert "Escuela excluida" in texto
+    assert "lejos de mi residencia" in texto

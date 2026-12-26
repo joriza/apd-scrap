@@ -20,7 +20,7 @@ Parser v3 de horarios: minutos opcionales en cada lado del rango
 
 import logging
 import re
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from datetime import datetime
 from typing import Any, Optional
 
@@ -41,6 +41,7 @@ RANGO_HORAS = re.compile(r"(\d{1,2})\s*(?:a|A|-|al)\s*(\d{1,2})", re.IGNORECASE)
 Franja = tuple[int, int]
 Franjas = dict[str, list[Franja]]
 
+
 def _clave_escuela(escuela: str) -> str:
     """Identidad de escuela para comparar solapes: últimas 6 letras.
 
@@ -49,6 +50,7 @@ def _clave_escuela(escuela: str) -> str:
     """
     s = (escuela or "").strip()
     return s[-6:] if len(s) > 6 else s
+
 
 def parse_rango(txt: Optional[str]) -> Optional[list[Franja]]:
     """Devuelve lista de (inicio_min, fin_min) del día, o None si ilegible."""
@@ -83,6 +85,7 @@ def parse_rango(txt: Optional[str]) -> Optional[list[Franja]]:
         franjas.append((ini, fin))
     return franjas or None
 
+
 def franjas_de(row: Mapping[str, Any]) -> Optional[Franjas]:
     """Franjas por día de una oferta, o None si alguna es ilegible."""
     dias: Franjas = {}
@@ -95,6 +98,7 @@ def franjas_de(row: Mapping[str, Any]) -> Optional[Franjas]:
             if p:
                 dias[d] = p
     return dias if dias else None
+
 
 def hueco_mismo_dia(fa: Franjas, fb: Franjas) -> tuple[bool, Optional[int]]:
     """(solapa, mejor_hueco) considerando SOLO días compartidos."""
@@ -111,8 +115,11 @@ def hueco_mismo_dia(fa: Franjas, fb: Franjas) -> tuple[bool, Optional[int]]:
                         mejor = gap
     return solapa_algo, mejor
 
+
 def motivo_de(causas: set[str]) -> str:
-    """Un solo Motivo por caída: precedencia 12hs > solape > traslado > ilegible."""
+    """Un solo Motivo por caída: precedencia excluida > 12hs > solape > traslado > ilegible."""
+    if "CAUSA_ESCUELA_EXCLUIDA" in causas:
+        return "Escuela excluida"
     if "CAUSA_PUBLICACION_12HS" in causas:
         return "Publicada < 12 hs"
     if "CAUSA_SOLAPE_MISMA_ESCUELA" in causas:
@@ -125,6 +132,7 @@ def motivo_de(causas: set[str]) -> str:
         return "Traslado < 30 min"
     return "Horario ilegible"
 
+
 _FORMATOS_FECHA = (
     "%Y-%m-%d %H:%M:%S.%f",
     "%Y-%m-%d %H:%M:%S",
@@ -132,6 +140,7 @@ _FORMATOS_FECHA = (
     "%d/%m/%Y %H:%M",
     "%d/%m/%Y",
 )
+
 
 def _parse_fecha(valor: Any) -> Optional[datetime]:
     """Parsea fechas de la API en los formatos observados; None si no puede."""
@@ -147,6 +156,7 @@ def _parse_fecha(valor: Any) -> Optional[datetime]:
         return datetime.fromisoformat(t)
     except ValueError:
         return None
+
 
 def publicada_12hs(row: Mapping[str, Any], horas: int = 12) -> bool:
     """Requisito formal de la oferta: publicada >= 12 hs antes de cerrar (S10).
@@ -172,6 +182,7 @@ def publicada_12hs(row: Mapping[str, Any], horas: int = 12) -> bool:
         return True
     return (fin - inicio).total_seconds() >= horas * 3600
 
+
 def materias_efectivas(
     materias: Iterable[str],
     modo: str,
@@ -190,6 +201,39 @@ def materias_efectivas(
         return piso_set - lista
     return lista & piso_set
 
+
+def estados_escuelas(
+    items: Optional[Iterable[Any]],
+) -> tuple[set[str], set[str], dict[str, str]]:
+    """Normaliza la lista de escuelas con estado del docente.
+
+    Acepta strings (estado 'caida' legacy) y objetos
+    {codigo, estado: caida|excluida, motivo?}. Devuelve:
+    (claves EXCLUIDAS "como si no existieran", claves con estado CAIDA
+    (se informan siempre en caídas), mapa clave -> motivo propio).
+    """
+    excluidas: set[str] = set()
+    caida: set[str] = set()
+    motivos: dict[str, str] = {}
+    for item in items or []:
+        if isinstance(item, dict):
+            codigo = str(item.get("codigo") or "").strip().upper()
+            estado = item.get("estado") or "caida"
+            motivo = item.get("motivo")
+        else:
+            codigo = str(item).strip().upper()
+            estado = "caida"
+            motivo = None
+        clave = _clave_escuela(codigo)
+        if estado == "excluida":
+            excluidas.add(clave)
+        else:
+            caida.add(clave)
+            if motivo:
+                motivos[clave] = str(motivo)
+    return excluidas, caida, motivos
+
+
 def evaluar(
     ofertas: Iterable[Mapping[str, Any]],
     gap_min: int = GAP_MIN,
@@ -197,6 +241,7 @@ def evaluar(
     traslados: Optional[Any] = None,
     ocupacion_previa: Optional[Sequence[tuple[Optional[str], Franjas]]] = None,
     horas_publicacion: int = 12,
+    escuelas_excluidas: Optional[Collection[Any]] = None,
 ) -> tuple[list[Mapping[str, Any]], list[tuple[Any, str, Franjas]], dict[Any, set[str]]]:
     """Ejecuta el embudo sobre ofertas en memoria (greedy por orden de entrada).
 
@@ -218,18 +263,29 @@ def evaluar(
         - elegidos: [(ige, escuela, franjas), ...] en orden de selección.
         - causas: {ige: set de CAUSA_*} para las caídas.
     """
-    autorizadas_set = (
-        set(autorizadas) if not isinstance(autorizadas, set) else autorizadas
-    )
-    cand = [r for r in ofertas if (r["areaincumbencia"] or "") in autorizadas_set]
+    autorizadas_set = set(autorizadas) if not isinstance(autorizadas, set) else autorizadas
+    # Estado ternario por escuela (espejo de distritos {codigo, activo}):
+    # 'caida' = se informa SIEMPRE en caídas (string legacy);
+    # 'excluida' = es como si no existiera: sale del cand sin rastro.
+    excl_silencio, caida_set, _motivos = estados_escuelas(escuelas_excluidas)
+    cand = [
+        r
+        for r in ofertas
+        if (r["areaincumbencia"] or "") in autorizadas_set
+        and _clave_escuela((r["escuela"] or "").strip()) not in excl_silencio
+    ]
     elegidos: list[tuple[Any, str, Franjas]] = []
     # Ocupación previa del docente: bloquea solapes/traslados pero nunca
     # sale en el informe (no se agrega a elegidos).
     bloqueos: list[tuple[Optional[str], Franjas]] = list(ocupacion_previa or [])
     causas: dict[Any, set[str]] = {}
     for r in cand:
-        # S10 orden: materias (prefiltro) -> 12 hs -> horarios -> solapes.
-        # Una sola causa por oferta: la primera que aplica corta la cadena.
+        # S10 orden: escuela excluida (elección del docente) -> materias
+        # (prefiltro) -> 12 hs -> horarios -> solapes. La exclusión corta
+        # antes del bloqueo por ocupación: la escuela excluida no compite.
+        if _clave_escuela((r["escuela"] or "").strip()) in caida_set:
+            causas.setdefault(r["ige"], set()).add("CAUSA_ESCUELA_EXCLUIDA")
+            continue
         if not publicada_12hs(r, horas_publicacion):
             causas.setdefault(r["ige"], set()).add("CAUSA_PUBLICACION_12HS")
             continue

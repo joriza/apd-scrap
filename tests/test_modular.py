@@ -8,10 +8,19 @@ después de la refactorización.
 import logging
 import sys
 
+import pytest
+
 from apd_scrap import APDScraper, Config, DatabaseConnection
 from apd_scrap.cli.commands import create_parser
 from apd_scrap.database.schema import get_insert_sql
 from apd_scrap.utils.logging import setup_logging
+
+
+@pytest.fixture(autouse=True)
+def _aislar_escrituras_bd(tmp_path, monkeypatch):
+    """Aísla las escrituras de BD/logs del módulo en un directorio temporal."""
+    monkeypatch.chdir(tmp_path)
+
 
 # Configurar logging para pruebas (solo consola, sin archivo)
 setup_logging(log_level=logging.INFO, log_file=None, console_output=False)

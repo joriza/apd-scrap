@@ -87,9 +87,15 @@ reporte al final de cada una.
 - E5 — Informe y envío: T5.1 informe por docente + prioridad; T5.2 envío
   fallo suave; T5.3 latidos; T5.4 timeout en informe+envío; T5.5 tests +
   diferencial. commits: (ver commit E5)
-- E6 — Extractor oblea: SALTEADA por el usuario (2026-12-24, horario de
-  funcionamiento del endpoint 01:00-05:00 + rate-limit observado); se
-  implementa en horario hábil. commits:
+- E6 — Extractor oblea: T6.1 extractor implementado (apd_scrap/oblea.py:
+  construir_url/parsear_oblea/fetch_oblea/filas_a_dict; 13 tests, suite
+  517 passed). commit: 4d24a84. T6.2 obtención real VERIFICADA
+  (2026-12-26, fuera de la franja 01:00-05:00 el endpoint responde):
+  docente 1 = 239 filas (ramas A/E/G/K/L/T), docente 2 = 113 filas
+  (A/E/K/L/T), ciclo 2027; guardadas en docentes/obleas/*.json
+  (datos personales, excluidos de git vía .gitignore). Validación: los
+  pares autoritativos del análisis matchean exactamente (NTI T/E/A
+  38.29/39.85/42.35, APE A 49.35, MTM base 15, EFF base 10). commits:
 - E7 — Enriquecimiento: T7.1 postulantes ✓; T7.2 ganador via
   check/offer ✓ (bono pun_res pendiente de escala, dato ya en BD);
   T7.3 mis.postulaciones PENDIENTE (requiere sesion del docente, 302 ->
@@ -114,4 +120,28 @@ reporte al final de cada una.
 - L9 (2026-12-24): Etapa 5 completada: verificacion con envio real x2 (SIM 2026-12-16 y 2026-12-11, embudo con whitelists+ocupacion reales, ambos docentes con elegibles); ajustes visuales del usuario aplicados (Incompatibilidad Horaria, escuela completa, +15mm ultimo campo); _ocupacion_docente soporta formato v2; PDF marca 'SIN HORARIO (error de carga - recurrible)' para _horario_ilegible (S10); docente duplicado unificado (izaguirre.yaml fusionado en 1.yaml y eliminado, 2 docentes activos); diferencial --lectura vs origin/main SIN DIFERENCIAS; 494 passed.
 - L10 (2026-12-24): Etapa 7 completada: apd_scrap/enriquecimiento.py (postulantes por ige + ganador via check/offer un llamado, fallo suave); PDF columna Postul. en elegibles (ANCHOS_ELEGIDOS 8 columnas, 253mm) + copete 'datos al <fecha>'; mis.postulaciones documentado como pendiente de sesion (inventario 12). Smoke real: ige 4455369/4455370 con 6 postulantes y ganadores reales. 5 tests nuevos (499 total).
 - L11 (2026-12-24): Etapa 8 completada: log consolidado por corrida multi-docente (T8.2), diferencial --lectura vs origin/main sin diferencias (T8.1), docs finales (IMPLEMENTACION_FASE2.md, estado del plan). FASE 2 IMPLEMENTADA salvo pendientes: E6 oblea (horario endpoint), mis.postulaciones (sesion). 499 passed; ruff+mypy limpios.
+- L13 (usuario, verbatim): «muesvalo a lo ultimo en el backlog, cada docente conoce sus tiempos ocupados, como no es un endpoint publico, prefiero que esos datos los aporte el docente, con o sin codigo de escuela.» — Decision sobre T7.3 (mis.postulaciones): queda al FINAL del backlog; no se automatiza sesion; los datos propios del docente se cubren con carga manual en el YAML (horarios_ocupados v2 ya soporta bloques {dia, horario, escuela} con escuela opcional). T7.3 pasa a pendiente de decision futura, no trabajo ejecutable.
+- L15 (usuario, verbatim): «aclaración debe tomar mi puntaje 2026. No lo
+  perista, pero si lo hace que sea solo como un histórico, el año ya
+  termina y no se va a utilizar» — comparación de escalafón con oblea
+  del ciclo EN CURSO de las postulaciones (oblea_anio en config.yaml,
+  default 2026); el artefacto docentes/obleas/*-2026.json queda solo
+  histórico (gitignored, sin refresh). Verificaciones del usuario
+  contra datos reales: postulación ganada EIN/EAU/CYA A 2026 = 41.79
+  (match exacto oblea 2026); ige 4445751 IAF/E = oblea 25.84 + bono 5
+  (pun_res real) = 30.84 designado. Reglas confirmadas: oblea SIN bono;
+  ciclo de la oblea debe coincidir con el ciclo de la oferta.
+- L14 (2026-12-26): T7.2 completada: apd_scrap/escalafon.py (indice
+  (cargoarea, nivel) desde el artefacto JSON de oblea;
+  descnivelmodalidad de la oferta mapea al prefijo de la denominacion,
+  match exacto normalizado, sin match = sin dato; bono +5 solo con
+  distrito_residencia declarado y coincidente; posicion = 1 + mayores
+  estrictos); enriquecer_elegidos/texto_postulantes ampliado ('Vos:
+  X (+5 residencia) (pos. est. N/M)'); pipeline carga
+  docentes/obleas/{slug}-2027.json con fallo suave; loader nuevo campo
+  distrito_residencia. 22 tests nuevos, suite 539 passed, mypy/ruff
+  limpios. commit: e69b6d2. Ajuste PDF del usuario: prefijo 'Reemplaza
+  a: ' eliminado del campo (cabecera redundante), ancho intacto —
+  commit: b7135f8. BLOQUE 1 COMPLETO (E6 + T7.2). Slice: 870 lineas
+  en 4 commits desde origin/main — corte de slice en b7135f8.
 - L12 (2026-12-24): Regla de envio del usuario: en corridas REALES solo se envia a docentes con chat de Telegram; docentes sin alta (chat_id None/0) se omiten del envio con warning y NO son fallo de corrida (exit 0). Simulaciones apuntan al chat de izaguirre explicitamente. Fix previo: latido sin-materias muestra las Publicadas reales (57, no 0). Verificacion real: envio de 2 latidos diferenciados (exit 0). 501 passed; ruff limpio. FASE 2 CERRADA salvo E6 (oblea, horario) y mis.postulaciones (sesion).

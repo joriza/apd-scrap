@@ -7,14 +7,14 @@ api:
 
 # Database Configuration
 database:
-  path: "apd.db"
+  path: "data/apd.db"
   batch_size: 1000
 
 # Logging Configuration
 logging:
   name: "apd_scrap"
   level: "INFO"  # DEBUG, INFO, WARNING, ERROR, CRITICAL
-  file: "apd_scrap.log"
+  file: "data/apd_scrap.log"
   max_bytes: 5242880  # 5MB
   backup_count: 3
   console_output: true
@@ -38,10 +38,14 @@ traslados_activos: false
 # anti-loop): al vencer, la corrida se corta y notifica por Telegram.
 # 0 = sin límite (no recomendado).
 max_duracion_corrida_min: 120
+# Ciclo lectivo de la oblea para la comparación de escalafón (T7.2).
+# Decisión del usuario 2026-12-26: usar la oblea del ciclo EN CURSO de las
+# postulaciones; el artefacto del año que termina queda solo como histórico.
+oblea_anio: 2026
 
-# Output Configuration
+# Output Configuration (data/ debe existir; los reportes y JSON se generan ahí)
 output:
-  directory: "."
+  directory: "data"
   format: "json"
   pretty_print: true
 

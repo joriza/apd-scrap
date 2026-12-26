@@ -1,0 +1,93 @@
+# docentes/4.yaml — Yanina Duran Noemi
+# Alta 2026-12-27, datos desde postulantes en BD (MERLO).
+# Esquema v2 (docs/PLAN_FASE2_ETAPAS.md, Etapa 3).
+nombre: "Yanina Duran"
+cuil: "27329487542"               # dato del docente; excluido de logs
+chat_id: 942975546                # provisorio: mismo del docente 1, reemplazar
+distrito_residencia: MERLO
+distritos:
+  - codigo: MERLO
+    activo: true
+  - codigo: MORENO
+    activo: false             # declarado, hoy sin busqueda (temporada alta)
+  - codigo: MORON
+    activo: false             # declarado, hoy sin busqueda (temporada alta)
+
+# Materias autorizadas = materias POSTULADAS según BD postulantes (pedido
+# explícito del usuario 2026-12-27). Sincronizadas con el techo provisional
+# docentes/obleas/yanina-duran-2026.json.
+materias:
+  - CCD
+  - CSC
+  - CVW
+  - HTR
+  - J4W
+  - PYC
+  - SOC
+  - TYC
+materias_modo: incluir
+
+escuelas_excluidas: []
+
+prioridad: 4
+activo: true
+
+horarios_ocupados:
+  lunes:
+    - desde: "09:30"
+      hasta: "11:40"
+      escuela: "0071MS0032"
+      materia: TYC
+    - desde: "07:15"
+      hasta: "09:15"
+      escuela: "0071MS0009"
+      materia: HTR
+  martes:
+    - desde: "12:55"
+      hasta: "14:55"
+      escuela: "0071MS0045"
+      materia: HTR
+  miercoles:
+    - desde: "07:30"
+      hasta: "09:30"
+      escuela: "0071MT0004"
+      materia: CSC
+    - desde: "09:50"
+      hasta: "11:50"
+      escuela: "0071MT0004"
+      materia: CSC
+    - desde: "09:25"
+      hasta: "10:25"
+      escuela: "0071MS0006"
+      materia: HTR
+    - desde: "14:40"
+      hasta: "16:40"
+      escuela: "0071MS0069"
+      materia: HTR
+    - desde: "16:40"
+      hasta: "17:40"
+      escuela: "0071MS0069"
+      materia: HTR
+    - desde: "11:30"
+      hasta: "13:30"
+      escuela: "0071MS0074"
+      materia: PYC
+    - desde: "09:30"
+      hasta: "11:30"
+      escuela: "0071MS0074"
+      materia: PYC
+  viernes:
+    - desde: "07:30"
+      hasta: "09:30"
+      escuela: "0071MT0004"
+      materia: CSC
+    - desde: "09:50"
+      hasta: "11:50"
+      escuela: "0071MT0004"
+      materia: CSC
+    - desde: "09:25"
+      hasta: "11:25"
+      escuela: "0071MS0006"
+      materia: HTR
+domicilio: {}                     # {"partido": "Merlo"}
+puntajes: {}

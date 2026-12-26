@@ -32,6 +32,9 @@ class CLIArgs(NamedTuple):
     incremental: bool = False
     detectar_cambios: bool = False
     backup: bool = False
+    informar_config: Optional[str] = None
+    docente: Optional[str] = None
+    escuchar: Optional[str] = None
 
 
 def create_parser() -> argparse.ArgumentParser:
@@ -203,6 +206,48 @@ Para más información, visite: https://github.com/joriza/apd-scrap
         ),
     )
 
+    # Informe de configuración al docente (--informar-config [DIR]) (Bloque 2, T2)
+    parser.add_argument(
+        "--informar-config",
+        nargs="?",
+        const="docentes",
+        default=None,
+        metavar="DIR_DOCENTES",
+        help=(
+            "Envía a cada docente (docentes/*.yaml o el DIR dado) su mensaje "
+            "de configuración por Telegram. Con --docente NOMBRE envía solo a "
+            "ese docente. Los docentes sin alta en el bot (chat_id ausente o "
+            "0) se omiten con warning (no son fallo)"
+        ),
+    )
+
+    parser.add_argument(
+        "--docente",
+        type=str,
+        default=None,
+        metavar="NOMBRE",
+        help=(
+            "Selecciona un docente por nombre (exacto, sin distinguir "
+            "mayúsculas, o slug). Usar con --informar-config para evitar "
+            "envíos accidentales a los demás"
+        ),
+    )
+
+    # Listener long polling de Telegram (--escuchar [DIR]) (Bloque 2, T3)
+    parser.add_argument(
+        "--escuchar",
+        nargs="?",
+        const="docentes",
+        default=None,
+        metavar="DIR_DOCENTES",
+        help=(
+            "Modo bot: corre en primer plano el listener long polling de "
+            "Telegram y responde /configuracion a los docentes con alta "
+            "(whitelist por chat_id de docentes/*.yaml o el DIR dado). "
+            "Requiere TELEGRAM_BOT_TOKEN"
+        ),
+    )
+
     return parser
 
 
@@ -267,4 +312,7 @@ def parse_args(args: Optional[list[str]] = None) -> CLIArgs:
         incremental=parsed_args.incremental,
         detectar_cambios=parsed_args.detectar_cambios,
         backup=parsed_args.backup,
+        informar_config=parsed_args.informar_config,
+        docente=parsed_args.docente,
+        escuchar=parsed_args.escuchar,
     )

@@ -1,0 +1,58 @@
+# docentes/3.yaml — Patricia Soliz Beatriz
+# Alta 2026-12-27, datos desde postulantes en BD (MERLO).
+# Esquema v2 (docs/PLAN_FASE2_ETAPAS.md, Etapa 3).
+nombre: "Patricia Soliz"
+cuil: "27235680217"               # dato del docente; excluido de logs
+chat_id: 942975546                # provisorio: mismo del docente 1, reemplazar
+distrito_residencia: MERLO
+distritos:
+  - codigo: MERLO
+    activo: true
+  - codigo: MORENO
+    activo: false             # declarado, hoy sin busqueda (temporada alta)
+  - codigo: MORON
+    activo: false             # declarado, hoy sin busqueda (temporada alta)
+
+# Materias autorizadas = materias POSTULADAS según BD postulantes (pedido
+# explícito del usuario 2026-12-27). Sincronizadas con el techo provisional
+# docentes/obleas/patricia-soliz-2026.json.
+materias:
+  - C2A
+  - C2R
+  - C2U
+  - CAG
+  - CCD
+  - CEC
+  - DER
+  - EMM
+  - EPO
+  - GOR
+  - PRO
+  - PYC
+  - SIC
+  - SP
+  - TDO
+  - WCO
+  - WEC
+  - WEE
+  - WPC
+materias_modo: incluir
+
+escuelas_excluidas: []
+
+prioridad: 3
+activo: true
+
+horarios_ocupados:
+  martes:
+    - desde: "20:35"
+      hasta: "22:15"
+      escuela: "0071DM0467"
+      materia: C2R
+  jueves:
+    - desde: "19:05"
+      hasta: "20:15"
+      escuela: "0071DM0467"
+      materia: C2R
+domicilio: {}                     # {"partido": "Merlo"}
+puntajes: {}

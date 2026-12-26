@@ -65,30 +65,35 @@ def actualizar_postulantes(
 
     try:
         # Obtener ofertas con ige >= IGE_MINIMO
-        db = DatabaseConnection("apd.db")
+        db = DatabaseConnection("data/apd.db")
         db.initialize_schema()
 
         conn = db.connect()
         cursor = conn.cursor()
 
         # SQL estático: los filtros opcionales se resuelven por parámetro.
-        filtro_sin_post = ""
-        if solo_sin_postulantes:
-            filtro_sin_post = (
-                " AND NOT EXISTS (SELECT 1 FROM postulantes p WHERE p.ige = ofertas.ige)"
-                " AND NOT EXISTS (SELECT 1 FROM postulantes_congelado c WHERE c.ige = ofertas.ige)"
-            )
-        cursor.execute(
-            """
+        # Dos literales completos (sin concatenación dinámica); todos los
+        # valores van por placeholder "?".
+        query_base = """
             SELECT ige, descdistrito, estado
             FROM ofertas
             WHERE ige >= ?
               AND (? IS NULL OR UPPER(descdistrito) = UPPER(?))
-              AND (? IS NULL OR UPPER(estado) = UPPER(?))"""
-            + filtro_sin_post
-            + """
+              AND (? IS NULL OR UPPER(estado) = UPPER(?))
             ORDER BY ige
-        """,
+        """
+        query_sin_post = """
+            SELECT ige, descdistrito, estado
+            FROM ofertas
+            WHERE ige >= ?
+              AND (? IS NULL OR UPPER(descdistrito) = UPPER(?))
+              AND (? IS NULL OR UPPER(estado) = UPPER(?))
+              AND NOT EXISTS (SELECT 1 FROM postulantes p WHERE p.ige = ofertas.ige)
+              AND NOT EXISTS (SELECT 1 FROM postulantes_congelado c WHERE c.ige = ofertas.ige)
+            ORDER BY ige
+        """
+        cursor.execute(
+            query_sin_post if solo_sin_postulantes else query_base,
             (ige_minimo, distrito, distrito, estado, estado),
         )
 

@@ -253,3 +253,98 @@ def test_yaml_reales_de_docentes_cargan():
     assert por_slug["2-miranda_elias.yaml"].horarios_ocupados["lunes"][0]["materia"] == "IAE"
     # izaguirre.yaml fue fusionado en 1.yaml (E5) y eliminado
     assert "izaguirre.yaml" not in por_slug
+
+
+# --- escuelas_excluidas (T1, S2) ---
+
+
+def test_escuelas_excluidas_default_vacia(tmp_path):
+    _escribir(tmp_path, "a.yaml", "nombre: A\ndistritos: [MERLO]\n")
+    [docente] = cargar_docentes(tmp_path)
+    assert docente.escuelas_excluidas == []
+
+
+def test_escuelas_excluidas_se_cargan_y_normalizan(tmp_path):
+    _escribir(
+        tmp_path,
+        "a.yaml",
+        'nombre: A\ndistritos: [MERLO]\nescuelas_excluidas: ["ms0002", "0071DM0457"]\n',
+    )
+    [docente] = cargar_docentes(tmp_path)
+    assert docente.escuelas_excluidas == [
+        {"codigo": "MS0002", "estado": "caida", "motivo": None},
+        {"codigo": "0071DM0457", "estado": "caida", "motivo": None},
+    ]
+
+
+def test_escuelas_excluidas_duplicado_es_invalido(tmp_path):
+    _escribir(
+        tmp_path, "a.yaml", "nombre: A\ndistritos: [MERLO]\nescuelas_excluidas: [MS0002, ms0002]\n"
+    )
+    with pytest.raises(ValueError, match="duplicad"):
+        cargar_docentes(tmp_path)
+
+
+def test_escuelas_excluidas_elemento_vacio_es_invalido(tmp_path):
+    _escribir(tmp_path, "a.yaml", 'nombre: A\ndistritos: [MERLO]\nescuelas_excluidas: ["  "]\n')
+    with pytest.raises(ValueError, match="escuelas_excluidas"):
+        cargar_docentes(tmp_path)
+
+
+# --- escuelas_excluidas ternario (T6, S8) ---
+
+
+def test_escuelas_mixtas_se_normalizan_a_estado_caida(tmp_path):
+    """String legacy = estado 'caida'; dict completo se respeta."""
+    _escribir(
+        tmp_path,
+        "a.yaml",
+        """
+        nombre: A
+        distritos: [MERLO]
+        escuelas_excluidas:
+          - MS0002
+          - codigo: MS0071
+            estado: excluida
+          - codigo: 0073MT0005
+            motivo: "malas referencias"
+        """,
+    )
+    [docente] = cargar_docentes(tmp_path)
+    assert docente.escuelas_excluidas == [
+        {"codigo": "MS0002", "estado": "caida", "motivo": None},
+        {"codigo": "MS0071", "estado": "excluida", "motivo": None},
+        {"codigo": "0073MT0005", "estado": "caida", "motivo": "malas referencias"},
+    ]
+
+
+def test_escuelas_estado_invalido(tmp_path):
+    _escribir(
+        tmp_path,
+        "a.yaml",
+        "nombre: A\ndistritos: [MERLO]\n"
+        "escuelas_excluidas: [{codigo: MS0002, estado: observada}]\n",
+    )
+    with pytest.raises(ValueError, match="estado"):
+        cargar_docentes(tmp_path)
+
+
+def test_escuelas_dict_sin_codigo_es_invalido(tmp_path):
+    _escribir(
+        tmp_path,
+        "a.yaml",
+        "nombre: A\ndistritos: [MERLO]\nescuelas_excluidas: [{estado: caida}]\n",
+    )
+    with pytest.raises(ValueError, match="codigo"):
+        cargar_docentes(tmp_path)
+
+
+def test_escuelas_duplicado_entre_string_y_dict(tmp_path):
+    _escribir(
+        tmp_path,
+        "a.yaml",
+        "nombre: A\ndistritos: [MERLO]\n"
+        "escuelas_excluidas: [MS0002, {codigo: ms0002, estado: excluida}]\n",
+    )
+    with pytest.raises(ValueError, match="duplicad"):
+        cargar_docentes(tmp_path)

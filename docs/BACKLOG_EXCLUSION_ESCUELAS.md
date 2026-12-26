@@ -51,3 +51,21 @@
   pisan al sincronizar con la oblea (memoria: `oblea-fuente-verdad-materias`).
 - La oblea no informa escuelas; la exclusión de escuelas es siempre carga
   manual del usuario en el YAML.
+
+---
+
+## Implementación (2026-12-27) — HECHA
+
+- Campo `escuelas_excluidas` en `docentes/*.yaml` (loader v2: normalización
+  a mayúsculas, sin duplicados, strings no vacíos). Ver
+  `odd/tasks/escuelas-excluidas.md`.
+- Filtro DENTRO de `evaluar` como causa nueva `CAUSA_ESCUELA_EXCLUIDA`
+  (default elegido por el usuario: aparece en CAÍDAS con motivo explícito
+  "Escuela excluida", precedencia máxima en `motivo_de`).
+- Comparación por la clave del embudo (`_clave_escuela`, últimas 6 letras):
+  `0071MS0002` y `MS0002` son la misma escuela.
+- Una escuela excluida no compite: sale del embudo antes del bloqueo por
+  solape/traslado (la `ocupacion_previa` declarada sigue siendo
+  disponibilidad real del docente y no se altera).
+- Seed docente 1 (Jorge Izaguirre): MS0002, MS0015, DM0457 (fuente:
+  ActosPublicos EXCL congelada + decisión del usuario 2026-12-27).

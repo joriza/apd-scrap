@@ -258,6 +258,19 @@ materias:
   - YNM
 materias_modo: incluir
 
+# Escuelas excluidas por eleccion del docente
+# (docs/BACKLOG_EXCLUSION_ESCUELAS.md):
+# ofertas de esas escuelas no entran al informe aunque matcheen materias y
+# horarios; aparecen en CAIDAS con motivo 'Escuela excluida'. Solo restringe.
+# Fuente: exclusiones del proyecto ActosPublicos (2026-12-27).
+#   MS0002 = Deseado 1525, Mariano Acosta
+#   MS0015 = Isabel de Barnes 4320, Pontevedra
+#   DM0457 = Deseado 1525, Mariano Acosta
+escuelas_excluidas:
+  - MS0002
+  - MS0015
+  - DM0457
+
 # Sincronización NO standard (una sola vez, pedido del usuario 2026-12-24):
 # materias actuales quedan activas; las nuevas de la oblea 2027 (ServaDDo,
 # DNI id 1, listado oficial) se registran aquí como excluidas para no
