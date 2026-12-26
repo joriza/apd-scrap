@@ -92,12 +92,13 @@ class TestComandoConfiguracion:
             enviados.append((json["chat_id"], json["text"]))
             return _RespuestaFake({"ok": True, "result": {}})
 
-        with caplog.at_level(logging.INFO), patch(
-            "apd_scrap.listener.requests.post", side_effect=fake_post
+        with (
+            caplog.at_level(logging.INFO),
+            patch("apd_scrap.listener.requests.post", side_effect=fake_post),
         ):
             _correr_un_ciclo(
                 listener,
-                [_update(10, 111, "/configuracion", first_name="Ana")],
+                [_update(10, 111, "/config", first_name="Ana")],
             )
 
         assert len(enviados) == 1
@@ -123,7 +124,7 @@ class TestComandoConfiguracion:
         with patch("apd_scrap.listener.requests.post", side_effect=fake_post):
             _correr_un_ciclo(
                 listener,
-                [_update(10, 111, "/configuracion@mi_bot_apd")],
+                [_update(10, 111, "/config@mi_bot_apd")],
             )
 
         assert len(enviados) == 1
@@ -143,8 +144,8 @@ class TestComandoConfiguracion:
             _correr_un_ciclo(
                 listener,
                 [
-                    _update(10, 111, "/configuracion"),
-                    _update(11, 222, "/configuracion"),
+                    _update(10, 111, "/config"),
+                    _update(11, 222, "/config"),
                 ],
             )
 
@@ -162,8 +163,9 @@ class TestChatsDesconocidosYTextoLibre:
             enviados.append((json["chat_id"], json["text"]))
             return _RespuestaFake({"ok": True, "result": {}})
 
-        with caplog.at_level(logging.INFO), patch(
-            "apd_scrap.listener.requests.post", side_effect=fake_post
+        with (
+            caplog.at_level(logging.INFO),
+            patch("apd_scrap.listener.requests.post", side_effect=fake_post),
         ):
             _correr_un_ciclo(
                 listener,
@@ -171,7 +173,7 @@ class TestChatsDesconocidosYTextoLibre:
                     _update(
                         10,
                         999,
-                        "/configuracion",
+                        "/config",
                         first_name="Marta",
                         username="marta_x",
                     )
@@ -231,7 +233,7 @@ class TestOffsetYRobustez:
         with patch("apd_scrap.listener.requests.post"):
             _correr_un_ciclo(
                 listener,
-                [_update(7, 111, "/configuracion"), _update(8, 111, "ruido")],
+                [_update(7, 111, "/config"), _update(8, 111, "ruido")],
             )
         assert listener._offset == 9
 
@@ -247,8 +249,9 @@ class TestOffsetYRobustez:
             listener.stop()
             return _RespuestaFake({"ok": True, "result": []})
 
-        with caplog.at_level(logging.ERROR), patch(
-            "apd_scrap.listener.requests.get", side_effect=fake_get
+        with (
+            caplog.at_level(logging.ERROR),
+            patch("apd_scrap.listener.requests.get", side_effect=fake_get),
         ):
             listener.run()
 
@@ -314,3 +317,116 @@ class TestWhitelist:
         assert 111 in listener._docentes_por_chat
         assert None not in listener._docentes_por_chat
         assert len(listener._docentes_por_chat) == 1
+
+
+class TestChatIdDuplicado:
+    def test_chat_id_compartido_atiende_al_primer_docente_y_avisa(self, caplog):
+        """Dos docentes con el mismo chat_id: gana el primero y se loguea WARNING.
+
+        Caso real (2026-12-27): docentes 1/3/4 comparten chat_id provisorio;
+        sin la regla el dict dejaba al último (Yanina) y el chat de Jorge
+        recibía la configuración de otra docente.
+        """
+        primero = Docente(
+            nombre="Jorge Izaguirre",
+            chat_id=111,
+            distritos=["MERLO"],
+            materias=["MAT"],
+            materias_modo="incluir",
+        )
+        segunda = Docente(
+            nombre="Yanina Duran",
+            chat_id=111,
+            distritos=["MORENO"],
+            materias=["MAT"],
+            materias_modo="incluir",
+        )
+        listener = _listener([primero, segunda])
+        enviados: list[tuple[int, str]] = []
+
+        def fake_post(url: str, json: Any = None, timeout: Any = None) -> _RespuestaFake:
+            enviados.append((json["chat_id"], json["text"]))
+            return _RespuestaFake({"ok": True, "result": {}})
+
+        with (
+            caplog.at_level(logging.WARNING),
+            patch("apd_scrap.listener.requests.post", side_effect=fake_post),
+        ):
+            _correr_un_ciclo(listener, [_update(10, 111, "/config")])
+
+        assert len(enviados) == 1
+        texto = enviados[0][1]
+        assert "MERLO" in texto
+        assert "MORENO" not in texto
+        assert "Yanina Duran" in caplog.text
+        assert "chat_id duplicado" in caplog.text.lower()
+
+
+class TestMenuHelp:
+    def test_help_responde_menu_con_comandos(self, caplog):
+        docentes = [_docente("Ana García", 111)]
+        listener = _listener(docentes)
+        enviados: list[tuple[int, str]] = []
+
+        def fake_post(url: str, json: Any = None, timeout: Any = None) -> _RespuestaFake:
+            enviados.append((json["chat_id"], json["text"]))
+            return _RespuestaFake({"ok": True, "result": {}})
+
+        with caplog.at_level(logging.INFO), patch(
+            "apd_scrap.listener.requests.post", side_effect=fake_post
+        ):
+            _correr_un_ciclo(listener, [_update(10, 111, "/help")])
+
+        assert len(enviados) == 1
+        chat_id, texto = enviados[0]
+        assert chat_id == 111
+        assert "/config" in texto
+        assert "/help" in texto
+
+    def test_help_ignora_chat_desconocido(self, caplog):
+        docentes = [_docente("Ana García", 111)]
+        listener = _listener(docentes)
+        enviados: list[tuple[int, str]] = []
+
+        def fake_post(url: str, json: Any = None, timeout: Any = None) -> _RespuestaFake:
+            enviados.append((json["chat_id"], json["text"]))
+            return _RespuestaFake({"ok": True, "result": {}})
+
+        with caplog.at_level(logging.INFO), patch(
+            "apd_scrap.listener.requests.post", side_effect=fake_post
+        ):
+            _correr_un_ciclo(listener, [_update(10, 999, "/help", first_name="Marta")])
+
+        assert enviados == []
+        assert "999" in caplog.text
+
+    def test_comando_viejo_configuracion_se_ignora(self):
+        docentes = [_docente("Ana García", 111)]
+        listener = _listener(docentes)
+        enviados: list[tuple[int, str]] = []
+
+        def fake_post(url: str, json: Any = None, timeout: Any = None) -> _RespuestaFake:
+            enviados.append((json["chat_id"], json["text"]))
+            return _RespuestaFake({"ok": True, "result": {}})
+
+        with patch("apd_scrap.listener.requests.post", side_effect=fake_post):
+            _correr_un_ciclo(listener, [_update(10, 111, "/configuracion")])
+
+        assert enviados == []
+
+    def test_registrar_comandos_envia_setmycommands(self):
+        docentes = [_docente("Ana García", 111)]
+        listener = _listener(docentes)
+        llamadas: list[dict[str, Any]] = []
+
+        def fake_post(url: str, json: Any = None, timeout: Any = None) -> _RespuestaFake:
+            llamadas.append({"url": url, "json": json})
+            return _RespuestaFake({"ok": True, "result": True})
+
+        with patch("apd_scrap.listener.requests.post", side_effect=fake_post):
+            listener.registrar_comandos()
+
+        assert len(llamadas) == 1
+        assert llamadas[0]["url"].endswith("/setMyCommands")
+        cmds = [c["command"] for c in llamadas[0]["json"]["commands"]]
+        assert cmds == ["config", "help"]

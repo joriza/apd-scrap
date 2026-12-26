@@ -64,7 +64,7 @@ oblea oficial del año vigente (2027). Patrón default: docente id 2
 5. **Futuro automatizable**: `fetch_oblea` (blea → nombre/distritos/materias),
    sincronización con las reglas ya decididas (oblea = techo; exclusiones son
    capa de elección y no se pisan), informe de configuración a pedido
-   (`--informar-config` y `/configuracion` por bot).
+   (`--informar-config` y `/config` por bot).
 
 ## Reglas que ya están decididas (memoria)
 

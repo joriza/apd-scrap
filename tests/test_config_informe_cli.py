@@ -225,6 +225,9 @@ class TestMainEscuchar:
             def __init__(self, *args: Any, **kwargs: Any) -> None:
                 pass
 
+            def registrar_comandos(self) -> None:
+                pass
+
             def run(self) -> None:
                 pass
 

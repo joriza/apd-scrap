@@ -124,6 +124,7 @@ def _ejecutar_listener(dir_docentes: str, config: Config, logger: logging.Logger
         traslados_activos=bool(config.get("traslados_activos", False)),
         logger=logger,
     )
+    listener.registrar_comandos()
     listener.run()
     return 0
 

@@ -38,7 +38,7 @@ python main.py --informar-config [DIR_DOCENTES] [--docente NOMBRE]
   sin fallar la corrida.
 - Nunca corre en las corridas regulares: es siempre un comando explícito.
 
-### T3 — Listener long polling `/configuracion` (`apd_scrap/listener.py`)
+### T3 — Listener long polling `/config` (`apd_scrap/listener.py`)
 
 ```
 python main.py --escuchar [DIR_DOCENTES]
@@ -47,7 +47,15 @@ python main.py --escuchar [DIR_DOCENTES]
 - Long polling `getUpdates` (compatible con CGNAT: solo conexiones
   salientes). Requiere `TELEGRAM_BOT_TOKEN` en `.env`.
 - Whitelist por chat_id de los YAML de docentes: un chat conocido recibe
-  SOLO su propia configuración por `/configuracion`.
+  SOLO su propia configuración por `/config`.
+- `/help`: responde el menú de comandos (`/config`, `/help`). También pasa
+  por la whitelist (chat desconocido se ignora y se loguea).
+- Al arrancar, `main.py --escuchar` registra el menú con `setMyCommands`
+  (botón Menú de Telegram); es best-effort y no impide escuchar si falla.
+- Comando viejo `/configuracion`: ignorado (renombrado a `/config`).
+- chat_id duplicado entre docentes (caso real: chat provisorio compartido
+  por ids 1/3/4): gana el PRIMER docente del orden de carga y se loguea
+  WARNING; nunca se entrega la configuración de un docente a otro.
 - Texto libre y comandos desconocidos se ignoran.
 - Chat desconocido: se loguea con chat_id y nombre (el alta sale de ese
   log); no se responde.
@@ -76,9 +84,13 @@ timestamps de cada corrida. Suite: 582 passed; ruff/mypy limpios.
    --docente <NOMBRE>` (envía a ese docente) o `--informar-config` (a todos
    los que tienen chat_id).
 2. Levantar el bot: `--escuchar` en una terminal dedicada. Los docentes
-   dados de alta consultan con `/configuracion`.
+   dados de alta consultan con `/config`.
 3. Dar de alta un chat nuevo: el docente manda `/start` al bot; el chat_id
    aparece en el log de `--escuchar`; se agrega al YAML del docente.
+4. El mensaje incluye en el encabezado el `docente id` (prefijo numérico
+   del archivo YAML, ej. `3-soliz_patricia.yaml` → `docente id 3`); no
+   incluye CUIL ni chat_id. La regla `ofertas ≥ 12 hs de publicadas` ya no
+   se muestra (pedido del usuario 2026-12-27).
 
 ## Pendientes conocidos
 

@@ -3,12 +3,13 @@
 Spec S1 de odd/tasks/bloque2-telegram.md (fuente:
 docs/BACKLOG_INFORME_CONFIGURACION.md): un ÚNICO generador de mensaje
 usado tanto por la CLI --informar-config como por el comando del bot
-/configuracion. Privacidad: sin CUIL ni chat_id.
+/config. Privacidad: sin CUIL ni chat_id.
 """
 
 from __future__ import annotations
 
 from datetime import datetime
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
@@ -63,6 +64,13 @@ def _horarios_ocupados_texto(horarios: Any) -> list[str]:
     return lineas
 
 
+def _id_docente(docente: Docente) -> str | None:
+    """Id del docente: prefijo numérico del archivo YAML (3-soliz... -> 3)."""
+    archivo = docente.archivo or ""
+    prefijo = Path(archivo).stem.split("-", 1)[0] if archivo else ""
+    return prefijo if prefijo.isdigit() else None
+
+
 def mensaje_configuracion(
     docente: Docente,
     filas_oblea: list[dict[str, Any]] | None = None,
@@ -76,8 +84,12 @@ def mensaje_configuracion(
     conteo de asignaturas autorizadas.
     """
     ahora = ahora or datetime.now()
+    id_docente = _id_docente(docente)
+    encabezado = "Tu configuración en el sistema"
+    if id_docente:
+        encabezado += f" — docente id {id_docente}"
     lineas: list[str] = [
-        f"Tu configuración en el sistema (generada: {ahora.strftime('%Y-%m-%d %H:%M')})",
+        f"{encabezado} (generada: {ahora.strftime('%Y-%m-%d %H:%M')})",
         f"• Distritos: {', '.join(d for d in docente.distritos) or '—'}",
     ]
     if filas_oblea:
@@ -114,7 +126,7 @@ def mensaje_configuracion(
     else:
         lineas.append("• Horarios ocupados: —")
 
-    reglas = ["ofertas ≥ 12 hs de publicadas", "traslado mínimo entre escuelas: 30 min"]
+    reglas = ["traslado mínimo entre escuelas: 30 min"]
     if traslados_activos:
         reglas.append("traslados por distancia (haversine): activos")
     else:

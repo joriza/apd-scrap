@@ -131,7 +131,7 @@ Distritos disponibles: `merlo`, `moreno`, `moron`, `ituzaingo`, `matanza`, etc.
 | Corrida completa | *(default)* | `pipeline.run` | Ingesta + validación + embudo + reporte + escalafón + exportación Excel |
 | Lectura | `--lectura` | `pipeline.run_lectura` | Lectura con reintentos (config `lectura.reintentos_corrida_min`) |
 | Docentes | `--docentes` | `pipeline.run_lectura_docentes` | Lectura en modo multi-docente |
-| Monitoreo continuo | `--escuchar` | `listener` | Escucha periódica de nuevas ofertas |
+| Bot de Telegram | `--escuchar` | `listener` | Long polling: responde `/config` y `/help` a docentes con alta |
 | Informar config | `--informar-config` | `config_informe` | Envía configuración de informes por docente |
 | Backup | `--backup` | `database.backup` | Backup de la base de datos a `backups/` |
 

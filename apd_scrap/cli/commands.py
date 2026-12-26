@@ -242,7 +242,7 @@ Para más información, visite: https://github.com/joriza/apd-scrap
         metavar="DIR_DOCENTES",
         help=(
             "Modo bot: corre en primer plano el listener long polling de "
-            "Telegram y responde /configuracion a los docentes con alta "
+            "Telegram y responde /config y /help a los docentes con alta "
             "(whitelist por chat_id de docentes/*.yaml o el DIR dado). "
             "Requiere TELEGRAM_BOT_TOKEN"
         ),

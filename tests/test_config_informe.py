@@ -42,7 +42,18 @@ class TestMensaje:
         assert "• Materias: todas" in msg
         assert "• Escuelas excluidas: —" in msg
         assert "• Horarios ocupados: —" in msg
-        assert "≥ 12 hs" in msg and "30 min" in msg
+        assert "≥ 12 hs" not in msg
+        assert "30 min" in msg
+
+    def test_incluye_id_del_docente_del_archivo(self):
+        msg = mensaje_configuracion(
+            _docente(archivo="3-soliz_patricia.yaml"), ahora=datetime(2026, 12, 26, 15, 30)
+        )
+        assert "docente id 3" in msg
+
+    def test_sin_archivo_no_inventa_id(self):
+        msg = mensaje_configuracion(_docente())
+        assert "docente id" not in msg
 
     def test_privacidad_sin_cuil_ni_chat_id(self):
         msg = mensaje_configuracion(_docente(), OBLEA, anio_oblea="2026")
