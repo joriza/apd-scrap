@@ -158,16 +158,53 @@ multi-listado** (solo JSON parseado, guardado incremental en disco):
   `backups/obleas/{anio}/{slug}-{anio}-union.json` (unión) y snapshot en
   `backups/obleas/snapshot-20261226-061338/`. Nunca se persiste HTML crudo.
 
-### 4.3 Estado de servicios ABC al cierre
+### 4.3 Estado de servicios ABC (durante la sesión)
 
-| Servicio | Estado |
+| Servicio | Estado observado |
 |---|---|
 | API de ofertas (`servicios3.abc.gob.ar/valoracion.docente/api/.../select`) | **HTTP 200**, responde datos (691.743 docs) |
 | Frontend de ofertas (`misservicios.abc.gob.ar/actos.publicos.digitales/`) | **302** a login SSO (`login.abc.gob.ar`, HTTP 200) — comportamiento normal sin sesión |
-| Servicios/ServaDDo (`servicios.abc.gob.ar`, oblea) | **HTTP 503** en raíz y en oblea |
+| Servicios/ServaDDo (`servicios.abc.gob.ar`, oblea) | **HTTP 503** entre ~06:04 y ~06:07; volvió a responder ~06:12 y se completaron todas las consultas. Operativo al cierre |
 
-Conclusión: no es una caída total de ABC; el backend de ofertas y el login
-responden, mientras `servicios.abc.gob.ar` (oblea) está caído.
+Conclusión: no fue una caída total de ABC; el backend de ofertas y el login
+respondieron siempre, y la caída del host de oblea fue temporal.
+
+### 4.4 Catálogo verificado de listados del endpoint de oblea
+
+Valores reales del `<select name="listado">` (17 opciones), con su nombre
+completo y comportamiento:
+
+| `listado` | Nombre completo |
+|---|---|
+| `oficial` | Listado Oficial |
+| `108a` | Listado 108 a |
+| `fines` | Listado FINES 1 (UNO) |
+| `108bfines` | Listado FINES 2 (DOS) |
+| `108b` | Listado 108 b |
+| `s108a` | Listado 108 a Terciario |
+| `s108b` | Listado 108 b Terciario |
+| `108ainfine` | Listado 108 a In Fine |
+| `108binfine` | Listado 108 b In Fine |
+| `encierro` | Listado Contextos de Encierro |
+| `108bEncierro` | Listado 108 b Contextos de Encierro |
+| `formacionProfesionalPrincipalPreceptores` | Listado FP PRINCIPAL PRECEPTORES |
+| `formacionProfesionalComplementoPreceptores` | Listado Formacion FP Complementario Preceptores |
+| `formacionProfesionalPrincipalPanol` | Listado FP Principal Pañol |
+| `formacionProfesionalComplementarioPanol` | Listado FP Complementario Pañol |
+| `formacionProfesionalPrincipalFp` | Listado Principal Formación Profesional |
+| `formacionProfesionalComplementarioFp` | Listado Complementario Formación Profesional |
+
+Comportamiento verificado del endpoint:
+- El parámetro `listado` viaja en base64 junto a `documento` y `anio`; cada
+  consulta trae **solo las filas de ese listado**.
+- Es **case-insensitive** (`Oficial` = `oficial` → mismas 98 filas de Patricia).
+- Listado válido sin inscripción: HTTP 200, ~24–25 KB, 0 filas. Valor inválido
+  o `formacionProfesional` a secas (aparece solo en comentarios del JS, no es
+  opción): HTTP 200, ~20,9 KB, 0 filas.
+- Los únicos listados con datos para los 4 docentes fueron `oficial`, `fines`
+  y `encierro`; el resto devolvió 0 filas.
+- `js/filtroListado.js` tiene los `disabled` para 2027 comentados; hoy no
+  bloquea ningún listado.
 
 ## 5. Pendientes
 
@@ -178,5 +215,8 @@ responden, mientras `servicios.abc.gob.ar` (oblea) está caído.
 2. **Oblea multi-listado ya completada** para docentes 3 y 4 (ver §4.2);
    ante nuevas consultas, sondeo por defecto solo de Oficial + fines +
    encierro.
-3. Siguen abiertos del backlog previo: chat_id reales de docentes 3 y 4,
-   obleas 2027 cuando corresponda, etc. (ver `docs/SESION_2026-12-27.md`).
+3. Revisión nativa RDD del candidato completo (`04774d8..HEAD`, 59 archivos)
+   bloqueada en preflight por `lens_context_budget_exceeded`: dividir en
+   commits chicos y revisar con `--base-ref HEAD~1 --committed-only`.
+4. Siguen abiertos del backlog previo: chat_id reales de docentes 3 y 4,
+   etc. (ver `docs/SESION_2026-12-27.md`).
