@@ -112,3 +112,7 @@ backups/
 pendientes_*.txt
 iges_*.txt
 docentes/obleas/
+
+# Artefactos generados en data/ (el directorio se crea via .gitkeep)
+data/*
+!data/.gitkeep
