@@ -13,9 +13,30 @@ distritos:
   - codigo: MORON
     activo: false             # declarado, hoy sin busqueda (temporada alta)
 
-# Todo incluido por defecto: blacklist vacia; exclusiones pasaran luego.
-materias: []
-materias_modo: excluir
+# Materias autorizadas = materias POSTULADAS según BD postulantes (pedido
+# explícito del usuario 2026-12-27). Sincronizadas con el techo provisional
+# docentes/obleas/patricia-soliz-2026.json.
+materias:
+  - C2A
+  - C2R
+  - C2U
+  - CAG
+  - CCD
+  - CEC
+  - DER
+  - EMM
+  - EPO
+  - GOR
+  - PRO
+  - PYC
+  - SIC
+  - SP
+  - TDO
+  - WCO
+  - WEC
+  - WEE
+  - WPC
+materias_modo: incluir
 
 escuelas_excluidas: []
 

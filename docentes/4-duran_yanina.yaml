@@ -13,9 +13,19 @@ distritos:
   - codigo: MORON
     activo: false             # declarado, hoy sin busqueda (temporada alta)
 
-# Todo incluido por defecto: blacklist vacia; exclusiones pasaran luego.
-materias: []
-materias_modo: excluir
+# Materias autorizadas = materias POSTULADAS según BD postulantes (pedido
+# explícito del usuario 2026-12-27). Sincronizadas con el techo provisional
+# docentes/obleas/yanina-duran-2026.json.
+materias:
+  - CCD
+  - CSC
+  - CVW
+  - HTR
+  - J4W
+  - PYC
+  - SOC
+  - TYC
+materias_modo: incluir
 
 escuelas_excluidas: []
 
