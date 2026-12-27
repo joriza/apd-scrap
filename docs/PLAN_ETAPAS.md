@@ -1,7 +1,7 @@
 # Plan de trabajo por etapas — apd-scrap
 
 Documento vivo de seguimiento del plan acordado el 2026-12-27.
-Última actualización: 2026-12-27 (Etapa 2 cerrada; plan PAUSADO antes de Etapa 3).
+Última actualización: 2026-12-27 (Etapa 3 cerrada; ítem 11 en curso).
 
 ## Reglas de trabajo
 
@@ -14,9 +14,9 @@ Documento vivo de seguimiento del plan acordado el 2026-12-27.
 
 ## Estado al corte
 
-- `main`: al día con `origin/main` (`c5b240d`; B7 en `2501275` y `c5b240d`).
+- `main`: al día con `origin/main` (`93ad144`).
 - Ramas de trabajo activas: ninguna.
-- Plan de implementación: **Etapa 2 cerrada; PAUSADO antes de iniciar Etapa 3** por indicación del usuario.
+- Plan de implementación: Etapas 2 y 3 cerradas; `mis.postulaciones` queda en backlog **frenado** (no implementar ni presentar como implementación hasta indicación explícita).
 
 ## Etapas
 
@@ -49,10 +49,10 @@ Documento vivo de seguimiento del plan acordado el 2026-12-27.
 | B6 `Config` sin esquema único de claves | ✅ | 4 claves en `DEFAULT_CONFIG` y `validate()`; `ConfigError` ahora hereda de `APDScrapError`. Commits `396add3`, `28a7b3f`; suite 727 passed. |
 | B3 Acoplamiento de dominio a datos, entorno y estado global | ✅ | Módulo hoja `apd_scrap/dominio.py` (`ASIGNATURAS_AUTORIZADAS`, `clave_escuela`), re-export en `schema.py`, delegación en `embudo`/`traslados` y `ARCHIVO_COORDS` anclado al repo. Commits `951e858`, `25998f3`; suite 740 passed. |
 | B7 Restos de bajo impacto en repositorios y exportador | ✅ | `TABLAS_VALIDAS`/`iges` muertos eliminados, helper único de fallback DDL, espacio libre sobre volumen de salida, hojas unificadas y `except Exception` en formatters. Commits `2501275`, `c5b240d`; suite 748 passed. |
-| 16 Normalización fase 3 (columnas muertas) | 📋 definida, en espera | Spec en `odd/tasks/normalizacion-fase3.md` (T1-T6); **no se implementa ahora** (decisión 2026-12-27). Al retomar: mantener `observaciones`/`idsuna`; dejar de escribir `cuilautor` en `postulantes`; luego de validar cobertura, eliminar la columna con migración y backup. |
+| 16 Normalización fase 3 (columnas muertas) | ✅ | Implementada (`93ad144`): `observaciones`/`idsuna` intactas; `save_postulantes` usa UPSERT y deja de escribir `cuilautor` en `postulantes` conservando el histórico; sin `DROP`; auditoría SQL documentada en `docs/IMPLEMENTACION_NORMALIZACION.md`. Spec y evidencia en `odd/tasks/normalizacion-fase3.md`. |
 | 16 Normalización fase 4 (FKs reales) | ⏳ después de producción | Solo tras verificar fases 1-3 en producción. |
 
-### Etapa 3 — Automatización y entrega — ⏳ PENDIENTE
+### Etapa 3 — Automatización y entrega — ✅ COMPLETA
 
 | Ítem | Estado | Detalle |
 |------|--------|---------|
@@ -66,7 +66,7 @@ Documento vivo de seguimiento del plan acordado el 2026-12-27.
 |------|--------|---------|
 | 8 Entrega de informes al docente (Telegram + PDF) | ⏳ | Retomar. |
 | 11 Rangos de fecha por docente | ⏳ | Backlog; hoy elección manual. |
-| `mis.postulaciones` con sesión del docente | ⏳ | Pendiente en `odd/tasks/multi-docente-fase2.md` (T7.3). |
+| `mis.postulaciones` con sesión del docente | ⏸ frenado en backlog | Decisión 2026-12-27: queda en backlog **frenado**; NO implementar ni presentar como implementación hasta indicación explícita del usuario. Ref. `odd/tasks/multi-docente-fase2.md` (T7.3, L13). |
 | 13 Ingesta regular sobre unión de distritos | ⏳ | Backlog; es la más pesada. |
 
 ### Etapa 5 — Calidad y extras — ⏳ PENDIENTE
@@ -104,10 +104,11 @@ Documento vivo de seguimiento del plan acordado el 2026-12-27.
 
 ## Próximos pasos inmediatos
 
-1. **Pausa vigente**: no iniciar la Etapa 3 ni implementar la fase 3 de normalización hasta indicación del usuario.
-2. Cuando se reanude la Etapa 3: implementar únicamente el ítem 9 (CI con tests en cada PR); ítems 7 y 10 ya están decididos (homeserver systemd, sin Actions schedules ni VPS).
-3. Cuando se retome la fase 3: implementar `odd/tasks/normalizacion-fase3.md` (T1-T6) y luego la eliminación de `postulantes.cuilautor` con migración y backup tras la auditoría SQL.
-4. Pendientes abiertos: `chat_id` reales de Patricia y Yanina y regenerar token del bot.
+1. **Ítem 11 (rangos de fecha por docente)**: en curso; decisiones 2026-12-27: comparar contra la fecha de inicio de la oferta y ambos extremos inclusive.
+2. **`mis.postulaciones`**: frenado en backlog; no implementar ni presentar como implementación hasta indicación explícita.
+3. **Ítem 13 (ingesta unión de distritos)**: en backlog; el usuario debe analizarlo antes de implementarlo.
+4. **Futuro**: eliminación de `postulantes.cuilautor` con migración y backup tras la auditoría SQL (requiere indicación explícita).
+5. Pendientes abiertos: `chat_id` reales de Patricia y Yanina y regenerar token del bot.
 
 ## Referencias
 

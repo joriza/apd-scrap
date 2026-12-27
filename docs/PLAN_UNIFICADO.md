@@ -29,6 +29,7 @@ Leyenda de estado: ✅ hecho · 📋 backlog · ⏸ pospuesto · 🔍 aclaració
 |---|------|--------|
 | 7 | Persistencia y corrida diaria en GitHub Actions | 📋 backlog — en modo lectura no hay persistencia con la base de datos, como es hasta ahora |
 | 8 | Entrega de informes al docente (Telegram + PDF) | ⏸ retomar luego |
+| `mis.postulaciones` | Sesión del docente | ⏸ **frenado en backlog** — no implementar ni presentar como implementación hasta indicación explícita |
 | 9 | CI/CD con tests en cada PR | ✅ 2026-12-27 — `.github/workflows/ci.yml`: `pytest --deselect tests/test_modular.py::test_scraper` en PRs/push a `main` (sin `schedule`), Python 3.11 y `fonts-dejavu-core` |
 | 10 | VPS / alternativa gratuita | 📋 backlog |
 
@@ -36,7 +37,7 @@ Leyenda de estado: ✅ hecho · 📋 backlog · ⏸ pospuesto · 🔍 aclaració
 
 | # | Ítem | Estado |
 |---|------|--------|
-| 11 | Rangos de fecha por docente | 📋 backlog — por ahora es elección manual según las pruebas |
+| 11 | Rangos de fecha por docente | 🔨 en curso — decisiones: fecha de inicio de la oferta; ambos extremos inclusive |
 | 12 | Informe de configuración + `/config` | ✅ solo por comando: cada docente que recibe informes ejecuta `/config` (`--escuchar`); `--informar-config` manual sigue disponible |
 | 13 | Ingesta regular sobre unión de distritos de todos los docentes | 📋 backlog — insume mucho tiempo |
 | 14 | Versión del proyecto visible en informes (PDF + copete + `--version`) | ✅ implementado (`v2.0.0` + hash corto) |
@@ -78,7 +79,7 @@ las verificaciones y lo que se hará en la siguiente.
 | 0 | Cerrar rama actual, `main` limpio, veredicto verificador `api-zero-consistency` | — | en curso |
 | 1 | Seguridad y contacto: 6 token, 4 chat_ids reales, 3 obleas 3/4 | `fix/seguridad-contacto` | 3 ✅; 4 y 6 requieren dato humano |
 | 2 | Datos y diseño: 16 fases 3-4, 17 índices, 15 reintentos, Bloque B (B8, B2, B4, B5, B6, B3, B7) | `fix/normalizacion-fase3`, `perf/indices-reintentos`, `refactor/diseno-bloque-b` | pendiente |
-| 3 | Automatización: 9 CI en PRs, 7 Actions, 10 VPS/alternativa | `ci/automatizacion` | pendiente |
+| 3 | Automatización: 9 CI en PRs, 7 Actions, 10 VPS/alternativa | `ci/automatizacion` | 9 ✅ (`84e6179`, `37688eb`); 7 y 10 decididos |
 | 4 | Características: 8 informes docente, 11 rangos fecha, `mis.postulaciones`, 13 ingesta unión distritos | `feat/informes-docente`, `feat/rangos-fecha`, `feat/mis-postulaciones`, `feat/ingesta-union` | pendiente |
 | 5 | Extras: 18 cache TTL, 19 Sphinx, 20 Docker, 21 dashboard | ramas por ítem | pendiente |
 
