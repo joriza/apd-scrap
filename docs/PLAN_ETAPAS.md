@@ -98,7 +98,6 @@ Documento vivo de seguimiento del plan acordado el 2026-12-27.
 
 - `chat_id` reales de Patricia y Yanina (Etapa 1).
 - Regenerar token del bot (Etapa 1).
-- Scheduler: GitHub Actions vs VPS (Etapa 3).
 - Monetización y capa gratuita.
 - Exclusiones puntuales de escuelas.
 - Obleas 2027 cuando aplique el ciclo nuevo.
