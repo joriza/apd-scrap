@@ -402,3 +402,10 @@ Para preguntas o problemas:
 
 **Última actualización:** 2026-07-23  
 **Versión:** 2.3.0
+## 📏 Tamaño del código (estimación)
+
+Estimación del tamaño del proyecto medido en Python:
+
+- `apd_scrap/` (paquete): ~10.150 líneas físicas (~3.600 sentencias ejecutables según coverage).
+- `main.py`: ~230 líneas; `scripts/`: ~725 líneas; `tests/`: ~11.560 líneas.
+- Solo el programa Python (sin tests ni docs): **~11.000 líneas físicas** (código + docstrings + blancos); en líneas de código efectivas, **~4.000**.

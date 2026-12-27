@@ -486,6 +486,69 @@ class OfertaRepository(LoggerMixin):
             self.logger.error(f"Error al obtener ofertas por estado/distrito: {e}")
             return []
 
+    def get_conteo_postulantes(self, ige: int) -> tuple[int, int]:
+        """Devuelve (total_postulantes, designados) para una oferta.
+
+        Raises:
+            DatabaseError: Si falla la consulta a SQLite.
+        """
+        try:
+            fila = (
+                self.db.connect()
+                .execute(
+                    "SELECT count(*), coalesce(sum(designado='S'), 0) FROM postulantes WHERE ige=?",
+                    (ige,),
+                )
+                .fetchone()
+            )
+        except sqlite3.Error as e:
+            self.logger.error(f"Error al contar postulantes de ige {ige}: {e}")
+            raise DatabaseError(f"Fallo al contar postulantes de ige {ige}") from e
+        if not fila:
+            return 0, 0
+        return int(fila[0] or 0), int(fila[1] or 0)
+
+    def get_ofertas_con_conteo_postulantes(
+        self, distrito: Optional[str] = None
+    ) -> list[tuple[int, str, int, int]]:
+        """Ofertas con su conteo de postulantes y designados en una sola consulta.
+
+        Devuelve filas ``(ige, estado, n_postulantes, n_designados)``. Con
+        ``distrito`` filtra en SQL por ``descdistrito``.
+
+        Raises:
+            DatabaseError: Si falla la consulta a SQLite.
+        """
+        try:
+            con = self.db.connect()
+            if distrito:
+                filas = con.execute(
+                    "SELECT o.ige, COALESCE(o.estado, ''), "
+                    "COALESCE(p.n_postulantes, 0), COALESCE(p.n_designados, 0) "
+                    "FROM ofertas o LEFT JOIN ("
+                    "SELECT ige, COUNT(*) AS n_postulantes, "
+                    "SUM(CASE WHEN designado='S' THEN 1 ELSE 0 END) AS n_designados "
+                    "FROM postulantes GROUP BY ige"
+                    ") p ON p.ige = o.ige WHERE o.descdistrito=?",
+                    (distrito,),
+                ).fetchall()
+            else:
+                filas = con.execute(
+                    "SELECT o.ige, COALESCE(o.estado, ''), "
+                    "COALESCE(p.n_postulantes, 0), COALESCE(p.n_designados, 0) "
+                    "FROM ofertas o LEFT JOIN ("
+                    "SELECT ige, COUNT(*) AS n_postulantes, "
+                    "SUM(CASE WHEN designado='S' THEN 1 ELSE 0 END) AS n_designados "
+                    "FROM postulantes GROUP BY ige"
+                    ") p ON p.ige = o.ige"
+                ).fetchall()
+        except sqlite3.Error as e:
+            self.logger.error(f"Error al obtener ofertas para validación: {e}")
+            raise DatabaseError("Fallo al obtener ofertas para validación") from e
+        return [
+            (int(ige), str(estado or ""), int(n or 0), int(d or 0)) for ige, estado, n, d in filas
+        ]
+
     def get_ganador_postulante(self, ige: int) -> Optional[dict[str, Any]]:
         """
         Obtiene el postulante designado de una oferta.
