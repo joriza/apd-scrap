@@ -1,0 +1,103 @@
+# Plan de trabajo por etapas — apd-scrap
+
+Documento vivo de seguimiento del plan acordado el 2026-12-27.
+Última actualización: 2026-12-27 (rama `refactor/horarios-b2`, B2 en curso).
+
+## Reglas de trabajo
+
+- Una rama por etapa o unidad temática, creada desde `main` actualizado.
+- Commits por unidad de trabajo (~400 líneas), con tests y docs junto al código.
+- Revisión RDD por candidato chico; merge a `main` antes de abrir la rama siguiente.
+- Al cerrar cada etapa se informa: lo realizado, verificaciones y lo que sigue.
+- Delegar en subagentes las tareas acotadas para preservar el contexto principal.
+- Los cambios de etapa se registran en este documento y en `docs/PLAN_UNIFICADO.md`.
+
+## Estado al corte
+
+- `main`: `da7111a` (pusheado a `origin/main`).
+- Rama activa: `refactor/horarios-b2` (spec `d547331`, worker B2 trabajando sobre el árbol de trabajo).
+- Plan de implementación: **en curso en Etapa 2**.
+
+## Etapas
+
+### Etapa 0 — Cierre y orden de la rama anterior — ✅ COMPLETA
+
+- `main` quedó alineado con `origin/main`; sin ramas divergentes.
+- Verificador de `api-zero-consistency` ejecutado: halló S2 incompleto en facetas.
+- Corregido en `1516fdd`: `_parse_faceta` valida `response.numFound`/`response.docs`
+  con `_validar_respuesta_solr(data, rows=0)`; 3 tests S2 nuevos.
+- Suite sin test de red: 689 passed. Mergeado a `main` y pusheado.
+
+### Etapa 1 — Seguridad y contacto — 🟡 PENDIENTE DE DATOS HUMANOS
+
+| Ítem | Estado | Detalle |
+|------|--------|---------|
+| 3 Oblea real 2026 de docentes 3 y 4 | ✅ | Artefactos 2026/2027 cargados (`patricia-soliz-2026.json`, `yanina-duran-2026.json`, etc.); ítem cerrado en `d1a2918`. |
+| 4 `chat_id` reales de Patricia y Yanina | ⏳ humano | Hoy comparten el provisorio `942975546` con el docente 1. El usuario los pasa cuando los tenga. |
+| 6 Regenerar token de `@apd_informes_bot` | ⏳ humano | Hacerlo con BotFather antes de lanzar pruebas públicas. |
+
+### Etapa 2 — Datos, rendimiento y diseño — 🔄 EN CURSO
+
+| Ítem | Estado | Detalle |
+|------|--------|---------|
+| 17 Índices de base de datos | ✅ | `idx_ofertas_distrito` y parcial `idx_estado_historico_vigente`; tests de plan. Commits `44b7ec0`, `cc52fd5`; en `main`. |
+| 15 Reintentos crecientes de corrida completa | ✅ | Ya implementado en `main` (`0dc6287`, `494ccdd`); cierre documental en `docs/BACKLOG_VERSIONADO.md`. |
+| B8 Sesión `check_offer` y contrato `fetch_postulantes` | ✅ | `close()` cierra `_check_offer_session`; docstring fail-soft; 3 tests. Commits `d2603e4`, `da7111a`; en `main`. |
+| B2 Horarios ocupados en 3 módulos | 🔄 en curso | Rama `refactor/horarios-b2`; spec `d547331`; worker implementando `apd_scrap/horarios.py`, rewire de `pipeline_docentes` y `config_informe`, y fix del formato `{"lunes": ["08:00-12:00"]}`. |
+| B4 Duplicación de flujos del pipeline y salida inconsistente | ⏳ pendiente | Ver `docs/DISENO_BLOQUE_B.md`. |
+| B5 Suite sin `conftest.py` y acoplada a internals | ⏳ pendiente | Ver `docs/DISENO_BLOQUE_B.md`. |
+| B6 `Config` sin esquema único de claves | ⏳ pendiente | Ver `docs/DISENO_BLOQUE_B.md`. |
+| B3 Acoplamiento de dominio a datos, entorno y estado global | ⏳ pendiente | Ver `docs/DISENO_BLOQUE_B.md`. |
+| B7 Restos de bajo impacto en repositorios y exportador | ⏳ pendiente | Ver `docs/DISENO_BLOQUE_B.md`. |
+| 16 Normalización fase 3 (columnas muertas) | ⏳ decisión humana | Esperando decisión del usuario. |
+| 16 Normalización fase 4 (FKs reales) | ⏳ después de producción | Solo tras verificar fases 1-3 en producción. |
+
+### Etapa 3 — Automatización y entrega — ⏳ PENDIENTE
+
+| Ítem | Estado | Detalle |
+|------|--------|---------|
+| 9 CI con tests en cada PR | ⏳ | Backlog. |
+| 7 Persistencia y corrida diaria en GitHub Actions | ⏳ | Backlog; disposición actual: modo lectura sin persistencia de BD. |
+| 10 VPS / alternativa gratuita | ⏳ decisión humana | Decidir scheduler y proveedor. |
+
+### Etapa 4 — Características pedidas — ⏳ PENDIENTE
+
+| Ítem | Estado | Detalle |
+|------|--------|---------|
+| 8 Entrega de informes al docente (Telegram + PDF) | ⏳ | Retomar. |
+| 11 Rangos de fecha por docente | ⏳ | Backlog; hoy elección manual. |
+| `mis.postulaciones` con sesión del docente | ⏳ | Pendiente en `odd/tasks/multi-docente-fase2.md` (T7.3). |
+| 13 Ingesta regular sobre unión de distritos | ⏳ | Backlog; es la más pesada. |
+
+### Etapa 5 — Calidad y extras — ⏳ PENDIENTE
+
+| Ítem | Estado | Detalle |
+|------|--------|---------|
+| 18 Cache de respuestas con TTL | ⏳ | Backlog. |
+| 19 Documentación de API con Sphinx | ⏳ | Backlog. |
+| 20 Dockerización | ⏳ | Backlog. |
+| 21 Dashboard Streamlit | ⏳ | Backlog. |
+
+## Decisiones humanas pendientes
+
+- `chat_id` reales de Patricia y Yanina (Etapa 1).
+- Regenerar token del bot (Etapa 1).
+- Normalización fase 3: columnas muertas `observaciones`/`idsuna`/`cuilautor` (Etapa 2).
+- Scheduler: GitHub Actions vs VPS (Etapa 3).
+- Monetización y capa gratuita.
+- Exclusiones puntuales de escuelas.
+- Obleas 2027 cuando aplique el ciclo nuevo.
+
+## Próximos pasos inmediatos
+
+1. Esperar el worker de B2, revisar el diff, commitear, RDD y mergear a `main`.
+2. Seguir con los hallazgos restantes del Bloque B: B4, B5, B6, B3, B7 (una rama por bloque).
+3. Al cerrar la Etapa 2, pasar a la Etapa 3 (empezando por ítem 9, CI en PRs).
+
+## Referencias
+
+- `docs/PLAN_UNIFICADO.md` — fusión original de mejoras y pendientes con disposiciones.
+- `docs/DISENO_BLOQUE_B.md` — detalle de B2-B8.
+- `docs/BACKLOG_*.md` — diseño de cada ítem de backlog.
+- `odd/tasks/*.md` — specs y evidencia de cada feature.
+- `docs/SESION_2026-12-27.md` — cierre de sesión y decisiones previas.
