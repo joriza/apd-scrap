@@ -179,7 +179,23 @@ class TestMainEscuchar:
             def run(self) -> None:
                 corriendo.append(True)
 
+        class _ConfigStub:
+            """Stub de Config: sin .env (que traería el token real)."""
+
+            LOG_NAME = "test"
+            LOG_LEVEL = "INFO"
+            LOG_FILE = None
+            LOG_MAX_BYTES = 1_000_000
+            LOG_BACKUP_COUNT = 1
+            LOG_CONSOLE_OUTPUT = False
+            DB_PATH = "test.db"
+
+            def get(self, key: str, default: Any = None) -> Any:
+                return default
+
         monkeypatch.setattr("sys.argv", ["main.py", "--escuchar"])
+        monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "TEST-TOKEN")
+        monkeypatch.setattr(main_mod, "Config", _ConfigStub)
         with (
             patch("apd_scrap.docentes.cargar_docentes", return_value=docentes),
             patch("apd_scrap.listener.TelegramListener", FakeListener),

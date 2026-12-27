@@ -1,5 +1,9 @@
-"""Verifica el workflow de CI en PRs (odd/tasks/ci-pr.md, S1-S4)."""
+"""Verifica el workflow de CI en PRs (odd/tasks/ci-pr.md, S1-S4, S7)."""
 
+import os
+import subprocess
+import sys
+import tempfile
 from pathlib import Path
 
 import yaml
@@ -7,6 +11,7 @@ import yaml
 RAIZ = Path(__file__).resolve().parents[1]
 WORKFLOW = RAIZ / ".github" / "workflows" / "ci.yml"
 TEST_MODULAR = RAIZ / "tests" / "test_modular.py"
+TEST_CONFIG_CLI = RAIZ / "tests" / "test_config_informe_cli.py"
 
 
 def _cargar_workflow() -> tuple[str, dict]:
@@ -111,3 +116,23 @@ def test_sin_secretos_ni_tokens():
 def test_test_scraper_existe_en_test_modular():
     contenido = TEST_MODULAR.read_text(encoding="utf-8")
     assert "def test_scraper(" in contenido, "el deselect debe apuntar a un test real"
+
+
+def test_escuchar_arranca_listener_pasa_en_entorno_limpio():
+    """S7: el test focal pasa en un cwd sin .env y sin TELEGRAM_BOT_TOKEN."""
+    entrada = f"{TEST_CONFIG_CLI}::TestMainEscuchar::test_escuchar_arranca_listener"
+    entorno = os.environ.copy()
+    entorno.pop("TELEGRAM_BOT_TOKEN", None)
+    pythonpath = entorno.get("PYTHONPATH")
+    entorno["PYTHONPATH"] = str(RAIZ) if not pythonpath else f"{RAIZ}{os.pathsep}{pythonpath}"
+    with tempfile.TemporaryDirectory() as cwd:
+        resultado = subprocess.run(
+            [sys.executable, "-m", "pytest", entrada, "-q", "-p", "no:cacheprovider"],
+            cwd=cwd,
+            env=entorno,
+            capture_output=True,
+            text=True,
+        )
+    assert resultado.returncode == 0, (
+        f"exit {resultado.returncode}\nSTDOUT:\n{resultado.stdout}\nSTDERR:\n{resultado.stderr}"
+    )
