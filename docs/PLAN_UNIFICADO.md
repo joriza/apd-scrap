@@ -29,7 +29,7 @@ Leyenda de estado: ✅ hecho · 📋 backlog · ⏸ pospuesto · 🔍 aclaració
 |---|------|--------|
 | 7 | Persistencia y corrida diaria en GitHub Actions | 📋 backlog — en modo lectura no hay persistencia con la base de datos, como es hasta ahora |
 | 8 | Entrega de informes al docente (Telegram + PDF) | ⏸ retomar luego |
-| 9 | CI/CD con tests en cada PR | 📋 backlog |
+| 9 | CI/CD con tests en cada PR | ✅ 2026-12-27 — `.github/workflows/ci.yml`: `pytest --deselect tests/test_modular.py::test_scraper` en PRs/push a `main` (sin `schedule`), Python 3.11 y `fonts-dejavu-core` |
 | 10 | VPS / alternativa gratuita | 📋 backlog |
 
 ## Bloque 3 — Características pedidas

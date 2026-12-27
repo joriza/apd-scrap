@@ -56,7 +56,7 @@ Documento vivo de seguimiento del plan acordado el 2026-12-27.
 
 | Ítem | Estado | Detalle |
 |------|--------|---------|
-| 9 CI con tests en cada PR | ⏳ | Único ítem a implementar al reanudar la Etapa 3. |
+| 9 CI con tests en cada PR | ✅ | Workflow `.github/workflows/ci.yml` (PRs a `main` + `push` a `main` + `workflow_dispatch`, sin `schedule`); ejecuta `pytest --deselect tests/test_modular.py::test_scraper` con Python 3.11 y `fonts-dejavu-core`; tests en `tests/test_ci_workflow.py`. Evidencia en `odd/tasks/ci-pr.md`. |
 | 7 Persistencia y corrida diaria en GitHub Actions | ✅ decidido | Decisión 2026-12-27: no migrar corridas a Actions; mantener scheduler systemd del homeserver y modo lectura actual. |
 | 10 VPS / alternativa gratuita | ✅ decidido | Decisión 2026-12-27: mantener homeserver con timers systemd; no se migra a VPS ni a otra alternativa gratuita. |
 
