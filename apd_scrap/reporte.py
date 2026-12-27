@@ -15,7 +15,7 @@ from typing import Any
 
 from fpdf import FPDF
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("apd_scrap")
 
 FUENTES = [
     "C:/Windows/Fonts/aruni.ttf",
@@ -107,12 +107,13 @@ def _tabla(
         pdf.ln()
 
 
-def texto_ejecucion() -> str:
+def texto_ejecucion(env: Mapping[str, str] | None = None) -> str:
     """Describe el modo real y el equipo de la ejecución (pie del informe)."""
     from apd_scrap.version import version_texto
 
-    evento = os.environ.get("GITHUB_EVENT_NAME", "")
-    if os.environ.get("GITHUB_ACTIONS") == "true":
+    entorno = os.environ if env is None else env
+    evento = entorno.get("GITHUB_EVENT_NAME", "")
+    if entorno.get("GITHUB_ACTIONS") == "true":
         if evento == "schedule":
             base = "ejecución automática programada (GitHub Actions)"
         else:
@@ -207,9 +208,9 @@ def generar_pdf(
         txt = motivo_de(causas[r["ige"]])
         # T8/S8: motivo propio por escuela (estado 'caida' con justificación).
         if motivos_escuela:
-            from apd_scrap.embudo import _clave_escuela
+            from apd_scrap.dominio import clave_escuela
 
-            motivo_propio = motivos_escuela.get(_clave_escuela((r["escuela"] or "").strip()))
+            motivo_propio = motivos_escuela.get(clave_escuela((r["escuela"] or "").strip()))
             if motivo_propio:
                 txt = f"Escuela excluida: {motivo_propio}"
         motivos[txt] = motivos.get(txt, 0) + 1

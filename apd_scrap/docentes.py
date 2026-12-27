@@ -28,7 +28,7 @@ from typing import Any, Optional
 
 import yaml
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("apd_scrap")
 
 MAX_DISTRITOS = 3
 CAMPOS_OBLIGATORIOS = ("nombre", "distritos")
@@ -97,8 +97,7 @@ def _parse_fecha_rango(valor: Any, archivo: str) -> tuple[str, Any]:
             raise ValueError(f"{archivo}: rangos: fecha inexistente ({valor!r})") from None
         return "sin_anio", valor
     raise ValueError(
-        f"{archivo}: rangos: fecha con formato inválido ({valor!r}); "
-        "usar YYYY-MM-DD o MM-DD"
+        f"{archivo}: rangos: fecha con formato inválido ({valor!r}); usar YYYY-MM-DD o MM-DD"
     )
 
 
@@ -107,9 +106,7 @@ def _validar_rangos(rangos_crudo: Any, archivo: str) -> list[dict[str, Any]]:
     if rangos_crudo is None:
         return []
     if not isinstance(rangos_crudo, list):
-        raise ValueError(
-            f"{archivo}: rangos debe ser una lista de objetos {{modo, desde, hasta}}"
-        )
+        raise ValueError(f"{archivo}: rangos debe ser una lista de objetos {{modo, desde, hasta}}")
     normalizados: list[dict[str, Any]] = []
     for item in rangos_crudo:
         if not isinstance(item, dict):
@@ -118,9 +115,7 @@ def _validar_rangos(rangos_crudo: Any, archivo: str) -> list[dict[str, Any]]:
             )
         faltantes = [c for c in ("modo", "desde", "hasta") if item.get(c) in (None, "")]
         if faltantes:
-            raise ValueError(
-                f"{archivo}: rango de rangos requiere {', '.join(faltantes)}"
-            )
+            raise ValueError(f"{archivo}: rango de rangos requiere {', '.join(faltantes)}")
         modo = item["modo"]
         if modo not in RANGOS_MODO_VALIDOS:
             raise ValueError(
@@ -132,9 +127,7 @@ def _validar_rangos(rangos_crudo: Any, archivo: str) -> list[dict[str, Any]]:
             raise ValueError(
                 f"{archivo}: rangos: desde y hasta deben usar el mismo formato de fecha"
             )
-        normalizados.append(
-            {"modo": modo, "desde": item["desde"], "hasta": item["hasta"]}
-        )
+        normalizados.append({"modo": modo, "desde": item["desde"], "hasta": item["hasta"]})
     return normalizados
 
 

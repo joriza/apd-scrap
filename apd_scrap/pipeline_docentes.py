@@ -307,5 +307,7 @@ class DocentesMixin(CoreMixin):
             self.logger.critical(f"Error de scraping: {e}")
             return 1
         except Exception as e:  # noqa: BLE001 - barrera final del CLI
-            self.logger.critical(f"Error inesperado en modo lectura multi-docente: {e}")
+            self.logger.critical(
+                f"Error inesperado en modo lectura multi-docente: {e}", exc_info=True
+            )
             return 1
