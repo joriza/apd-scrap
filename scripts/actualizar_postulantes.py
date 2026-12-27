@@ -25,13 +25,14 @@ from apd_scrap.scrapers.apd_scraper import APDScraper
 # IGE mínimo desde el cual comenzar (puede cambiarse con argumento)
 IGE_MINIMO = 4097270
 
-# Pausas anti-baneo: espera aleatoria entre consultas y una pausa larga
-# periódica para no saturar el servidor con ritmo constante.
-PAUSA_MIN = 0.5  # segundos (mínimo de pausa entre consultas)
-PAUSA_MAX = 1.5  # segundos (máximo de pausa entre consultas)
+# El pacing por consulta lo aplica APDScraper.rate_limiter_postulantes; no
+# duplicar un sleep breve por oferta aquí. Se conserva solo la pausa larga
+# periódica como red de seguridad anti-baneo deliberada: rompe el ritmo
+# constante del limiter en corridas largas (cada CADA_N_CONSULTAS ofertas).
 PAUSA_LARGA_MIN = 10  # segundos (mínimo de pausa larga periódica)
 PAUSA_LARGA_MAX = 20  # segundos (máximo de pausa larga periódica)
 CADA_N_CONSULTAS = 100  # cada cuántas consultas hacer la pausa larga
+
 
 def actualizar_postulantes(
     ige_minimo: int,
@@ -129,7 +130,8 @@ def actualizar_postulantes(
         lote_ini = {"ofertas": 0, "postulantes": 0, "errores": 0, "sin": 0}
 
         for i, (ige, distrito, estado) in enumerate(ofertas, 1):
-            # Pausa larga periódica (más la corta de abajo) para no ser baneado
+            # Pausa larga periódica anti-baneo (el pacing por consulta ya lo
+            # hace el rate limiter de APDScraper.fetch_postulantes).
             if i > 1 and (i - 1) % CADA_N_CONSULTAS == 0:
                 espera = random.uniform(PAUSA_LARGA_MIN, PAUSA_LARGA_MAX)
                 print(f"\n[Pausa larga {espera:.1f}s tras {i - 1} consultas]")
@@ -168,9 +170,6 @@ def actualizar_postulantes(
                 stats["errores"] += 1
                 lote_ini["errores"] += 1
                 continue
-            finally:
-                # Pausa aleatoria breve entre consultas
-                time.sleep(random.uniform(PAUSA_MIN, PAUSA_MAX))
 
             # Resumen de avance por lote
             if i % lote == 0 or i == total_ofertas:

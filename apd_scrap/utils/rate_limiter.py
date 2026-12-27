@@ -7,9 +7,9 @@ siendo un buen ciudadano de la API.
 """
 
 import time
-from typing import Callable
-from threading import Lock
 from functools import wraps
+from threading import Lock
+from typing import Callable, Optional
 
 from apd_scrap.utils.logging import LoggerMixin
 
@@ -38,7 +38,14 @@ class RateLimiter(LoggerMixin):
         # Hará 10 peticiones en el primer segundo, luego esperará
     """
 
-    def __init__(self, max_requests: int = 10, period: float = 1.0, min_interval: float = 0.0):
+    def __init__(
+        self,
+        max_requests: int = 10,
+        period: float = 1.0,
+        min_interval: float = 0.0,
+        clock: Optional[Callable[[], float]] = None,
+        sleep: Optional[Callable[[float], None]] = None,
+    ):
         """
         Inicializa el rate limiter.
 
@@ -46,6 +53,8 @@ class RateLimiter(LoggerMixin):
             max_requests: Número máximo de peticiones permitidas en el periodo
             period: Periodo de tiempo en segundos
             min_interval: Intervalo mínimo entre peticiones en segundos
+            clock: Reloj inyectable (debe devolver segundos). Si None, usa time.time.
+            sleep: Función de espera inyectable. Si None, usa time.sleep.
 
         Raises:
             ValueError: Si max_requests <= 0 o period <= 0
@@ -58,6 +67,8 @@ class RateLimiter(LoggerMixin):
         self.max_requests = max_requests
         self.period = period
         self.min_interval = min_interval
+        self._clock = clock or time.time
+        self._sleep = sleep or time.sleep
 
         self._last_request_time: float = 0.0
         self._requests_in_period: int = 0
@@ -87,16 +98,16 @@ class RateLimiter(LoggerMixin):
             Esperó 0.00 segundos
         """
         with self._lock:
-            current_time = time.time()
+            current_time = self._clock()
 
             # Calcular tiempo de espera
             wait_time = self._calculate_wait_time(current_time)
 
             if wait_time > 0:
                 self.logger.debug(f"Rate limit: esperando {wait_time:.2f} segundos")
-                time.sleep(wait_time)
+                self._sleep(wait_time)
                 # Actualizar tiempo después de esperar
-                current_time = time.time()
+                current_time = self._clock()
 
             # Actualizar contadores
             self._update_counters(current_time)
@@ -177,7 +188,7 @@ class RateLimiter(LoggerMixin):
             Peticiones restantes: 10
         """
         with self._lock:
-            current_time = time.time()
+            current_time = self._clock()
             period_elapsed = current_time - self._period_start_time
 
             return {
@@ -215,12 +226,18 @@ class RateLimiterConfig:
     DEFAULT: dict = {"max_requests": 10, "period": 1.0, "min_interval": 0.0}
 
 
-def create_rate_limiter(config_name: str = "DEFAULT") -> RateLimiter:
+def create_rate_limiter(
+    config_name: str = "DEFAULT",
+    clock: Optional[Callable[[], float]] = None,
+    sleep: Optional[Callable[[float], None]] = None,
+) -> RateLimiter:
     """
     Crea un rate limiter desde configuración predefinida.
 
     Args:
         config_name: Nombre de la configuración (APD_MAIN, APD_POSTULANTES, DEFAULT)
+        clock: Reloj inyectable opcional.
+        sleep: Función de espera inyectable opcional.
 
     Returns:
         RateLimiter: Rate limiter configurado
@@ -238,7 +255,7 @@ def create_rate_limiter(config_name: str = "DEFAULT") -> RateLimiter:
         )
 
     config = getattr(RateLimiterConfig, config_name)
-    return RateLimiter(**config)
+    return RateLimiter(**config, clock=clock, sleep=sleep)
 
 
 def rate_limit(max_requests: int = 10, period: float = 1.0, min_interval: float = 0.0):
