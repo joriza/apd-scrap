@@ -78,6 +78,10 @@ Documento vivo de seguimiento del plan acordado el 2026-12-27.
 | 20 Dockerización | ⏳ | Backlog. |
 | 21 Dashboard Streamlit | ⏳ | Backlog. |
 
+## Observaciones operativas pendientes
+
+- **Verificar envío multi-docente al docente 2** (chat `1239394691`): el bot tiene acceso al chat (`getChat` OK), pero el último envío al docente 2 es del 24/12; el informe manual y el timer del homeserver usan `-d merlo` con el chat único `942975546` (JORIZA), no `--docentes`. Pendiente confirmar si el reporte programado debe cubrir a los cuatro docentes o si se envía aparte.
+
 ## Decisiones humanas pendientes
 
 - `chat_id` reales de Patricia y Yanina (Etapa 1).
