@@ -1,7 +1,7 @@
 # Plan de trabajo por etapas — apd-scrap
 
 Documento vivo de seguimiento del plan acordado el 2026-12-27.
-Última actualización: 2026-12-27 (B6 cerrado; listo para Bloque B3).
+Última actualización: 2026-12-27 (B3 cerrado; listo para Bloque B7).
 
 ## Reglas de trabajo
 
@@ -14,7 +14,7 @@ Documento vivo de seguimiento del plan acordado el 2026-12-27.
 
 ## Estado al corte
 
-- `main`: al día con `origin/main` tras integrar B6 (`396add3`, `28a7b3f`).
+- `main`: al día con `origin/main` tras integrar B3 (`951e858`, `25998f3`).
 - Ramas de trabajo activas: ninguna.
 - Plan de implementación: **en curso en Etapa 2**.
 
@@ -47,7 +47,7 @@ Documento vivo de seguimiento del plan acordado el 2026-12-27.
 | B4 Duplicación de flujos del pipeline y salida inconsistente | ✅ | Reintentos compartidos en `pipeline_core._correr_con_reintentos`, PDF bajo `output.directory` con `_ruta_pdf_salida`, y `--enviar` validado a `--lectura`/`--docentes`. Commits `309646b`, `92fa8dd`; suite 713 passed. |
 | B5 Suite sin `conftest.py` y acoplada a internals | ✅ | `tests/conftest.py` con `aislar_cwd` y `notificador_fake`; autouse deduplicado y piloto de `notificador_factory` en `test_lectura_docentes.py`. Commits `b31796c`, `5c7ae51`; suite 713 passed. |
 | B6 `Config` sin esquema único de claves | ✅ | 4 claves en `DEFAULT_CONFIG` y `validate()`; `ConfigError` ahora hereda de `APDScrapError`. Commits `396add3`, `28a7b3f`; suite 727 passed. |
-| B3 Acoplamiento de dominio a datos, entorno y estado global | ⏳ pendiente | Ver `docs/DISENO_BLOQUE_B.md`. |
+| B3 Acoplamiento de dominio a datos, entorno y estado global | ✅ | Módulo hoja `apd_scrap/dominio.py` (`ASIGNATURAS_AUTORIZADAS`, `clave_escuela`), re-export en `schema.py`, delegación en `embudo`/`traslados` y `ARCHIVO_COORDS` anclado al repo. Commits `951e858`, `25998f3`; suite 740 passed. |
 | B7 Restos de bajo impacto en repositorios y exportador | ⏳ pendiente | Ver `docs/DISENO_BLOQUE_B.md`. |
 | 16 Normalización fase 3 (columnas muertas) | ⏳ decisión humana | Esperando decisión del usuario. |
 | 16 Normalización fase 4 (FKs reales) | ⏳ después de producción | Solo tras verificar fases 1-3 en producción. |
@@ -94,8 +94,8 @@ Documento vivo de seguimiento del plan acordado el 2026-12-27.
 
 ## Próximos pasos inmediatos
 
-1. B6 cerrado y mergeado a `main`.
-2. Seguir con los hallazgos restantes del Bloque B: B3 y B7 (una rama por bloque).
+1. B3 cerrado y mergeado a `main`.
+2. Seguir con el último hallazgo del Bloque B: B7 (rama aparte), y luego pasar a la Etapa 3.
 3. Al cerrar la Etapa 2, pasar a la Etapa 3 (empezando por ítem 9, CI en PRs).
 
 ## Referencias
