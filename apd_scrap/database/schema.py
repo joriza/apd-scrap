@@ -67,7 +67,9 @@ ESTADOS_VALIDOS: list[str] = [
     "Cerrada",
 ]
 
-# Columnas de la tabla postulantes
+# Columnas de la tabla postulantes insertadas/actualizadas por save_postulantes.
+# `cuilautor` queda fuera a propósito: es una columna histórica de solo lectura
+# (el dato vigente vive en ofertas.cuilautor) y sigue presente en el DDL.
 COLUMNAS_POSTULANTES: list[str] = [
     "ige",
     "cuil",
@@ -89,7 +91,6 @@ COLUMNAS_POSTULANTES: list[str] = [
     "TieneCargoTitular",
     "pun_res",
     "tienehojaruta",
-    "cuilautor",
 ]
 
 # SQL para crear la tabla de estados
@@ -356,9 +357,10 @@ def get_insert_postulantes_sql() -> str:
     """
     Genera la sentencia SQL para insertar/actualizar postulantes.
 
-    Esta función genera dinámicamente la sentencia INSERT OR REPLACE
-    utilizando todas las columnas definidas en COLUMNAS_POSTULANTES
-    con el número apropiado de placeholders '?'.
+    Usa un UPSERT sobre la PK (ige, cuil) con las columnas de
+    COLUMNAS_POSTULANTES. `cuilautor` no se inserta ni se actualiza: en
+    altas nuevas queda NULL y en filas existentes se conserva el histórico
+    (columna de solo lectura; el dato vigente vive en ofertas.cuilautor).
 
     Returns:
         str: Sentencia SQL preparada con placeholders
@@ -366,11 +368,17 @@ def get_insert_postulantes_sql() -> str:
     Example:
         >>> sql = get_insert_postulantes_sql()
         >>> print(sql)
-        INSERT OR REPLACE INTO postulantes (ige, cuil, ...) VALUES (?, ?, ...)
+        INSERT INTO postulantes (ige, cuil, ...) VALUES (?, ?, ...) ON CONFLICT(ige, cuil) DO UPDATE SET ...
     """
     placeholders: str = ", ".join(["?"] * len(COLUMNAS_POSTULANTES))
     columns: str = ", ".join(COLUMNAS_POSTULANTES)
-    return f"INSERT OR REPLACE INTO postulantes ({columns}) VALUES ({placeholders})"
+    actualizables: str = ", ".join(
+        f"{col}=excluded.{col}" for col in COLUMNAS_POSTULANTES if col not in ("ige", "cuil")
+    )
+    return (
+        f"INSERT INTO postulantes ({columns}) VALUES ({placeholders}) "
+        f"ON CONFLICT(ige, cuil) DO UPDATE SET {actualizables}"
+    )
 
 
 def get_create_indexes_sql() -> list[str]:

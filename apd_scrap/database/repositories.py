@@ -641,13 +641,12 @@ class PostulanteRepository(LoggerMixin):
         ige: Optional[int] = None,
     ) -> int:
         """
-        Guarda o reemplaza postulantes en la base de datos.
+        Guarda o actualiza postulantes en la base de datos.
 
-        Este metodo inserta o reemplaza postulantes en la tabla 'postulantes'
-        usando INSERT OR REPLACE con batch insert para mejor rendimiento.
-        La PK interna es un id autoincremental, pero la unicidad de una
-        postulacion la define (ige, cuil, idpostulacion): si se repite la
-        consulta con la misma combinacion, se pisan los registros.
+        Este metodo hace UPSERT en la tabla 'postulantes' por la PK
+        (ige, cuil) con batch insert para mejor rendimiento. En altas nuevas
+        no se escribe 'cuilautor' (queda NULL); en filas existentes se
+        conserva su valor historico porque la columna queda fuera del SET.
         Adicionalmente, si algun postulante trae designado='S', se
         sincroniza el ganador en la fila correspondiente de 'ofertas'
         (cuil_ganador, nombre_ganador, puntaje_ganador).

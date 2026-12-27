@@ -1,7 +1,7 @@
 # normalizacion-fase3 — Fase 3 de normalización de BD (columnas muertas)
 
 Definición detallada de la fase 3 de `docs/BACKLOG_NORMALIZACION.md` según
-las decisiones registradas por el usuario el 2026-12-27. Estado: **definida, en espera** — decisión 2026-12-27: no se implementa ahora; se retoma cuando el usuario lo indique.
+las decisiones registradas por el usuario el 2026-12-27. Estado: **implementada** (T1-T6; ver L4).
 
 ## Decisiones de alcance (2026-12-27)
 
@@ -89,3 +89,4 @@ FROM postulantes;
 - L1 (usuario, 2026-12-27): decisiones de fase 3: `observaciones` «mantener como está, aveces tiene dato importante.»; `idsuna` «Mantener tal como está»; `cuilautor` en `postulantes` «Dejar de escribir y conservar histórico».
 - L2 (usuario, 2026-12-27): «avance con la definicion detallada del plan» — se documenta esta especificación sin implementar código todavía.
 - L3 (usuario, 2026-12-27): definiciones adicionales: no implementar la fase 3 ahora; destino final de `postulantes.cuilautor` = eliminar con migración y backup tras validar cobertura; reporte programado sigue con `-d merlo` y chat único; scheduler Etapa 3 = homeserver systemd + CI en PRs.
+- L4 (implementación, rama `fix/normalizacion-fase3`): T1-T6 implementadas. Test-first en `tests/test_fase3_normalizacion.py`: RED con 5 fallos en S2/S3 (`cuilautor` se escribía en altas nuevas y se pisaba al re-guardar) y 3 regresiones S1 en verde; GREEN tras cambiar `get_insert_postulantes_sql()` a UPSERT sobre `(ige, cuil)` sin `cuilautor` en INSERT/SET y quitarlo de `COLUMNAS_POSTULANTES` (columna conservada en el DDL). Documentada la consulta SQL de auditoría en `docs/BACKLOG_NORMALIZACION.md` y `docs/IMPLEMENTACION_NORMALIZACION.md`. Sin cambios en `scripts/migrar_normalizacion.py` ni en la escritura dual.

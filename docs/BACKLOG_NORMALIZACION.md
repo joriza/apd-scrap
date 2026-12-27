@@ -1,9 +1,9 @@
 # Backlog: Normalización de la tabla `postulantes`
 
-> Estado (2026-12-27): **fases 0-2 + migración implementadas** (ver
-> docs/IMPLEMENTACION_NORMALIZACION.md y odd/tasks/normalizacion-bd.md).
-> Pendientes: Fase 3 (decisiones registradas; implementación pendiente) y Fase 4
-> (FKs/constraints, tras verificar 1-3 en producción).
+> Estado (2026-12-27): **fases 0-3 + migración implementadas** (ver
+> docs/IMPLEMENTACION_NORMALIZACION.md, odd/tasks/normalizacion-bd.md y
+> odd/tasks/normalizacion-fase3.md). Pendiente: Fase 4 (FKs/constraints, tras
+> verificar 1-3 en producción).
 
 Registrado: 2026-12-21 (análisis pedido por el usuario; **corregir a futuro**,
 no urgente — la tabla actual funciona y el uso principal, consulta por oferta,
@@ -135,7 +135,22 @@ con backup previo (`main.py --backup`).
 > Definición detallada y tareas: `odd/tasks/normalizacion-fase3.md` (T1-T6).
 - Impacto: MEDIO | Beneficio: MEDIO | Fricción: BAJA
 - `observaciones` (73% vacío), `idsuna` (50%): **decisión 2026-12-27: se mantienen como están** (`observaciones` a veces tiene dato importante; `idsuna` también se conserva y sigue escribiéndose).
-- `cuilautor` en `postulantes` (ya está en `ofertas`): **decisión 2026-12-27: dejar de escribirlo en `postulantes` y conservar la columna histórica**; validar cobertura contra `ofertas.cuilautor` antes de evaluar eliminarla. Implementación pendiente.
+- `cuilautor` en `postulantes` (ya está en `ofertas`): **decisión 2026-12-27: dejar de escribirlo en `postulantes` y conservar la columna histórica**; validar cobertura contra `ofertas.cuilautor` antes de evaluar eliminarla. **Implementado**: `save_postulantes` hace UPSERT sin tocar `cuilautor` (altas nuevas quedan con `NULL`; filas existentes conservan el histórico); la columna sigue en el DDL y no hay migración destructiva. Validación previa a una futura eliminación (no se ejecuta en esta fase):
+
+```sql
+-- Filas con histórico en postulantes que no tendrían respaldo en ofertas
+SELECT COUNT(*)
+FROM postulantes p
+JOIN ofertas o ON o.ige = p.ige
+WHERE p.cuilautor IS NOT NULL
+  AND TRIM(p.cuilautor) <> ''
+  AND (o.cuilautor IS NULL OR TRIM(o.cuilautor) <> TRIM(p.cuilautor));
+
+-- Cobertura de la columna histórica
+SELECT COUNT(*) AS total,
+       SUM(CASE WHEN cuilautor IS NOT NULL AND TRIM(cuilautor) <> '' THEN 1 ELSE 0 END) AS con_dato
+FROM postulantes;
+```
 
 ## Fase 4 — FKs reales y constraints (cierre)
 - Impacto: MEDIO | Beneficio: ALTO a largo plazo | Fricción: ALTA
