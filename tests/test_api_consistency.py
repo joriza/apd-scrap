@@ -57,6 +57,17 @@ class TestEstructura:
         with pytest.raises(FetchError):
             scraper.fetch_all_records("MERLO")
 
+    def test_numfound_cero_tras_total_positivo_es_error(self, monkeypatch):
+        scraper = APDScraper()
+        monkeypatch.setattr(scraper, "get_total_records", lambda *a, **k: 5)
+        monkeypatch.setattr(
+            scraper,
+            "_fetch_data",
+            lambda params, url_override=None: {"response": {"numFound": 0, "docs": []}},
+        )
+        with pytest.raises(ApiConsistencyError):
+            scraper.fetch_all_records("MERLO")
+
 
 class TestCeroAmplio:
     def test_contradicho_por_distrito(self, monkeypatch):

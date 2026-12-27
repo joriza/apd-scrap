@@ -502,7 +502,12 @@ class APDScraper(LoggerMixin):
             distrito, rows=total, estado=estado, ige_minimo=ige_minimo
         )
         data = self._fetch_data(params)
-        _resp, _num, docs = self._validar_respuesta_solr(data, require_docs=True)
+        _resp, num, docs = self._validar_respuesta_solr(data, require_docs=True)
+        if num == 0:
+            raise ApiConsistencyError(
+                f"El conteo inicial para {distrito} fue {total} pero la consulta "
+                "masiva devolvió numFound=0"
+            )
 
         if data:
             num_docs = len(docs)
