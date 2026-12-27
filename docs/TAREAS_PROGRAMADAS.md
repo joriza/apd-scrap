@@ -35,6 +35,20 @@ Ambos reportes diarios mandan el mismo PDF por Telegram (Merlo, Publicadas,
 elegibles con tus incumbencias). Es redundancia intencional: si el cron de
 GitHub se confirma confiable, se puede pausar la tarea de Windows (ver abajo).
 
+## Detección de API caída vs. cero real
+
+- Respuesta HTTP no-JSON, body vacío o estructura inválida → `FetchError`.
+- Cero amplio de ofertas (`numFound: 0`, sin `ige_minimo`) → se corrobora con
+  facetas Solr `rows=0` de distrito, área (`descripcionarea` scoped al distrito)
+  y provincia. Si alguna contradice o falla → `ApiConsistencyError`.
+- En modo lectura, `FetchError`/`ApiConsistencyError` reintentan según
+  `lectura.reintentos_corrida_min` y, al agotar, avisan por Telegram
+  "API no respondió".
+- Solo si las tres vistas dan cero consistente se acepta como vacío real; se
+  notifica con un mensaje distinto ("cero consistente") para que quede visible.
+- En ingesta (`pipeline_run`), una anomalía aborta antes de guardar JSON/BD o
+  cambiar estados. El modo incremental (`ige_minimo`) puede dar cero normal.
+
 ## 1. Reporte diario local (Windows)
 
 Tarea: **"APD reporte diario local"**, script `scripts/reporte_diario.bat`.

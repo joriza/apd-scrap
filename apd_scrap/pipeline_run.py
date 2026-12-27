@@ -9,7 +9,7 @@ import requests
 
 from apd_scrap.database.connection import DatabaseConnection
 from apd_scrap.database.repositories import OfertaRepository
-from apd_scrap.exceptions import APDScrapError
+from apd_scrap.exceptions import APDScrapError, FetchError
 from apd_scrap.exporters.excel_exporter import ExcelExporter
 from apd_scrap.pipeline_core import CoreMixin, _NullContext, iges_con_cambio_estado
 from apd_scrap.scrapers.apd_scraper import APDScraper
@@ -128,6 +128,9 @@ class RunMixin(CoreMixin):
                     if export_excel:
                         return self._export_to_excel(db, export_format, output_file)
 
+        except FetchError as e:
+            self.logger.critical(f"API de ofertas inválida o inconsistente: {e}")
+            return 1
         except requests.exceptions.RequestException as e:
             self.logger.critical(f"Error de red: {e}")
             return 1

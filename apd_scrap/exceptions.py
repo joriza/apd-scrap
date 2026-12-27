@@ -14,6 +14,10 @@ class FetchError(APDScrapError):
     """Fallo al obtener o decodificar datos de la API APD."""
 
 
+class ApiConsistencyError(FetchError):
+    """La API respondió algo válido en apariencia pero inconsistente o sospechoso."""
+
+
 class SchemaError(APDScrapError):
     """Fallo al inicializar el esquema o poblar catálogos de la base de datos."""
 

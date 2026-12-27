@@ -104,6 +104,21 @@ class Notificador:
         texto += " — el servicio sigue activo (sin ofertas Publicadas)"
         return self._enviar_texto(texto)
 
+    def vacio_global(self, distrito: str) -> bool:
+        """Vacío real corroborado (distrito + área + provincia en cero).
+
+        Es distinto de `api_caida` y de `sin_ofertas`: la API respondió con
+        JSON válido y las facetas de contraste también dieron cero, así que
+        se informa como dato real pero queda visible para revisión manual.
+        """
+        fecha = datetime.now().strftime("%Y-%m-%d")
+        texto = (
+            f"Ofertas APD — {fecha} {distrito}: la API confirmó 0 ofertas "
+            "activas y las facetas de distrito, área y provincia dieron cero "
+            "consistente. Servicio activo: sin ofertas Publicadas."
+        )
+        return self._enviar_texto(texto)
+
     def reporte_vacio(
         self, fecha_label: str, distrito: str, incumbencias: int, publicadas: int
     ) -> bool:

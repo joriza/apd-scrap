@@ -12,7 +12,7 @@ from typing import Any, Optional
 import requests
 
 from apd_scrap.config import Config
-from apd_scrap.exceptions import FetchError
+from apd_scrap.exceptions import ApiConsistencyError, FetchError
 from apd_scrap.utils.logging import LoggerMixin
 from apd_scrap.utils.rate_limiter import create_rate_limiter
 from apd_scrap.utils.retry import retry_with_backoff
@@ -126,6 +126,7 @@ class APDScraper(LoggerMixin):
         """
         self.config: Config = config or Config()
         self.session: requests.Session = session or self._create_session()
+        self._cero_cache: dict[tuple[str, Optional[str]], bool] = {}
         self.rate_limiter = create_rate_limiter("APD_MAIN")
         # Sesion legacy de postulantes: se crea lazily en la primera llamada
         # y se cierra en close() (H6: antes se creaba una por llamada sin cerrar).
@@ -200,10 +201,112 @@ class APDScraper(LoggerMixin):
             distrito, rows=1, estado=estado, ige_minimo=ige_minimo
         )
         data = self._fetch_data(params)
-
-        total = int(data.get("response", {}).get("numFound", 0))
+        _resp, total, _docs = self._validar_respuesta_solr(data)
+        if total == 0 and ige_minimo is None:
+            self._verificar_cero_amplio(distrito, estado)
         self.logger.debug(f"Total de registros encontrados: {total}")
         return total
+
+    @staticmethod
+    def _validar_respuesta_solr(
+        data: Any, *, require_docs: bool = False
+    ) -> tuple[dict[str, Any], int, list[Any]]:
+        """Valida la estructura mínima de una respuesta de ofertas de Solr."""
+        if not isinstance(data, dict):
+            raise FetchError("La respuesta de la API no es un objeto JSON")
+        resp = data.get("response")
+        if not isinstance(resp, dict):
+            raise FetchError("La respuesta de la API no trae 'response'")
+        num = resp.get("numFound")
+        if not isinstance(num, int) or isinstance(num, bool) or num < 0:
+            raise FetchError("La respuesta de la API no trae 'numFound' entero válido")
+        docs = resp.get("docs")
+        if not isinstance(docs, list):
+            raise FetchError("La respuesta de la API no trae 'response.docs' como lista")
+        if num > 0 and require_docs and not docs:
+            raise FetchError(
+                f"La API informó numFound={num} pero devolvió 0 documentos"
+            )
+        return resp, num, docs
+
+    @staticmethod
+    def _parse_faceta(data: Any, campo: str) -> dict[str, int]:
+        """Extrae y valida un mapa de conteos de faceta Solr (json.nl=map)."""
+        if not isinstance(data, dict):
+            raise FetchError("La respuesta de facetas no es un objeto JSON")
+        fc = data.get("facet_counts")
+        if not isinstance(fc, dict):
+            raise FetchError("La respuesta de facetas no trae 'facet_counts'")
+        ff = fc.get("facet_fields")
+        if not isinstance(ff, dict) or not isinstance(ff.get(campo), dict):
+            raise FetchError(f"La respuesta de facetas no trae el campo {campo!r}")
+        out: dict[str, int] = {}
+        for k, v in ff[campo].items():
+            try:
+                n = int(v)
+            except (TypeError, ValueError) as e:
+                raise FetchError(
+                    f"Conteo de faceta inválido para {k!r}: {v!r}"
+                ) from e
+            if n > 0:
+                out[str(k).upper()] = n
+        return out
+
+    def _fetch_faceta(self, campo: str, fq: Optional[str] = None) -> dict[str, int]:
+        """Consulta liviana rows=0 con una faceta; no se auto-valida contra facetas."""
+        params: dict[str, Any] = {
+            "q": "*:*",
+            "rows": 0,
+            "facet": "true",
+            "facet.field": campo,
+            "facet.limit": -1,
+            "facet.mincount": 1,
+            "json.nl": "map",
+            "wt": "json",
+        }
+        if fq:
+            params["fq"] = fq
+        return self._parse_faceta(self._fetch_data(params), campo)
+
+    def _verificar_cero_amplio(self, distrito: str, estado: Optional[str] = None) -> None:
+        """Corrobora un cero amplio con facetas de distrito/área/provincia.
+
+        Solo acepta el cero si las tres vistas son JSON válido y dan cero;
+        cualquier contradicción o respuesta inválida es falla de API.
+        """
+        dist = distrito.upper()
+        est = estado.lower() if estado else None
+        key = (dist, est)
+        if key in self._cero_cache:
+            return
+        fq_estado = f"estado:{est}" if est else None
+        por_distrito = self._fetch_faceta("descdistrito", fq=fq_estado)
+        fq_area = f"descdistrito:{dist}"
+        if est:
+            fq_area = f"{fq_area} AND estado:{est}"
+        por_area = self._fetch_faceta("descripcionarea", fq=fq_area)
+        contradicciones: list[str] = []
+        if por_distrito.get(dist, 0) > 0:
+            contradicciones.append(
+                f"faceta descdistrito informa {por_distrito[dist]} ofertas para {dist}"
+            )
+        total_provincia = sum(por_distrito.values())
+        if total_provincia > 0:
+            contradicciones.append(
+                f"faceta provincial (mismo filtro) informa {total_provincia} ofertas"
+            )
+        total_area = sum(por_area.values())
+        if total_area > 0:
+            contradicciones.append(
+                f"faceta descripcionarea de {dist} informa {total_area} ofertas"
+            )
+        if contradicciones:
+            detalle = "; ".join(contradicciones)
+            raise ApiConsistencyError(
+                f"La API devolvió 0 ofertas para {dist} pero la corroboración "
+                f"la contradice: {detalle}"
+            )
+        self._cero_cache[key] = True
 
     def fetch_faceta_distritos(self, estado: Optional[str] = None) -> dict[str, int]:
         """Conteo de ofertas por distrito vía faceta Solr (Fase 2, S4).
@@ -232,7 +335,7 @@ class APDScraper(LoggerMixin):
         if estado:
             params["fq"] = f"estado:{estado.lower()}"
         data = self._fetch_data(params)
-        campos = data.get("facet_counts", {}).get("facet_fields", {}).get("descdistrito", {})
+        campos = self._parse_faceta(data, "descdistrito")
         conteos = {str(k).upper(): int(v) for k, v in campos.items() if int(v) > 0}
         self.logger.debug("Faceta por distrito (%s): %d distritos", estado, len(conteos))
         return conteos
@@ -258,8 +361,8 @@ class APDScraper(LoggerMixin):
         params = self.config.get_api_query_params(distrito, rows=rows, estado=estado)
         params["start"] = start
         data = self._fetch_data(params)
-        resp = data.get("response", {})
-        return int(resp.get("numFound", 0)), resp.get("docs", [])
+        resp, num, docs = self._validar_respuesta_solr(data)
+        return num, docs
 
     @staticmethod
     def _enc_idop(iddetalles: Iterable[int]) -> str:
@@ -330,10 +433,23 @@ class APDScraper(LoggerMixin):
             lote = ids[i : i + CHECK_OFFER_LOTE]
             data = self._fetch_check_offer_lote(url, {"idop": self._enc_idop(lote)})
             if isinstance(data, list):
+                if lote and data and all(self._check_offer_vacio(x) for x in data):
+                    raise ApiConsistencyError(
+                        "check/offer devolvió entradas vacías para ids solicitados"
+                    )
                 resultado.extend(data)
             else:
                 self.logger.warning("check/offer devolvió una respuesta inesperada para un lote")
         return resultado
+
+    @staticmethod
+    def _check_offer_vacio(item: Any) -> bool:
+        if not isinstance(item, dict):
+            return False
+        return (
+            not str(item.get("iddetalle") or "").strip()
+            and not str(item.get("estado") or "").strip()
+        )
 
     def fetch_all_records(
         self,
@@ -386,9 +502,10 @@ class APDScraper(LoggerMixin):
             distrito, rows=total, estado=estado, ige_minimo=ige_minimo
         )
         data = self._fetch_data(params)
+        _resp, _num, docs = self._validar_respuesta_solr(data, require_docs=True)
 
         if data:
-            num_docs = len(data.get("response", {}).get("docs", []))
+            num_docs = len(docs)
             self.logger.debug(f"Se obtuvieron {num_docs} documentos de {total} esperados")
 
         return data  # type: ignore[no-any-return]

@@ -9,6 +9,7 @@ import pytest
 import requests
 
 from apd_scrap.config import Config
+from apd_scrap.exceptions import FetchError
 from apd_scrap.scrapers.apd_scraper import APDScraper
 from apd_scrap.utils.retry import RetryError
 
@@ -63,7 +64,7 @@ class TestAPDScraper:
     @patch("apd_scrap.scrapers.apd_scraper.APDScraper._fetch_data")
     def test_get_total_records(self, mock_fetch, scraper):
         """Verifica que get_total_records retorne el conteo."""
-        mock_fetch.return_value = {"response": {"numFound": 100}}
+        mock_fetch.return_value = {"response": {"numFound": 100, "docs": []}}
 
         result = scraper.get_total_records("MERLO")
 
@@ -71,28 +72,26 @@ class TestAPDScraper:
 
     @patch("apd_scrap.scrapers.apd_scraper.APDScraper._fetch_data")
     def test_get_total_records_sin_numfound(self, mock_fetch, scraper):
-        """get_total_records devuelve 0 cuando la respuesta no trae numFound."""
+        """get_total_records rechaza respuestas sin numFound (S2)."""
         mock_fetch.return_value = {"response": {}}
 
-        result = scraper.get_total_records("MERLO")
-
-        assert result == 0
+        with pytest.raises(FetchError):
+            scraper.get_total_records("MERLO")
 
     @patch("apd_scrap.scrapers.apd_scraper.APDScraper._fetch_data")
     def test_get_total_records_sin_response(self, mock_fetch, scraper):
-        """Verifica get_total_records sin campo response."""
+        """get_total_records rechaza respuestas sin response (S2)."""
         mock_fetch.return_value = {}
 
-        result = scraper.get_total_records("MERLO")
-
-        assert result == 0
+        with pytest.raises(FetchError):
+            scraper.get_total_records("MERLO")
 
     @patch("apd_scrap.scrapers.apd_scraper.APDScraper.get_total_records")
     @patch("apd_scrap.scrapers.apd_scraper.APDScraper._fetch_data")
     def test_fetch_all_records(self, mock_fetch, mock_get_total, scraper):
         """Verifica fetch_all_records."""
         mock_get_total.return_value = 100
-        mock_fetch.return_value = {"response": {"docs": []}}
+        mock_fetch.return_value = {"response": {"numFound": 100, "docs": [{"ige": 1}]}}
 
         result = scraper.fetch_all_records("MERLO")
 
@@ -180,7 +179,7 @@ class TestAPDScraper:
     @patch("apd_scrap.scrapers.apd_scraper.APDScraper._fetch_data")
     def test_obtiene_parametros_correctos(self, mock_fetch, scraper):
         """Verifica que se usen los parámetros correctos."""
-        mock_fetch.return_value = {"response": {"numFound": 10}}
+        mock_fetch.return_value = {"response": {"numFound": 10, "docs": []}}
 
         scraper.get_total_records("MORENO")
 

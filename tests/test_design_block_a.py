@@ -475,6 +475,9 @@ def test_a10_pipeline_inyecta_fabrica_de_notificador():
         def sin_ofertas(self, distrito):
             return True
 
+        def vacio_global(self, distrito):
+            return True
+
     scraper = MagicMock()
     scraper.fetch_all_records.return_value = None
     scraper.__enter__ = MagicMock(return_value=scraper)

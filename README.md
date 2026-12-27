@@ -359,6 +359,7 @@ with DatabaseConnection() as db:
 - **Qué hace**: trae de la API únicamente las ofertas con estado Publicadas (filtro server-side `estado:publicada`), corre el embudo en memoria, genera el PDF y — con `--enviar` — lo manda por Telegram al chat del docente.
 - **Qué NO hace**: no persiste ni la BD ni JSON/Excel (corrida stateless); la trazabilidad queda solo en el log de la corrida.
 - **Uso pensado para GitHub Actions**: cron diario a las 23:00 AR (02:00 UTC), credenciales en Secrets `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID`. Ver `.github/workflows/reporte-diario.yml`.
+- **Detección de API caída vs. cero real**: una respuesta vacía o no-JSON es `FetchError`; un cero amplio (`numFound: 0` sin `ige_minimo`) se corrobora con facetas `rows=0` de distrito, área y provincia. Si alguna contradice o falla, se eleva `ApiConsistencyError`, se reintenta la corrida y se avisa "API no respondió" por Telegram. Solo si las tres vistas dan cero consistente se acepta como vacío real, con mensaje distinto ("cero consistente") para que quede visible. Las consultas acotadas (`ige_minimo`) pueden dar cero sin corroboración.
 - La BD `apd.db` es exclusivamente local: no se versiona ni se usa en el runner.
 
 ### Formato del archivo Excel

@@ -133,10 +133,11 @@ class TestRunLectura:
         assert len(enviados) == 1
         texto, chat = enviados[0]
         assert chat == 942975546
-        # mismo formato de copete, con 0 Publicadas, y señal de latido
+        # vacío global corroborado: mensaje distinto de API caída/latido
         assert texto.startswith("Ofertas APD —")
-        assert "0 Publicadas" in texto
-        assert "servicio sigue activo" in texto
+        assert "0 ofertas" in texto
+        assert "cero consistente" in texto
+        assert "API no respondió" not in texto
 
     def test_lectura_sin_ofertas_con_enviar_fallido_retorna_1(self, monkeypatch):
         """Sin ofertas y envío de latido fallido → código 1."""
