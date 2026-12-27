@@ -11,11 +11,12 @@ Cierre del hallazgo B8 de `docs/DISENO_BLOQUE_B.md`: sesión de
 
 ## Tasks
 
-- T1 [S1] Cerrar `_check_offer_session` en `close()`
-- T2 [S2] Documentar contrato fail-soft en docstring
-- T3 [S3] Tests de cierre de sesión y contrato `None`
+- T1 [S1] Cerrar `_check_offer_session` en `close()` → commit d2603e4
+- T2 [S2] Documentar contrato fail-soft en docstring → commit d2603e4
+- T3 [S3] Tests de cierre de sesión y contrato `None` → commit d2603e4
 
 ## Log
 
 - L1 (usuario, verbatim): «ya está completa la etapa 1? continúe en una nueva rama la siguente etapa»
 - L2: Exploración de `docs/DISENO_BLOQUE_B.md` B8 con evidencia: catch fail-soft en `apd_scrap/scrapers/apd_scraper.py:761-765`; `close()` en `:633-658` no cierra `_check_offer_session` (creada en `:379-393`). B2 queda para rama aparte.
+- L3: Implementado por worker y verificado en parent: S1-S3 cubiertos; focused 6 passed, suite completa (sin test de red) 695 passed. Commit `d2603e4`.
