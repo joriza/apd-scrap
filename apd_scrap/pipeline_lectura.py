@@ -122,7 +122,12 @@ class LecturaMixin(CoreMixin):
                 return self._correr_lectura(distrito, enviar)
             except (requests.exceptions.RequestException, RetryError, FetchError) as e:
                 if intento == intentos:
-                    self.logger.critical("La API no respondió tras %d corridas: %s", intentos, e)
+                    self.logger.critical(
+                        "La API no respondió tras %d corrida%s: %s",
+                        intentos,
+                        "" if intentos == 1 else "s",
+                        e,
+                    )
                     return self._avisar_api_caida(distrito, enviar)
                 espera = esperas[intento - 1]
                 self.logger.warning(

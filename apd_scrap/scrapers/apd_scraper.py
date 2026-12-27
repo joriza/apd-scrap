@@ -562,6 +562,10 @@ class APDScraper(LoggerMixin):
             if isinstance(status, int) and status != 200:
                 raise FetchError(f"La API respondió HTTP {status}")
 
+            if not getattr(response, "content", b""):
+                self.logger.error("La API devolvió una respuesta vacía (0 bytes)")
+                raise FetchError("La API devolvió una respuesta vacía (0 bytes)")
+
             try:
                 # Decodificación desde content con tolerancia de charset:
                 # la API manda cp1252 sin charset y response.json() produce

@@ -41,7 +41,7 @@ class TestEstructura:
         session.get.return_value = resp
         scraper = APDScraper(session=session)
 
-        with pytest.raises(FetchError):
+        with pytest.raises(FetchError, match="vacía"):
             scraper._fetch_data({})
 
     def test_respuesta_no_dict_es_fetch_error(self, monkeypatch):
