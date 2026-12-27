@@ -32,14 +32,17 @@ from typing import Any, cast
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-DB_PATH = ROOT / "data" / "apd.db"
 
 
 class FakeScraperFecha:
     """Scraper fake: ofertas de la BD activas en `fecha` como Publicadas."""
 
-    def __init__(self, fecha: str, db_path: str | Path = DB_PATH) -> None:
+    def __init__(self, fecha: str, db_path: str | Path | None = None) -> None:
         self.fecha = fecha  # YYYY-MM-DD
+        if db_path is None:
+            from apd_scrap.config import resolve_db_path
+
+            db_path = resolve_db_path()
         self.db_path = Path(db_path)
         self.con = sqlite3.connect(self.db_path)
         self.con.row_factory = sqlite3.Row
@@ -109,7 +112,11 @@ def main() -> int:
         help="Nombre parcial o slug (repetible); default: todos los activos",
     )
     ap.add_argument("--no-enviar", action="store_true", help="No enviar por Telegram")
-    ap.add_argument("--db", default=str(DB_PATH), help="Ruta de la BD (default: data/apd.db)")
+    ap.add_argument(
+        "--db",
+        default=None,
+        help="Ruta de la BD (default: la resuelta por Config, data/apd.db)",
+    )
     args = ap.parse_args()
 
     from apd_scrap.config import Config
@@ -141,7 +148,7 @@ def main() -> int:
 
     pipeline = ScrapingPipeline(
         logger=logger,
-        scraper=cast("Any", FakeScraperFecha(args.fecha, db_path=args.db)),
+        scraper=cast("Any", FakeScraperFecha(args.fecha, db_path=args.db or config.DB_PATH)),
     )
     return pipeline.run_lectura_docentes(docentes, enviar=not args.no_enviar)
 

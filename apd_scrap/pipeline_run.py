@@ -155,7 +155,7 @@ class RunMixin(CoreMixin):
     ) -> int:
         """Exporta los datos a Excel usando la conexión ya abierta."""
         self.logger.info("Iniciando exportación a Excel...")
-        excel_exporter = ExcelExporter(db)
+        excel_exporter = ExcelExporter(db, config=self.config)
         excel_path = excel_exporter.export_data(export_type=export_format, output_path=output_file)
         self.logger.info(f"Exportación a Excel completada: {excel_path}")
         return 0

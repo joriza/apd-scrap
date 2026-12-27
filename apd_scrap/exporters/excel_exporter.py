@@ -9,6 +9,7 @@ manejo de grandes volúmenes de datos.
 import logging
 import os
 import re
+import sqlite3
 from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
@@ -17,6 +18,8 @@ from typing import Any, Optional, Protocol
 from openpyxl import Workbook
 from openpyxl.worksheet.table import Table, TableStyleInfo
 
+from apd_scrap.config import Config
+from apd_scrap.database.schema import COLUMNAS, COLUMNAS_POSTULANTES
 from apd_scrap.exceptions import ExportError
 from apd_scrap.version import version_texto
 
@@ -76,19 +79,42 @@ class ExcelExporter:
     paginación para grandes volúmenes, formateo profesional y validación.
     """
 
-    def __init__(self, db_connection: ExportSource):
+    def __init__(
+        self,
+        db_connection: ExportSource,
+        config: Optional[Config] = None,
+        batch_size: Optional[int] = None,
+        output_dir: Optional[str] = None,
+    ):
         """
         Inicializa el exportador de Excel.
 
         Args:
             db_connection: Conexión a la base de datos
+            config: Configuración de la aplicación; si None se usa Config().
+            batch_size: Tamaño de lote opcional; prevalece sobre config.
+            output_dir: Directorio de salida opcional; prevalece sobre config.
         """
         self.db = db_connection
         self.logger = logging.getLogger(__name__)
         self.formatter = ExcelFormatter()
+        self.config = config or Config()
 
-        # Configuración de paginación
-        self.batch_size = 10000
+        # Configuración de paginación y salida derivadas de Config.
+        self.batch_size = int(
+            batch_size
+            if batch_size is not None
+            else self.config.get("database.batch_size", 1000)
+        )
+        self.output_dir = str(
+            output_dir
+            if output_dir is not None
+            else (self.config.get("output.directory", ".") or ".")
+        )
+        self._column_counts: dict[str, int] = {
+            "ofertas": len(COLUMNAS),
+            "postulantes": len(COLUMNAS_POSTULANTES),
+        }
 
     def export_data(self, export_type: str = "ofertas", output_path: Optional[str] = None) -> str:
         """
@@ -106,7 +132,7 @@ class ExcelExporter:
         """
         try:
             # Validar parámetros
-            self._validate_export_params(export_type, output_path)
+            self._validate_export_params(export_type)
 
             # Determinar ruta de salida
             output_path = self._get_output_path(output_path, export_type)
@@ -142,11 +168,11 @@ class ExcelExporter:
 
         except ExportError:
             raise
-        except Exception as e:
+        except (OSError, sqlite3.Error, ValueError) as e:
             self.logger.error(f"Error durante exportación: {str(e)}")
             raise ExportError(f"Falló la exportación: {str(e)}") from e
 
-    def _validate_export_params(self, export_type: str, output_path: Optional[str]) -> None:
+    def _validate_export_params(self, export_type: str) -> None:
         """Valida los parámetros de exportación."""
         valid_types = ["ofertas", "postulantes", "both"]
         if export_type not in valid_types:
@@ -175,9 +201,9 @@ class ExcelExporter:
             new_name = f"{path.stem}_{timestamp}{path.suffix}"
             return str(path.with_name(new_name))
 
-        # Nombre autogenerado en el directorio actual
+        # Nombre autogenerado en el directorio configurado
         filename = f"export_{export_type}_{timestamp}.xlsx"
-        return str(Path.cwd() / filename)
+        return str(Path(self.output_dir) / filename)
 
     def _validate_export_safety(self, output_path: str) -> None:
         """Valida condiciones de seguridad para la exportación."""
@@ -262,6 +288,7 @@ class ExcelExporter:
             # Escribir encabezados desde el primer lote
             if not headers_written:
                 headers = list(batch[0].keys())
+                self._column_counts[table_key] = len(headers)
                 self._create_headers(sheet, headers)
                 headers_written = True
                 current_row = 2  # Los datos empiezan en la fila 2
@@ -339,8 +366,8 @@ class ExcelExporter:
             ["Versión APD-Scrap", version_texto()],
             ["Base de Datos", "SQLite"],
             ["", ""],
-            ["Columnas Tabla Ofertas", 55],
-            ["Columnas Tabla Postulantes", 21],
+            ["Columnas Tabla Ofertas", self._column_counts["ofertas"]],
+            ["Columnas Tabla Postulantes", self._column_counts["postulantes"]],
             ["", ""],
             [
                 "Notas",

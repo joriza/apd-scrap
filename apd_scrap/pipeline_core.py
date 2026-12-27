@@ -3,40 +3,19 @@
 import logging
 import sqlite3
 import time
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Optional, cast
 
 import requests
 
 from apd_scrap.config import Config
-from apd_scrap.exceptions import FetchError
+from apd_scrap.dominio import iges_con_cambio_estado  # noqa: F401 - reexport
+from apd_scrap.exceptions import ConfigError, FetchError
 from apd_scrap.notificador import Notificador
 from apd_scrap.scrapers.apd_scraper import APDScraper
 from apd_scrap.utils.guardia_corrida import GuardiaCorrida
 from apd_scrap.utils.retry import RetryError
-
-
-def iges_con_cambio_estado(
-    previos: Mapping[int, str], docs: Iterable[Mapping[str, Any]]
-) -> list[int]:
-    """
-    Devuelve los IGE de ofertas que cambiaron de estado en este refresco.
-
-    Solo cuenta ofertas que ya existían en `previos` (snapshot del estado
-    vigente tomado antes de guardar); las nuevas no son un cambio. El
-    resultado va ordenado por ige y sin duplicados.
-    """
-    cambiados: set[int] = set()
-    for doc in docs:
-        ige = doc.get("ige")
-        estado = doc.get("estado")
-        if not ige or not estado:
-            continue
-        anterior = previos.get(int(ige))
-        if anterior is not None and anterior != estado:
-            cambiados.add(int(ige))
-    return sorted(cambiados)
 
 
 class CoreMixin:
@@ -133,8 +112,12 @@ class CoreMixin:
         """
         try:
             return [m * 60 for m in self.config.LECTURA_REINTENTOS_CORRIDA_MIN]
-        except Exception:  # noqa: BLE001 - sin config disponible: valores por defecto
-            self.logger.warning("Config no disponible: uso esperas de corrida por defecto")
+        except (AttributeError, KeyError, TypeError, ValueError, ConfigError) as e:
+            self.logger.warning(
+                "Config de esperas de corrida no disponible (%s): uso valores por defecto",
+                e,
+                exc_info=True,
+            )
             return [5.0 * 60, 15.0 * 60, 30.0 * 60]
 
     def _correr_con_reintentos(

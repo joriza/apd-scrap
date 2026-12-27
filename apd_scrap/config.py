@@ -38,6 +38,9 @@ except ImportError:  # pragma: no cover - degradación controlada
     DOTENV_AVAILABLE = False
 
 
+DEFAULT_DB_PATH = "data/apd.db"
+
+
 class Config:
     """
     Gestiona la configuración del sistema.
@@ -58,7 +61,7 @@ class Config:
         },
         # Database Configuration
         "database": {
-            "path": "data/apd.db",
+            "path": DEFAULT_DB_PATH,
             "batch_size": 1000,
         },
         # Logging Configuration
@@ -96,6 +99,7 @@ class Config:
         "traslados_activos": False,
         "max_duracion_corrida_min": 120,
         "oblea_anio": 2026,
+        "oblea_dir": "docentes/obleas",
     }
 
     def __init__(self, config_path: Optional[str] = None, env_path: Optional[str] = None):
@@ -171,7 +175,7 @@ class Config:
                 self._expose_attributes()
 
         except Exception as e:
-            raise ConfigError(f"Error al cargar configuración desde {config_path}: {e}")
+            raise ConfigError(f"Error al cargar configuración desde {config_path}: {e}") from e
 
     def _override_with_env(self) -> None:
         """Sobrescribe configuración con variables de entorno."""
@@ -221,6 +225,10 @@ class Config:
         # Output Configuration
         if os.getenv("APD_OUTPUT_DIR"):
             self._config["output"]["directory"] = os.getenv("APD_OUTPUT_DIR")
+
+        # Ruta base de artefactos de oblea
+        if (oblea_dir := env("APD_OBLEA_DIR")) is not None:
+            self._config["oblea_dir"] = oblea_dir
 
         # Environment
         if os.getenv("APD_ENVIRONMENT"):
@@ -282,6 +290,9 @@ class Config:
 
         # Output Configuration
         self.OUTPUT_DIR = self._config["output"]["directory"]
+
+        # Ruta base de artefactos de oblea
+        self.OBLEA_DIR = self._config["oblea_dir"]
 
         # SSL Configuration
         self.CIPHERS = self._config["ssl"]["ciphers"]
@@ -462,3 +473,13 @@ class Config:
     def __repr__(self) -> str:
         """Representación de la configuración."""
         return f"Config(environment={self.ENVIRONMENT}, api_timeout={self.API_TIMEOUT})"
+
+
+def resolve_db_path(cli_path: str | None = None) -> str:
+    """Resuelve la ruta de la BD: override explícito o `Config` (YAML/ENV/default).
+
+    Único punto de resolución para DatabaseConnection, validador, backup y scripts.
+    """
+    if cli_path:
+        return cli_path
+    return str(Config().get("database.path", DEFAULT_DB_PATH))

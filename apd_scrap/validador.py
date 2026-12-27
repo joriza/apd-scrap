@@ -17,7 +17,7 @@ Verificabilidad en dos niveles (decisión 2026-12-21):
 - ige >= umbral pero sin filas en postulantes: hueco individual de la API
   -> NO_VERIFICABLE (lista de trabajo, no error).
 
-Uso: python -m apd_scrap.validador [-d MERLO] [--db apd.db]
+Uso: python -m apd_scrap.validador [-d MERLO] [--db data/apd.db]
 """
 
 import argparse
@@ -25,6 +25,10 @@ import json
 import logging
 import sqlite3
 from typing import Any
+
+from apd_scrap.database.connection import DatabaseConnection
+from apd_scrap.database.repositories import OfertaRepository
+from apd_scrap.exceptions import DatabaseError
 
 logger = logging.getLogger("apd_scrap.validador")
 
@@ -41,16 +45,25 @@ REGLAS: dict[str, tuple[int, int]] = {
 ESTADOS_SIN_REGLA = {"Anulada", "Cerrada"}
 
 
-def clasificar(con: sqlite3.Connection, ige: int, estado: str) -> tuple[str, str]:
-    """Clasifica una oferta: (clase, detalle).
+class _ConexionAdapter:
+    """Adapta una sqlite3.Connection cruda al contrato DatabaseLike."""
 
-    Clases: OK, ERROR, REVISAR, NO_VERIFICABLE.
-    """
-    row = con.execute(
-        "SELECT count(*), coalesce(sum(designado='S'), 0) FROM postulantes WHERE ige=?", (ige,)
-    ).fetchone()
-    n_postulantes, n_designados = int(row[0] or 0), int(row[1] or 0)
+    def __init__(self, con: sqlite3.Connection) -> None:
+        self._con = con
 
+    def connect(self) -> sqlite3.Connection:
+        return self._con
+
+
+def _repositorio(con: Any) -> OfertaRepository:
+    if isinstance(con, sqlite3.Connection):
+        return OfertaRepository(_ConexionAdapter(con))
+    if hasattr(con, "connect"):
+        return OfertaRepository(con)
+    return OfertaRepository(_ConexionAdapter(con))
+
+
+def _clasificar(ige: int, estado: str, n_postulantes: int, n_designados: int) -> tuple[str, str]:
     if estado in ESTADOS_SIN_REGLA:
         return "OK", "sin regla (anulada)" if estado == "Anulada" else "sin regla (cerrada)"
     if estado not in REGLAS:
@@ -71,11 +84,22 @@ def clasificar(con: sqlite3.Connection, ige: int, estado: str) -> tuple[str, str
     return "OK", f"{n_designados} designado" if n_designados else "sin designados"
 
 
-def auditar(con: sqlite3.Connection, distrito: str | None = None) -> dict[str, Any]:
+def clasificar(con: Any, ige: int, estado: str) -> tuple[str, str]:
+    """Clasifica una oferta: (clase, detalle).
+
+    Acepta una ``DatabaseConnection`` (o equivalente con ``connect``) o una
+    ``sqlite3.Connection`` cruda por compatibilidad. Clases: OK, ERROR,
+    REVISAR, NO_VERIFICABLE.
+    """
+    n_postulantes, n_designados = _repositorio(con).get_conteo_postulantes(ige)
+    return _clasificar(ige, estado, n_postulantes, n_designados)
+
+
+def auditar(con: Any, distrito: str | None = None) -> dict[str, Any]:
     """Audita las ofertas clasificadas según sus reglas.
 
-    Con `distrito`, filtra en SQL por `descdistrito` (evita auditar toda la
-    tabla y descartar después).
+    Consulta todos los conteos en una sola operación agregada del repositorio
+    (sin N+1). Con `distrito`, filtra en SQL por `descdistrito`.
     """
     errores: list[dict[str, Any]] = []
     revisar: list[dict[str, Any]] = []
@@ -84,14 +108,9 @@ def auditar(con: sqlite3.Connection, distrito: str | None = None) -> dict[str, A
     ok = 0
     ok_iges: list[int] = []
 
-    if distrito:
-        filas = con.execute(
-            "SELECT ige, coalesce(estado,'') FROM ofertas WHERE descdistrito=?", (distrito,)
-        )
-    else:
-        filas = con.execute("SELECT ige, coalesce(estado,'') FROM ofertas")
-    for ige, estado in filas:
-        clase, detalle = clasificar(con, ige, estado)
+    filas = _repositorio(con).get_ofertas_con_conteo_postulantes(distrito)
+    for ige, estado, n_postulantes, n_designados in filas:
+        clase, detalle = _clasificar(ige, estado, n_postulantes, n_designados)
         if clase == "OK":
             ok += 1
             ok_iges.append(ige)
@@ -114,7 +133,7 @@ def auditar(con: sqlite3.Connection, distrito: str | None = None) -> dict[str, A
     }
 
 
-def auditar_filtrado(con: sqlite3.Connection, distrito: str) -> dict[str, Any]:
+def auditar_filtrado(con: Any, distrito: str) -> dict[str, Any]:
     """Audita solo las ofertas de un distrito (filtro en SQL).
 
     Mantiene la forma de salida previa del filtrado: sin `ok_iges`.
@@ -166,21 +185,28 @@ def main() -> int:
     parser = argparse.ArgumentParser(
         description="Validador de consistencia oferta↔designados (reglas 2026-12-21)"
     )
-    parser.add_argument("--db", default="apd.db", help="Ruta de la base de datos")
+    parser.add_argument(
+        "--db",
+        default=None,
+        help="Ruta de la base de datos (defecto: la resuelta por Config, data/apd.db)",
+    )
     parser.add_argument("-d", "--distrito", default=None, help="Filtrar por distrito")
     parser.add_argument("--json", action="store_true", help="Salida JSON completa")
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     log = logging.getLogger("apd_scrap.validador")
-    con = sqlite3.connect(args.db)
+    from apd_scrap.config import resolve_db_path
+
     try:
-        if args.distrito:
-            rep = auditar_filtrado(con, args.distrito.upper())
-        else:
-            rep = auditar(con)
-    finally:
-        con.close()
+        with DatabaseConnection(resolve_db_path(args.db)) as db:
+            if args.distrito:
+                rep = auditar_filtrado(db, args.distrito.upper())
+            else:
+                rep = auditar(db)
+    except DatabaseError as e:
+        log.error("Error de base de datos: %s", e)
+        return 1
 
     if args.json:
         log.info(json.dumps(rep, ensure_ascii=False, indent=2))
@@ -194,8 +220,8 @@ def main() -> int:
         len(rep["revisar"]),
         len(rep["no_verificables"]),
     )
-    for e in rep["errores"]:
-        log.info("  ERROR   %s  %s: %s", e["ige"], e["estado"], e["detalle"])
+    for err in rep["errores"]:
+        log.info("  ERROR   %s  %s: %s", err["ige"], err["estado"], err["detalle"])
     for r in rep["revisar"]:
         log.info("  REVISAR %s  %s: sin designado", r["ige"], r["estado"])
     registrar_alertas(rep, args.distrito or "TODOS")

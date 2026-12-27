@@ -6,7 +6,7 @@ puebla desde `ofertas` y `postulantes` con claves canónicas. NO borra ni
 modifica `ofertas` ni `postulantes`: son idempotentes y se pueden re-ejecutar.
 
 Uso:
-    python scripts/migrar_normalizacion.py [--db data/apd.db]
+    python scripts/migrar_normalizacion.py [--db data/apd.db]  # default: Config/APD_DB_PATH
 
 Backup previo recomendado: `python main.py --backup`.
 """
@@ -36,8 +36,6 @@ from apd_scrap.database.schema import (  # noqa: E402
     CREATE_TABLE_POSTULACIONES_SQL,
 )
 
-DB_PATH = ROOT / "data" / "apd.db"
-
 
 def _upsert_descripcion(cursor: sqlite3.Cursor, tabla: str, filas: list[tuple]) -> None:
     """Upsert codigo->descripcion_canonica; repara una descripción rota."""
@@ -56,8 +54,12 @@ def _upsert_descripcion(cursor: sqlite3.Cursor, tabla: str, filas: list[tuple]) 
     )
 
 
-def migrar(db_path: str | Path = DB_PATH) -> dict[str, int]:
+def migrar(db_path: str | Path | None = None) -> dict[str, int]:
     """Aplica la migración de normalización y devuelve conteos por tabla."""
+    if db_path is None:
+        from apd_scrap.config import resolve_db_path
+
+        db_path = resolve_db_path()
     con = sqlite3.connect(db_path)
     try:
         cur = con.cursor()
@@ -209,11 +211,17 @@ def main() -> int:
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    ap.add_argument("--db", default=str(DB_PATH), help="Ruta de la BD (default: data/apd.db)")
+    ap.add_argument(
+        "--db",
+        default=None,
+        help="Ruta de la BD (default: la resuelta por Config, data/apd.db)",
+    )
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     logger = logging.getLogger("migrar_normalizacion")
-    conteos = migrar(args.db)
+    from apd_scrap.config import resolve_db_path
+
+    conteos = migrar(resolve_db_path(args.db))
     logger.info("Migración de normalización aplicada (no destructiva):")
     for tabla, n in conteos.items():
         logger.info("  %s: %d filas", tabla, n)

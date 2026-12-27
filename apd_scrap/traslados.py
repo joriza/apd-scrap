@@ -20,7 +20,7 @@ from typing import Any, Optional
 
 from apd_scrap.dominio import clave_escuela
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("apd_scrap")
 
 # Ruta del JSON de coordenadas (raíz del proyecto, versionable y editable).
 ARCHIVO_COORDS = os.path.join(

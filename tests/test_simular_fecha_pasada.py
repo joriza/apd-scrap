@@ -1,21 +1,8 @@
 """Tests del simulador de fecha pasada (scripts/simular_fecha_pasada.py)."""
 
-import importlib.util
 import sqlite3
-from pathlib import Path
 
 import pytest
-
-ROOT = Path(__file__).resolve().parent.parent
-
-
-def _cargar_modulo():
-    ruta = ROOT / "scripts" / "simular_fecha_pasada.py"
-    spec = importlib.util.spec_from_file_location("simular_fecha_pasada", ruta)
-    assert spec is not None and spec.loader is not None
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
 
 
 @pytest.fixture
@@ -89,8 +76,8 @@ def db(tmp_path):
     return ruta
 
 
-def test_fetch_all_records_devuelve_solo_activas_en_la_fecha(db):
-    mod = _cargar_modulo()
+def test_fetch_all_records_devuelve_solo_activas_en_la_fecha(db, cargar_script):
+    mod = cargar_script("simular_fecha_pasada")
     with mod.FakeScraperFecha("2026-04-16", db_path=db) as scraper:
         data = scraper.fetch_all_records("MERLO", estado="publicada")
     docs = data["response"]["docs"]
@@ -101,8 +88,8 @@ def test_fetch_all_records_devuelve_solo_activas_en_la_fecha(db):
     assert all(d["timestamp"].startswith("2026-04-16") for d in docs)
 
 
-def test_fetch_postulantes_y_check_offer_desde_bd(db):
-    mod = _cargar_modulo()
+def test_fetch_postulantes_y_check_offer_desde_bd(db, cargar_script):
+    mod = cargar_script("simular_fecha_pasada")
     with mod.FakeScraperFecha("2026-04-16", db_path=db) as scraper:
         post = scraper.fetch_postulantes(1)["response"]
         assert post["numFound"] == 2
@@ -111,8 +98,8 @@ def test_fetch_postulantes_y_check_offer_desde_bd(db):
     assert checks == [{"iddetalle": 11, "nombreganador": "GANADOR UNO"}]
 
 
-def test_filtrar_docentes_por_nombre_parcial_o_slug():
-    mod = _cargar_modulo()
+def test_filtrar_docentes_por_nombre_parcial_o_slug(cargar_script):
+    mod = cargar_script("simular_fecha_pasada")
     docentes = [
         type("D", (), {"nombre": "Patricia Soliz"})(),
         type("D", (), {"nombre": "Yanina Duran"})(),

@@ -12,27 +12,26 @@ se pisan los registros (INSERT OR REPLACE).
 
 import argparse
 import random
+import sys
 import time
 from datetime import datetime, timezone
 from typing import Any
 
 from apd_scrap.database.connection import DatabaseConnection
+from apd_scrap.database.repositories import PostulanteRepository
+from apd_scrap.dominio import esta_cerrada
 from apd_scrap.scrapers.apd_scraper import APDScraper
 
 # IGE mínimo desde el cual comenzar (puede cambiarse con argumento)
 IGE_MINIMO = 4097270
 
-# Pausas anti-baneo: espera aleatoria entre consultas y una pausa larga
-# periódica para no saturar el servidor con ritmo constante.
-PAUSA_MIN = 0.5  # segundos (mínimo de pausa entre consultas)
-PAUSA_MAX = 1.5  # segundos (máximo de pausa entre consultas)
+# El pacing por consulta lo aplica APDScraper.rate_limiter_postulantes; no
+# duplicar un sleep breve por oferta aquí. Se conserva solo la pausa larga
+# periódica como red de seguridad anti-baneo deliberada: rompe el ritmo
+# constante del limiter en corridas largas (cada CADA_N_CONSULTAS ofertas).
 PAUSA_LARGA_MIN = 10  # segundos (mínimo de pausa larga periódica)
 PAUSA_LARGA_MAX = 20  # segundos (máximo de pausa larga periódica)
 CADA_N_CONSULTAS = 100  # cada cuántas consultas hacer la pausa larga
-
-# Estados que implican que la oferta ya no acepta postulantes: tras la
-# pasada final se congelan y no se vuelven a consultar.
-ESTADOS_CERRADOS = {"CERRADA", "DESIGNADA", "DESIERTA", "FINALIZADA", "ANULADA", "RENUNCIADA"}
 
 
 def actualizar_postulantes(
@@ -42,6 +41,7 @@ def actualizar_postulantes(
     lote: int = 200,
     solo_sin_postulantes: bool = False,
     lista_iges: str | None = None,
+    db_path: str | None = None,
 ) -> dict[str, Any]:
     """
     Actualiza tabla postulantes para ofertas con ige >= IGE_MINIMO
@@ -61,11 +61,19 @@ def actualizar_postulantes(
     Returns:
         dict: Estadísticas de la actualización
     """
-    stats = {"ofertas_procesadas": 0, "postulantes_guardados": 0, "errores": 0}
+    stats: dict[str, Any] = {
+        "ofertas_procesadas": 0,
+        "postulantes_guardados": 0,
+        "errores": 0,
+    }
+    db: DatabaseConnection | None = None
+    scraper: APDScraper | None = None
 
     try:
         # Obtener ofertas con ige >= IGE_MINIMO
-        db = DatabaseConnection("data/apd.db")
+        from apd_scrap.config import resolve_db_path
+
+        db = DatabaseConnection(resolve_db_path(db_path))
         db.initialize_schema()
 
         conn = db.connect()
@@ -118,10 +126,12 @@ def actualizar_postulantes(
         print()
 
         scraper = APDScraper()
+        repo = PostulanteRepository(db)
         lote_ini = {"ofertas": 0, "postulantes": 0, "errores": 0, "sin": 0}
 
         for i, (ige, distrito, estado) in enumerate(ofertas, 1):
-            # Pausa larga periódica (más la corta de abajo) para no ser baneado
+            # Pausa larga periódica anti-baneo (el pacing por consulta ya lo
+            # hace el rate limiter de APDScraper.fetch_postulantes).
             if i > 1 and (i - 1) % CADA_N_CONSULTAS == 0:
                 espera = random.uniform(PAUSA_LARGA_MIN, PAUSA_LARGA_MAX)
                 print(f"\n[Pausa larga {espera:.1f}s tras {i - 1} consultas]")
@@ -137,7 +147,7 @@ def actualizar_postulantes(
 
                     if docs:
                         # Guardar/reemplazar postulantes
-                        registros = db.save_postulantes(docs, ige=ige)
+                        registros = repo.save_postulantes(docs, ige=ige)
                         stats["ofertas_procesadas"] += 1
                         stats["postulantes_guardados"] += registros
                         lote_ini["ofertas"] += 1
@@ -145,12 +155,8 @@ def actualizar_postulantes(
                         print(f"{registros} postulantes")
                         # Oferta cerrada: pasada final hecha, congelar para
                         # no volver a consultarla nunca más.
-                        if str(estado).upper() in ESTADOS_CERRADOS:
-                            conn.execute(
-                                "INSERT OR IGNORE INTO postulantes_congelado "
-                                "(ige, congelado_en) VALUES (?, ?)",
-                                (ige, datetime.now(timezone.utc).isoformat()),
-                            )
+                        if esta_cerrada(estado):
+                            repo.congelar(ige, datetime.now(timezone.utc).isoformat())
                     else:
                         print("sin postulantes")
                         lote_ini["sin"] += 1
@@ -164,9 +170,6 @@ def actualizar_postulantes(
                 stats["errores"] += 1
                 lote_ini["errores"] += 1
                 continue
-            finally:
-                # Pausa aleatoria breve entre consultas
-                time.sleep(random.uniform(PAUSA_MIN, PAUSA_MAX))
 
             # Resumen de avance por lote
             if i % lote == 0 or i == total_ofertas:
@@ -179,20 +182,23 @@ def actualizar_postulantes(
                 )
                 lote_ini = {"ofertas": 0, "postulantes": 0, "errores": 0, "sin": 0}
 
-        scraper.close()
-        db.close()
-
     except KeyboardInterrupt:
         print("\nEjecucion interrumpida por el usuario")
-    except Exception as e:
+        stats["errores"] += 1
+    except Exception as e:  # barrera CLI: se reporta y se propaga por exit code
         print(f"\nERROR: {e}")
         stats["errores"] += 1
+    finally:
+        if scraper is not None:
+            scraper.close()
+        if db is not None:
+            db.close()
 
     return stats
 
 
-def main():
-    """Función principal del script."""
+def main() -> int:
+    """Función principal del script. Devuelve 1 si hubo errores."""
     parser = argparse.ArgumentParser(description="Actualizar tabla postulantes de ofertas")
     parser.add_argument(
         "--ige-minimo",
@@ -229,6 +235,12 @@ def main():
         ),
     )
     parser.add_argument(
+        "--db",
+        type=str,
+        default=None,
+        help="Ruta a la base de datos (defecto: la resuelta por Config, data/apd.db)",
+    )
+    parser.add_argument(
         "--solo-sin-postulantes",
         action="store_true",
         help=(
@@ -259,6 +271,7 @@ def main():
         lote=args.lote,
         solo_sin_postulantes=args.solo_sin_postulantes,
         lista_iges=args.lista_iges,
+        db_path=args.db,
     )
 
     print()
@@ -268,7 +281,8 @@ def main():
     print(f"  Postulantes guardados: {stats['postulantes_guardados']}")
     print(f"  Errores: {stats['errores']}")
     print("=" * 60)
+    return 1 if stats["errores"] else 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

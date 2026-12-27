@@ -38,7 +38,7 @@ def _filtrar_docente(
     docentes: "list[Docente]", filtro: str, logger: logging.Logger
 ) -> "list[Docente] | None":
     """Filtra por --docente NOMBRE (nombre exacto case-insensitive o slug)."""
-    from apd_scrap.listener import slug_docente
+    from apd_scrap.docentes import slug_docente
 
     buscado = filtro.strip()
     buscado_slug = slug_docente(buscado)
@@ -63,8 +63,8 @@ def _ejecutar_informe_config(
     Privacidad: se loguea el nombre del docente; NUNCA el cuil.
     """
     from apd_scrap.config_informe import mensaje_configuracion
+    from apd_scrap.docentes import ruta_oblea_docente
     from apd_scrap.escalafon import cargar_filas_oblea
-    from apd_scrap.listener import ruta_oblea_docente
     from apd_scrap.notificador import Notificador
 
     docentes = _cargar_docentes_or_none(dir_docentes, logger)
@@ -76,6 +76,7 @@ def _ejecutar_informe_config(
             return 1
 
     anio_oblea = str(config.get("oblea_anio", 2026))
+    oblea_dir = config.get("oblea_dir", "docentes/obleas")
     traslados_activos = bool(config.get("traslados_activos", False))
 
     ok = True
@@ -83,7 +84,9 @@ def _ejecutar_informe_config(
         if docente.chat_id is None or docente.chat_id == 0:
             logger.warning("Docente %s sin alta en el bot; omitido", docente.nombre)
             continue
-        filas_oblea = cargar_filas_oblea(ruta_oblea_docente(docente.nombre, anio_oblea))
+        filas_oblea = cargar_filas_oblea(
+            ruta_oblea_docente(docente.nombre, anio_oblea, base=oblea_dir)
+        )
         mensaje = mensaje_configuracion(
             docente,
             filas_oblea,
@@ -122,6 +125,7 @@ def _ejecutar_listener(dir_docentes: str, config: Config, logger: logging.Logger
         bot_token=bot_token,
         docentes=docentes,
         oblea_anio=str(config.get("oblea_anio", 2026)),
+        oblea_dir=str(config.get("oblea_dir", "docentes/obleas")),
         traslados_activos=bool(config.get("traslados_activos", False)),
         logger=logger,
     )
@@ -176,12 +180,13 @@ def main() -> int:
 
     # Backup y salir (no requiere distrito ni scraping)
     if args.backup:
+        from apd_scrap.config import DEFAULT_DB_PATH
         from apd_scrap.database.backup import crear_backup
 
         db_path_backup = (
-            config.get("database.path", "apd.db")
+            config.get("database.path", DEFAULT_DB_PATH)
             if hasattr(config, "get")
-            else getattr(config, "DB_PATH", "apd.db")
+            else getattr(config, "DB_PATH", DEFAULT_DB_PATH)
         )
         crear_backup(db_path_backup)
         return 0

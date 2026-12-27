@@ -14,9 +14,19 @@ import requests
 from apd_scrap.config import Config
 from apd_scrap.exceptions import ApiConsistencyError, FetchError
 from apd_scrap.utils.logging import LoggerMixin
-from apd_scrap.utils.rate_limiter import create_rate_limiter
-from apd_scrap.utils.retry import retry_with_backoff
+from apd_scrap.utils.rate_limiter import RateLimiter, create_rate_limiter
+from apd_scrap.utils.retry import RetryConfig, retry_with_backoff
 from apd_scrap.utils.ssl_adapter import CustomHttpAdapter, LegacyHttpAdapter
+
+# Configuración única de reintentos HTTP del scraper (H11).
+_API_HTTP_RETRY = {
+    **RetryConfig.API_HTTP,
+    "exceptions": (
+        requests.Timeout,
+        requests.ConnectionError,
+        requests.exceptions.RequestException,
+    ),
+}
 
 
 def json_desde_content(response: "requests.Response") -> dict[str, Any]:
@@ -95,6 +105,10 @@ class APDScraper(LoggerMixin):
         self,
         config: Optional[Config] = None,
         session: Optional[requests.Session] = None,
+        rate_limiter: Optional[RateLimiter] = None,
+        rate_limiter_postulantes: Optional[RateLimiter] = None,
+        clock: Optional[Any] = None,
+        sleep: Optional[Any] = None,
     ) -> None:
         """
         Inicializa el scraper con configuración.
@@ -105,6 +119,12 @@ class APDScraper(LoggerMixin):
             session: Sesión HTTP a usar. Si None, se crea una sesión
                 con configuración SSL personalizada. Inyectable para
                 tests (transport fake) y reutilización de conexiones.
+            rate_limiter: Limiter de ofertas inyectable. Si None, se crea
+                con la configuración APD_MAIN.
+            rate_limiter_postulantes: Limiter de postulantes inyectable.
+                Si None, se crea con la configuración APD_POSTULANTES.
+            clock: Reloj inyectable para los limiters por defecto.
+            sleep: Función de espera inyectable para los limiters por defecto.
 
         Raises:
             requests.exceptions.RequestException: Si hay error
@@ -126,11 +146,15 @@ class APDScraper(LoggerMixin):
         """
         self.config: Config = config or Config()
         self.session: requests.Session = session or self._create_session()
-        self.rate_limiter = create_rate_limiter("APD_MAIN")
+        self.rate_limiter = rate_limiter or create_rate_limiter(
+            "APD_MAIN", clock=clock, sleep=sleep
+        )
         # Sesion legacy de postulantes: se crea lazily en la primera llamada
         # y se cierra en close() (H6: antes se creaba una por llamada sin cerrar).
         self._postulantes_session: Optional[requests.Session] = None
-        self.rate_limiter_postulantes = create_rate_limiter("APD_POSTULANTES")
+        self.rate_limiter_postulantes = rate_limiter_postulantes or create_rate_limiter(
+            "APD_POSTULANTES", clock=clock, sleep=sleep
+        )
         # Sesion legacy de check/offer: creada lazily y cerrada en close().
         self._check_offer_session: Optional[requests.Session] = None
 
@@ -159,7 +183,7 @@ class APDScraper(LoggerMixin):
             Este método es privado y se llama automáticamente en __init__.
         """
         session = requests.Session()
-        session.mount(self.config.API_BASE_URL, CustomHttpAdapter())
+        session.mount(self.config.API_BASE_URL, CustomHttpAdapter(ciphers=self.config.CIPHERS))
         self.logger.debug("Sesión HTTP configurada con SSL adapter personalizado")
         return session
 
@@ -319,21 +343,8 @@ class APDScraper(LoggerMixin):
             Dict con códigos de distrito normalizados a MAYÚSCULAS y su
             cantidad de ofertas. Los distritos con 0 ofertas se omiten.
         """
-        params: dict[str, Any] = {
-            "q": "*:*",
-            "rows": 0,
-            "facet": "true",
-            "facet.field": "descdistrito",
-            "facet.limit": -1,
-            "facet.mincount": 1,
-            "json.nl": "map",
-            "wt": "json",
-        }
-        if estado:
-            params["fq"] = f"estado:{estado.lower()}"
-        data = self._fetch_data(params)
-        campos = self._parse_faceta(data, "descdistrito")
-        conteos = {str(k).upper(): int(v) for k, v in campos.items() if int(v) > 0}
+        fq = f"estado:{estado.lower()}" if estado else None
+        conteos = self._fetch_faceta("descdistrito", fq=fq)
         self.logger.debug("Faceta por distrito (%s): %d distritos", estado, len(conteos))
         return conteos
 
@@ -394,16 +405,7 @@ class APDScraper(LoggerMixin):
             self._check_offer_session = session
         return session
 
-    @retry_with_backoff(
-        max_retries=3,
-        initial_delay=2.0,
-        max_delay=30.0,
-        exceptions=(
-            requests.Timeout,
-            requests.ConnectionError,
-            requests.exceptions.RequestException,
-        ),
-    )
+    @retry_with_backoff(**_API_HTTP_RETRY)
     def _fetch_check_offer_lote(self, url: str, params: dict[str, Any]) -> Any:
         """Una llamada a check/offer con rate limit y reintentos."""
         self.rate_limiter.wait_if_needed()
@@ -512,16 +514,7 @@ class APDScraper(LoggerMixin):
 
         return data  # type: ignore[no-any-return]
 
-    @retry_with_backoff(
-        max_retries=3,
-        initial_delay=2.0,
-        max_delay=30.0,
-        exceptions=(
-            requests.Timeout,
-            requests.ConnectionError,
-            requests.exceptions.RequestException,
-        ),
-    )
+    @retry_with_backoff(**_API_HTTP_RETRY)
     def _fetch_data(
         self, params: dict[str, Any], url_override: Optional[str] = None
     ) -> dict[str, Any]:
@@ -529,60 +522,52 @@ class APDScraper(LoggerMixin):
         Realiza la solicitud a la API con reintentos automáticos.
 
         Este método privado maneja la solicitud HTTP, validación de
-        respuestas y fallback para problemas de codificación. Implementa
-        reintentos automáticos con backoff exponencial para fallos temporales.
+        respuestas y decodificación del contenido. Implementa reintentos
+        automáticos con backoff exponencial para fallos temporales.
 
         Args:
             params: Parámetros de consulta para la API
             url_override: URL alternativa para la solicitud (opcional)
 
         Returns:
-            Dict[str, Any]: Datos JSON decodificados. Aplica fallback de
-                decodificación si response.json() falla.
+            Dict[str, Any]: Datos JSON decodificados vía json_desde_content
+                (UTF-8 estricto y cp1252 como fallback).
 
         Raises:
-            FetchError: Si la respuesta no es un JSON válido tras el fallback.
+            FetchError: Si la respuesta está vacía, tiene HTTP distinto de
+                200 o no es un JSON válido.
             apd_scrap.utils.retry.RetryError: Si los reintentos de red se agotan.
 
         Note:
-            - Usa response.json() como método principal de decodificación
-            - Aplica fallback decodificando response.content con apparent_encoding
+            - Decodifica con json_desde_content; nunca usa response.json()
             - Los fallos de red (RequestException) se propagan al decorador de
               reintentos, no se silencian
-            - Reintenta automáticamente con backoff exponencial
-            - Máximo 3 reintentos con delays de 2s, 4s, 8s
+            - Los reintentos se configuran en RetryConfig.API_HTTP
             - Aplica rate limiting automáticamente
         """
         # Aplicar rate limiting antes de hacer la petición
         self.rate_limiter.wait_if_needed()
 
         url = url_override or self.config.API_BASE_URL
+        response = self.session.get(url, params=params, timeout=self.config.API_TIMEOUT)
+        response.raise_for_status()
+        status = getattr(response, "status_code", None)
+        if isinstance(status, int) and status != 200:
+            raise FetchError(f"La API respondió HTTP {status}")
+
+        if not getattr(response, "content", b""):
+            self.logger.error("La API devolvió una respuesta vacía (0 bytes)")
+            raise FetchError("La API devolvió una respuesta vacía (0 bytes)")
+
         try:
-            response = self.session.get(url, params=params, timeout=self.config.API_TIMEOUT)
-            response.raise_for_status()
-            status = getattr(response, "status_code", None)
-            if isinstance(status, int) and status != 200:
-                raise FetchError(f"La API respondió HTTP {status}")
-
-            if not getattr(response, "content", b""):
-                self.logger.error("La API devolvió una respuesta vacía (0 bytes)")
-                raise FetchError("La API devolvió una respuesta vacía (0 bytes)")
-
-            try:
-                # Decodificación desde content con tolerancia de charset:
-                # la API manda cp1252 sin charset y response.json() produce
-                # U+FFFD (ver json_desde_content). NUNCA usar response.json().
-                data = json_desde_content(response)
-                self.logger.debug("Respuesta JSON decodificada correctamente")
-                return data
-            except json.JSONDecodeError as e:
-                self.logger.error(f"Contenido no decodificable a JSON: {e}")
-                raise FetchError(f"La respuesta de la API no es un JSON válido: {e}") from e
-
+            # Decodificación desde content con tolerancia de charset:
+            # la API manda cp1252 sin charset y response.json() produce
+            # U+FFFD (ver json_desde_content). NUNCA usar response.json().
+            data = json_desde_content(response)
+            self.logger.debug("Respuesta JSON decodificada correctamente")
+            return data
         except json.JSONDecodeError as e:
-            self.logger.error(
-                f"Error de decodificación: La respuesta no es un JSON válido. Error: {e}"
-            )
+            self.logger.error(f"Contenido no decodificable a JSON: {e}")
             raise FetchError(f"La respuesta de la API no es un JSON válido: {e}") from e
 
     def save_to_json(self, data: dict[str, Any], distrito: str) -> Optional[str]:

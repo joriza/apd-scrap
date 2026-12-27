@@ -15,13 +15,16 @@ Specs S7-S9 de odd/tasks/multi-docente-fase2.md:
 from __future__ import annotations
 
 import logging
+import sqlite3
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any, Callable
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping
+    from collections.abc import Mapping
 
 from apd_scrap.database.repositories import OfertaRepository
+from apd_scrap.dominio import iges_con_cambio_estado
+from apd_scrap.exceptions import DatabaseError, SchemaError
 
 logger = logging.getLogger("apd_scrap")
 
@@ -38,22 +41,6 @@ def distritos_persistibles(cfg: Mapping[str, Any] | None) -> list[str]:
         return list(DEFAULT_PERSISTENCIA)
     lista = cfg.get("persistencia_distritos", DEFAULT_PERSISTENCIA)
     return [str(d).upper() for d in (lista or [])]
-
-
-def iges_con_cambio_estado(
-    previos: Mapping[int, str], docs: Iterable[Mapping[str, Any]]
-) -> list[int]:
-    """IGEs cuyo estado cambió respecto al snapshot previo (solo existentes)."""
-    cambiados: set[int] = set()
-    for doc in docs:
-        ige = doc.get("ige")
-        estado = doc.get("estado")
-        if not ige or not estado:
-            continue
-        anterior = previos.get(int(ige))
-        if anterior is not None and anterior != estado:
-            cambiados.add(int(ige))
-    return sorted(cambiados)
 
 
 def volcar_a_tabla(
@@ -91,7 +78,7 @@ def volcar_a_tabla(
                 db.populate_estados()
                 repo = OfertaRepository(db)
                 previos = repo.estados_vigentes()
-                guardados = db.save_ofertas(docs, distrito)
+                guardados = repo.save_ofertas(docs, distrito)
                 cambiados = iges_con_cambio_estado(previos, docs)
                 congeladas, a_revisar = repo.clasificar_cambios_estado(
                     cambiados, datetime.now(timezone.utc).isoformat()
@@ -144,8 +131,7 @@ def completar_desde_bd(
                         len(de_bd),
                     )
                 merged[distrito] = list(de_bd)
-    except Exception as e:  # noqa: BLE001 - la BD puede no existir aún
-        logger.warning("No se pudo completar desde la BD: %s", e)
-        for distrito in faltantes:
-            merged.setdefault(distrito, [])
+    except (sqlite3.Error, DatabaseError, SchemaError, OSError) as e:
+        logger.warning("No se pudo completar desde la BD: %s", e, exc_info=True)
+        raise
     return merged

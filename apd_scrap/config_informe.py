@@ -69,7 +69,9 @@ def mensaje_configuracion(
         f"• Distritos: {', '.join(d for d in docente.distritos) or '—'}",
     ]
     if filas_oblea:
-        asignaturas = sorted({(f.get("cargoarea") or "") for f in filas_oblea} - {""})
+        from apd_scrap.escalafon import materias_de_oblea
+
+        asignaturas = sorted(materias_de_oblea(filas_oblea))
         lineas.append(f"• Asignaturas autorizadas (oblea {anio_oblea}): {len(asignaturas)}")
     else:
         lineas.append("• Asignaturas autorizadas (oblea): oblea no cargada")
@@ -100,7 +102,7 @@ def mensaje_configuracion(
         lineas.append("• Vigencia (rangos):")
         for r in rangos:
             lineas.append(f"    {r['modo']} {r['desde']} a {r['hasta']}")
-        from apd_scrap.docentes import vigente_en
+        from apd_scrap.dominio import vigente_en
 
         estado = "vigente" if vigente_en(rangos, ahora.date()) else "fuera de ventana"
         lineas.append(f"• Vigencia al {ahora.strftime('%Y-%m-%d')}: {estado}")

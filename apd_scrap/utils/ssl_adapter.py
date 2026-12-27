@@ -11,7 +11,7 @@ las configuraciones predeterminadas de Python 3.x.
 """
 
 import ssl
-from typing import Any
+from typing import Any, Optional
 
 from requests.adapters import HTTPAdapter
 
@@ -60,6 +60,11 @@ class CustomHttpAdapter(HTTPAdapter):
         adaptador predeterminado de requests es suficiente.
     """
 
+    def __init__(self, ciphers: Optional[str] = None, **kwargs: Any) -> None:
+        """Inicializa el adaptador con ciphers inyectables (default CIPHERS)."""
+        self.ciphers = ciphers if ciphers is not None else CIPHERS
+        super().__init__(**kwargs)
+
     def init_poolmanager(
         self, connections: int, maxsize: int, block: bool = False, **kwargs: Any
     ) -> Any:
@@ -80,7 +85,7 @@ class CustomHttpAdapter(HTTPAdapter):
             El contexto SSL se crea con el cipher suite definido en CIPHERS
             y se pasa al pool manager a través del parámetro 'ssl_context'.
         """
-        context = create_urllib3_context(ciphers=CIPHERS)
+        context = create_urllib3_context(ciphers=self.ciphers)
         kwargs["ssl_context"] = context
         return super().init_poolmanager(connections, maxsize, block, **kwargs)
 

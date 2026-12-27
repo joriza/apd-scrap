@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-import importlib.util
 import sqlite3
-from pathlib import Path
 
 from apd_scrap.database.canonical import (
     canonical_descripcion,
@@ -279,17 +277,9 @@ class TestMigracionNoDestructiva:
         con.close()
         return ruta
 
-    def _modulo(self):
-        ruta = Path(__file__).resolve().parent.parent / "scripts" / "migrar_normalizacion.py"
-        spec = importlib.util.spec_from_file_location("migrar_normalizacion", ruta)
-        assert spec is not None and spec.loader is not None
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        return mod
-
-    def test_migra_catalogos_docentes_y_postulaciones(self, tmp_path):
+    def test_migra_catalogos_docentes_y_postulaciones(self, tmp_path, cargar_script):
         ruta = self._db_vieja(tmp_path)
-        mod = self._modulo()
+        mod = cargar_script("migrar_normalizacion")
         conteos = mod.migrar(ruta)
         assert conteos == {
             "materias": 1,
@@ -324,7 +314,7 @@ class TestMigracionNoDestructiva:
         )
         con.close()
 
-    def test_migracion_idempotente(self, tmp_path):
+    def test_migracion_idempotente(self, tmp_path, cargar_script):
         ruta = self._db_vieja(tmp_path)
-        mod = self._modulo()
+        mod = cargar_script("migrar_normalizacion")
         assert mod.migrar(ruta) == mod.migrar(ruta)
