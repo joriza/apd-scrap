@@ -34,6 +34,7 @@ class DocentesMixin(CoreMixin):
         if not docentes:
             self.logger.error("No hay docentes activos para procesar")
             return 1
+        enviar = self._aplicar_suspension_global(enviar)
         return self._correr_con_reintentos(
             lambda: self._correr_docentes(docentes, enviar),
             lambda: self._avisar_api_caida_docentes(docentes, enviar),
