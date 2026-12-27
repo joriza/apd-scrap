@@ -58,6 +58,9 @@ output:
 ssl:
   ciphers: "ECDH+AESGCM:DH+AESGCM:ECDH+AES256:DH+AES256:..."
 
+# Suspensión global de envíos (default false); validada como booleano estricto
+envios_suspendidos: false
+
 # Environment
 environment: "development"
 ```
@@ -352,6 +355,12 @@ config = Config(config_path="config_staging.yaml")
 | `APD_LOG_CONSOLE_OUTPUT` | Output a consola | `true` |
 | `APD_OUTPUT_DIR` | Directorio de salida | `.` |
 | `APD_ENVIRONMENT` | Entorno actual | `development` |
+
+### Claves de operación (config.yaml)
+
+| Clave | Descripción | Default |
+|-------|-------------|---------|
+| `envios_suspendidos` | Suspensión global de envíos (booleano estricto). Con `true`, la global pisa a la particular: no se notifica a ningún docente aunque tenga `activo: true`, y se registra un único aviso por corrida. Ver `docs/IMPLEMENTACION_SUSPENSION_GLOBAL.md`. | `false` |
 
 ---
 

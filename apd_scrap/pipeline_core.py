@@ -102,6 +102,24 @@ class CoreMixin:
         """Capa haversine ON/OFF por config (6ª ronda: OFF por default)."""
         return bool(self.config.get("traslados_activos", False))
 
+    def _envios_suspendidos(self) -> bool:
+        """Suspensión global de envíos ON/OFF por config (default OFF)."""
+        return bool(self.config.get("envios_suspendidos", False))
+
+    def _aplicar_suspension_global(self, enviar: bool) -> bool:
+        """Gate de envíos: la suspensión global pisa a la particular.
+
+        Con `envios_suspendidos: true` desactiva todos los envíos de la corrida
+        y registra un único aviso claro, aunque haya varios docentes activos.
+        """
+        if not self._envios_suspendidos():
+            return enviar
+        self.logger.warning(
+            "Envíos globalmente suspendidos (envios_suspendidos: true): "
+            "no se enviará ninguna notificación en esta corrida"
+        )
+        return False
+
     def _esperas_corrida(self) -> list[float]:
         """Esperas entre reintentos de corrida completa (segundos).
 

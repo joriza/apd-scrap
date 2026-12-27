@@ -114,6 +114,7 @@ class LecturaMixin(CoreMixin):
         aviso de Telegram "API no respondió" sale solo al agotar TODOS los
         reintentos de corrida.
         """
+        enviar = self._aplicar_suspension_global(enviar)
         return self._correr_con_reintentos(
             lambda: self._correr_lectura(distrito, enviar),
             lambda: self._avisar_api_caida(distrito, enviar),
