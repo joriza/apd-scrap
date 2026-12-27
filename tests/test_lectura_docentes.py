@@ -49,53 +49,21 @@ def _scraper(por_distrito):
 
 
 @pytest.fixture
-def enviar_ok():
-    """Parchea Notificador, generar_pdf y captura los envíos."""
-    envios = []
-
-    class _FakeNotif:
-        def __init__(self, logger=None, chat_id=None):
-            self.chat_id = chat_id
-            self._ok = True
-
-        def sin_ofertas_materias(self, distrito, publicadas=0):
-            return True
-
-        def reporte(self, fecha_label, distrito, *a):
-            envios.append((self.chat_id, distrito))
-            return self._ok
-
-        def reporte_vacio(self, fecha_label, distrito, *a):
-            envios.append((self.chat_id, distrito))
-            return self._ok
-
-        def sin_ofertas(self, distrito):
-            envios.append((self.chat_id, distrito))
-            return self._ok
-
-        def vacio_global(self, distrito):
-            envios.append((self.chat_id, distrito))
-            return self._ok
-
-        def api_caida(self, distrito):
-            return self._ok
-
+def enviar_ok(notificador_fake):
+    """Inyecta el notificador fake, parchea generar_pdf y captura envíos."""
     pdfs = []
 
     def _pdf(fecha, distrito, cand, elegidos, causas, ruta, **k):
         pdfs.append(ruta)
 
-    with (
-        patch("apd_scrap.notificador.Notificador", _FakeNotif),
-        patch("apd_scrap.reporte.generar_pdf", _pdf),
-    ):
-        yield envios, pdfs
+    with patch("apd_scrap.reporte.generar_pdf", _pdf):
+        yield notificador_fake.envios, pdfs, notificador_fake
 
 
 def test_union_distritos_ingesta_una_vez(enviar_ok):
-    envios, _ = enviar_ok
+    envios, _, notificador = enviar_ok
     scraper = _scraper({"MERLO": _docs(100), "MORON": _docs(200)})
-    p = ScrapingPipeline(scraper=scraper)
+    p = ScrapingPipeline(scraper=scraper, notificador_factory=notificador)
     docentes = [_doc("A", 1, ["MERLO"]), _doc("B", 2, ["MERLO", "MORON"])]
     rc = p.run_lectura_docentes(docentes, enviar=True)
     assert rc == 0
@@ -106,7 +74,7 @@ def test_union_distritos_ingesta_una_vez(enviar_ok):
 
 
 def test_fallo_suave_un_docente_no_corta_los_demas(enviar_ok):
-    envios, _ = enviar_ok
+    envios, _, _ = enviar_ok
     scraper = _scraper({"MERLO": _docs(100)})
 
     class _NotifConFallo:
@@ -127,17 +95,16 @@ def test_fallo_suave_un_docente_no_corta_los_demas(enviar_ok):
         def api_caida(self, *a):
             return True
 
-    with patch("apd_scrap.notificador.Notificador", _NotifConFallo):
-        p = ScrapingPipeline(scraper=scraper)
-        rc = p.run_lectura_docentes([_doc("A", 1, ["MERLO"]), _doc("B", 2, ["MERLO"])], enviar=True)
+    p = ScrapingPipeline(scraper=scraper, notificador_factory=_NotifConFallo)
+    rc = p.run_lectura_docentes([_doc("A", 1, ["MERLO"]), _doc("B", 2, ["MERLO"])], enviar=True)
     assert rc == 1
     assert envios == [1, 2]  # se intentó enviar a ambos
 
 
 def test_docente_sin_ofertas_recibe_latido(enviar_ok):
-    envios, _ = enviar_ok
+    envios, _, notificador = enviar_ok
     scraper = _scraper({})  # sin ofertas en ningún distrito
-    p = ScrapingPipeline(scraper=scraper)
+    p = ScrapingPipeline(scraper=scraper, notificador_factory=notificador)
     rc = p.run_lectura_docentes([_doc("A", 1, ["MERLO"])], enviar=True)
     assert rc == 0
     assert envios == [(1, "MERLO")]
@@ -162,9 +129,8 @@ def test_docente_vacio_global_corroborado_usa_mensaje_distinto():
     scraper.__enter__.return_value = scraper
     scraper.__exit__.return_value = None
     scraper.fetch_all_records.return_value = None
-    with patch("apd_scrap.notificador.Notificador", _FakeNotif):
-        p = ScrapingPipeline(scraper=scraper)
-        rc = p.run_lectura_docentes([_doc("A", 1, ["MERLO"])], enviar=True)
+    p = ScrapingPipeline(scraper=scraper, notificador_factory=_FakeNotif)
+    rc = p.run_lectura_docentes([_doc("A", 1, ["MERLO"])], enviar=True)
     assert rc == 0
     assert avisos == [("vacio_global", 1, "MERLO")]
 
@@ -187,10 +153,9 @@ def test_docente_fetch_error_reintenta_y_avisa_api_caida(monkeypatch):
     scraper.__enter__.return_value = scraper
     scraper.__exit__.return_value = None
     scraper.fetch_all_records.side_effect = ApiConsistencyError("anomalia")
-    with patch("apd_scrap.notificador.Notificador", _FakeNotif):
-        p = ScrapingPipeline(scraper=scraper)
-        p._esperas_corrida = lambda: [0.0, 0.0]
-        rc = p.run_lectura_docentes([_doc("A", 1, ["MERLO"])], enviar=True)
+    p = ScrapingPipeline(scraper=scraper, notificador_factory=_FakeNotif)
+    p._esperas_corrida = lambda: [0.0, 0.0]
+    rc = p.run_lectura_docentes([_doc("A", 1, ["MERLO"])], enviar=True)
     assert rc == 0
     assert scraper.fetch_all_records.call_count == 3
     assert avisos == [(1, "MERLO")]
@@ -203,7 +168,7 @@ def test_sin_docentes_devuelve_error(enviar_ok):
 
 def test_pdf_en_output_directory(enviar_ok, tmp_path):
     """El PDF por docente se escribe en output.directory (S3)."""
-    _, pdfs = enviar_ok
+    _, pdfs, notificador = enviar_ok
     out_dir = tmp_path / "salida"
 
     class _Config:
@@ -213,7 +178,7 @@ def test_pdf_en_output_directory(enviar_ok, tmp_path):
             return default
 
     scraper = _scraper({"MERLO": _docs(100)})
-    p = ScrapingPipeline(config=_Config(), scraper=scraper)
+    p = ScrapingPipeline(config=_Config(), scraper=scraper, notificador_factory=notificador)
     rc = p.run_lectura_docentes([_doc("A", 1, ["MERLO"])], enviar=True)
     assert rc == 0
     assert len(pdfs) == 1
@@ -223,9 +188,9 @@ def test_pdf_en_output_directory(enviar_ok, tmp_path):
 
 
 def test_pdf_uno_por_docente(enviar_ok):
-    _, pdfs = enviar_ok
+    _, pdfs, notificador = enviar_ok
     scraper = _scraper({"MERLO": _docs(100)})
-    p = ScrapingPipeline(scraper=scraper)
+    p = ScrapingPipeline(scraper=scraper, notificador_factory=notificador)
     p.run_lectura_docentes([_doc("A", 1, ["MERLO"]), _doc("B", 2, ["MERLO"])], enviar=True)
     assert len(pdfs) == 2
     assert len(set(pdfs)) == 2  # rutas distintas por docente (slug en el nombre)
@@ -241,9 +206,9 @@ def test_caption_con_nombre_docente():
     assert "Jorge Izaguirre" not in caption_sin
 
 
-def test_docente_sin_chat_no_envia_y_no_falla(enviar_ok, monkeypatch):
+def test_docente_sin_chat_no_envia_y_no_falla(enviar_ok, notificador_fake, monkeypatch):
     """Docente sin chat_id: se omite del envío (no es fallo de corrida)."""
-    from unittest.mock import MagicMock, patch
+    from unittest.mock import MagicMock
 
     import apd_scrap.pipeline as pl
     import apd_scrap.utils.telegram as tg
@@ -266,8 +231,7 @@ def test_docente_sin_chat_no_envia_y_no_falla(enviar_ok, monkeypatch):
     scraper.__exit__.return_value = None
     scraper.fetch_all_records.return_value = {"response": {"docs": _docs(300, n=1)}}
 
-    with patch("apd_scrap.notificador.Notificador", MagicMock()):
-        p = pl.ScrapingPipeline(scraper=scraper)
-        rc = p.run_lectura_docentes([docente], enviar=True)
+    p = pl.ScrapingPipeline(scraper=scraper, notificador_factory=notificador_fake)
+    rc = p.run_lectura_docentes([docente], enviar=True)
     assert rc == 0  # no es fallo
     assert enviados == []  # nada enviado a su nombre

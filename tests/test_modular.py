@@ -17,9 +17,9 @@ from apd_scrap.utils.logging import setup_logging
 
 
 @pytest.fixture(autouse=True)
-def _aislar_escrituras_bd(tmp_path, monkeypatch):
+def _aislar_escrituras_bd(aislar_cwd):
     """Aísla las escrituras de BD/logs del módulo en un directorio temporal."""
-    monkeypatch.chdir(tmp_path)
+    return aislar_cwd
 
 
 # Configurar logging para pruebas (solo consola, sin archivo)

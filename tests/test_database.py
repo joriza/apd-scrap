@@ -13,13 +13,14 @@ from apd_scrap.exceptions import DatabaseError, SchemaError
 
 
 @pytest.fixture(autouse=True)
-def _aislar_escrituras_bd(tmp_path, monkeypatch):
+def _aislar_escrituras_bd(aislar_cwd):
     """Aísla las escrituras de BD del módulo en un directorio temporal.
 
     Los tests usan DatabaseConnection() sin argumento (default "apd.db" en
     cwd); sin esto cada corrida crea/modifica apd.db en la raíz del repo.
+    Delega el aislamiento en la fixture común ``aislar_cwd``.
     """
-    monkeypatch.chdir(tmp_path)
+    return aislar_cwd
 
 
 @pytest.fixture
