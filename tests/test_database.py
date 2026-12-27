@@ -632,6 +632,49 @@ class TestDatabaseConnection:
                 db.save_postulantes(postulantes)
 
 
+class TestIndicesRendimiento:
+    """Índices de consultas por distrito y vigencia (S1/S2/S4)."""
+
+    def test_initialize_schema_crea_indices_de_rendimiento(self):
+        """initialize_schema crea ambos índices de forma idempotente."""
+        with DatabaseConnection(":memory:") as db:
+            assert db.initialize_schema() is True
+            assert db.initialize_schema() is True
+            cursor = db.connect().cursor()
+            nombres = {
+                fila[0]
+                for fila in cursor.execute(
+                    "SELECT name FROM sqlite_master WHERE type='index'"
+                ).fetchall()
+            }
+            assert "idx_ofertas_distrito" in nombres
+            assert "idx_estado_historico_vigente" in nombres
+
+    def test_consulta_por_distrito_usa_indice(self):
+        """La consulta con descdistrito como filtro líder usa idx_ofertas_distrito."""
+        with DatabaseConnection(":memory:") as db:
+            db.initialize_schema()
+            cursor = db.connect().cursor()
+            plan = cursor.execute(
+                "EXPLAIN QUERY PLAN SELECT ige, estado FROM ofertas WHERE descdistrito = ?",
+                ("MERLO",),
+            ).fetchall()
+            detalle = " ".join(str(fila) for fila in plan)
+            assert "idx_ofertas_distrito" in detalle
+
+    def test_consulta_estados_vigentes_usa_indice_parcial(self):
+        """La consulta de estados vigentes usa el índice parcial por ige."""
+        with DatabaseConnection(":memory:") as db:
+            db.initialize_schema()
+            cursor = db.connect().cursor()
+            plan = cursor.execute(
+                "EXPLAIN QUERY PLAN "
+                "SELECT ige, estado FROM estado_historico WHERE visto_hasta IS NULL"
+            ).fetchall()
+            detalle = " ".join(str(fila) for fila in plan)
+            assert "idx_estado_historico_vigente" in detalle
+
+
 class TestClasificacionCambiosEstado:
     """La deteccion de cambios de estado vive en el repositorio (H1).
 

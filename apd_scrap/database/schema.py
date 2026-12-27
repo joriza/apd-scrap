@@ -275,6 +275,10 @@ CREATE TABLE IF NOT EXISTS postulaciones (
 CREATE_INDEXES_SQL: list[str] = [
     """CREATE INDEX IF NOT EXISTS idx_ofertas_estado_distrito
        ON ofertas (estado, descdistrito);""",
+    """CREATE INDEX IF NOT EXISTS idx_ofertas_distrito
+       ON ofertas (descdistrito);""",
+    """CREATE INDEX IF NOT EXISTS idx_estado_historico_vigente
+       ON estado_historico (ige) WHERE visto_hasta IS NULL;""",
     """CREATE INDEX IF NOT EXISTS idx_ofertas_inicio
        ON ofertas (iniciooferta);""",
     """CREATE INDEX IF NOT EXISTS idx_postulantes_ige

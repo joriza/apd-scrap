@@ -2,8 +2,9 @@
 
 > Estado (2026-12-27): **Pendiente 1 HECHO** — `v2.0.0` + hash corto en pie
 > del PDF, copete de Telegram y `--version` (commit `4804227`; tests
-> `tests/test_version.py`). **Pendiente 2** (reintentos crecientes de la
-> corrida completa): al backlog por disposición del usuario.
+> `tests/test_version.py`). **Pendiente 2 HECHO** — reintentos crecientes de
+> la corrida completa (commits `0dc6287`/`494ccdd`; tests
+> `tests/test_lectura.py` y `tests/test_config.py`).
 
 ## Pendiente 1 (pedido del usuario, 2026-12-21)
 
@@ -29,7 +30,7 @@
    el deploy automático del homeserver (apd-update.timer) queda vinculado
    al commit/tag en el log de cada corrida.
 
-## Pendiente 2 (pedido del usuario, 2026-12-21)
+## Pendiente 2 (pedido del usuario, 2026-12-21) — HECHO
 
 > El reporte es al momento de ejecucion, es stateless. Solo queda
 > implementar reintentos crecientes hasta cierto limite cuando la api
