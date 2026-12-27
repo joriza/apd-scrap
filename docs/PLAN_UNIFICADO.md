@@ -76,12 +76,18 @@ las verificaciones y lo que se hará en la siguiente.
 
 | Etapa | Contenido | Rama sugerida | Estado |
 |-------|-----------|---------------|--------|
-| 0 | Cerrar rama actual, `main` limpio, veredicto verificador `api-zero-consistency` | — | en curso |
-| 1 | Seguridad y contacto: 6 token, 4 chat_ids reales, 3 obleas 3/4 | `fix/seguridad-contacto` | 3 ✅; 4 y 6 requieren dato humano |
-| 2 | Datos y diseño: 16 fases 3-4, 17 índices, 15 reintentos, Bloque B (B8, B2, B4, B5, B6, B3, B7) | `fix/normalizacion-fase3`, `perf/indices-reintentos`, `refactor/diseno-bloque-b` | pendiente |
-| 3 | Automatización: 9 CI en PRs, 7 Actions, 10 VPS/alternativa | `ci/automatizacion` | 9 ✅ (`84e6179`, `37688eb`); 7 y 10 decididos |
-| 4 | Características: 8 informes docente, 11 rangos fecha, `mis.postulaciones`, 13 ingesta unión distritos | `feat/informes-docente`, `feat/rangos-fecha`, `feat/mis-postulaciones`, `feat/ingesta-union` | pendiente |
-| 5 | Extras: 18 cache TTL, 19 Sphinx, 20 Docker, 21 dashboard | ramas por ítem | pendiente |
+| A | Datos humanos y decisiones: 4 chat_ids, 6 token, exclusiones puntuales, obleas 2027, monetización, periodicidad informe config | según aporte | ⏳ según aporte del usuario |
+| B | Calidad, CI y cierres documentales: advisories de CI, primera corrida real del workflow, cierre ítem 8, docs de estado | `chore/calidad-ci` | ⏳ primera a ejecutar |
+| C | Rendimiento y empaquetado: 18 cache TTL, 20 Docker, 19 Sphinx | `perf/cache-ttl`, `build/docker`, `docs/sphinx` | ⏳ pendiente |
+| D | Dashboard: 21 Streamlit | `feat/dashboard` | ⏳ pendiente |
+| E | Ingesta unión de distritos: 13 (`--docentes-ingesta` + dumps/`apd_remota.db`) | `feat/ingesta-union` | ⏳ requiere decisión del usuario |
+| F | Normalización fase 4 (FKs reales) | `feat/normalizacion-fase4` | ⏳ bloqueada por producción |
+
+Frenados/decididos: `mis.postulaciones` (frenado en backlog); eliminar
+`postulantes.cuilautor` (tras auditoría y backup, indicación explícita); 7 y 10
+decididos (homeserver systemd + CI en PRs, sin Actions schedules ni VPS).
+Detalle completo del plan redefinido 2026-12-27 (orden y fundamentos) en
+`docs/PLAN_ETAPAS.md`. Ejecución cancelada por el usuario hasta nueva indicación.
 
 Decisiones humanas: monetización, exclusiones puntuales y obleas 2027.
 Scheduler de Etapa 3 decidido el 2026-12-27: homeserver con timers systemd +
