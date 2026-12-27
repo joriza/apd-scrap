@@ -22,6 +22,7 @@ import logging
 import re
 import unicodedata
 from dataclasses import dataclass, field
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Optional
 
@@ -33,6 +34,9 @@ MAX_DISTRITOS = 3
 CAMPOS_OBLIGATORIOS = ("nombre", "distritos")
 MATERIAS_MODO_VALIDOS = ("incluir", "excluir")
 ESTADOS_ESCUELA = ("caida", "excluida")
+RANGOS_MODO_VALIDOS = ("incluir", "excluir")
+_FECHA_CON_ANIO = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_FECHA_SIN_ANIO = re.compile(r"^\d{2}-\d{2}$")
 
 
 @dataclass
@@ -51,6 +55,9 @@ class Docente:
     # String legacy en el YAML = estado 'caida' (se informa en caídas).
     # Solo restringe, nunca amplía; comparación por clave del embudo.
     escuelas_excluidas: list[dict[str, Any]] = field(default_factory=list)
+    # Ventanas de vigencia: [{modo: incluir|excluir, desde, hasta}], fechas
+    # YYYY-MM-DD (ese ciclo) o MM-DD (recurrente). Vacío = todo el año.
+    rangos: list[dict[str, Any]] = field(default_factory=list)
     activo: bool = True
     # horarios_ocupados: tres formatos válidos —
     #   dict legacy {lunes: "08:00-12:00"} (escuela = escuela_actual) o
@@ -67,6 +74,112 @@ class Docente:
     prioridad: int = 0  # 1 = más importante; a mayor número, menor (0 = sin prioridad)
     distritos_declarados: list[dict[str, Any]] = field(default_factory=list)
     archivo: Optional[str] = None
+
+    def vigente_en(self, fecha: date | datetime) -> bool:
+        """True si la fecha cae dentro de la vigencia del docente (S2)."""
+        return vigente_en(self.rangos, fecha)
+
+
+def _parse_fecha_rango(valor: Any, archivo: str) -> tuple[str, Any]:
+    """Valida una fecha de rango y devuelve (tipo, valor parseado)."""
+    if not isinstance(valor, str):
+        raise ValueError(f"{archivo}: rangos: fecha con formato inválido ({valor!r})")
+    if _FECHA_CON_ANIO.match(valor):
+        try:
+            return "anio", date.fromisoformat(valor)
+        except ValueError:
+            raise ValueError(f"{archivo}: rangos: fecha inexistente ({valor!r})") from None
+    if _FECHA_SIN_ANIO.match(valor):
+        # año bisiesto de referencia: acepta 02-29 recurrente
+        try:
+            datetime.strptime(f"2024-{valor}", "%Y-%m-%d")
+        except ValueError:
+            raise ValueError(f"{archivo}: rangos: fecha inexistente ({valor!r})") from None
+        return "sin_anio", valor
+    raise ValueError(
+        f"{archivo}: rangos: fecha con formato inválido ({valor!r}); "
+        "usar YYYY-MM-DD o MM-DD"
+    )
+
+
+def _validar_rangos(rangos_crudo: Any, archivo: str) -> list[dict[str, Any]]:
+    """Valida el campo opcional `rangos` del docente (S1)."""
+    if rangos_crudo is None:
+        return []
+    if not isinstance(rangos_crudo, list):
+        raise ValueError(
+            f"{archivo}: rangos debe ser una lista de objetos {{modo, desde, hasta}}"
+        )
+    normalizados: list[dict[str, Any]] = []
+    for item in rangos_crudo:
+        if not isinstance(item, dict):
+            raise ValueError(
+                f"{archivo}: rangos debe ser una lista de objetos {{modo, desde, hasta}}"
+            )
+        faltantes = [c for c in ("modo", "desde", "hasta") if item.get(c) in (None, "")]
+        if faltantes:
+            raise ValueError(
+                f"{archivo}: rango de rangos requiere {', '.join(faltantes)}"
+            )
+        modo = item["modo"]
+        if modo not in RANGOS_MODO_VALIDOS:
+            raise ValueError(
+                f"{archivo}: rangos: modo inválido ({modo!r}); valores: incluir | excluir"
+            )
+        tipo_desde, _ = _parse_fecha_rango(item["desde"], archivo)
+        tipo_hasta, _ = _parse_fecha_rango(item["hasta"], archivo)
+        if tipo_desde != tipo_hasta:
+            raise ValueError(
+                f"{archivo}: rangos: desde y hasta deben usar el mismo formato de fecha"
+            )
+        normalizados.append(
+            {"modo": modo, "desde": item["desde"], "hasta": item["hasta"]}
+        )
+    return normalizados
+
+
+def _aplica_rango(rango: dict[str, Any], fecha: date) -> bool:
+    """True si la fecha cae dentro del rango (ambos extremos inclusive)."""
+    desde = str(rango["desde"])
+    hasta = str(rango["hasta"])
+    if len(desde) == 10:
+        d0 = date.fromisoformat(desde)
+        d1 = date.fromisoformat(hasta)
+        if d0 <= d1:
+            return d0 <= fecha <= d1
+        # envuelve fin de año (comparación con año): anclado al año de desde
+        try:
+            fin = date(d0.year + 1, d1.month, d1.day)
+        except ValueError:  # 29/02 en año siguiente no bisiesto
+            fin = date(d0.year + 1, d1.month, 28)
+        return d0 <= fecha <= fin
+    md = (fecha.month, fecha.day)
+    m0 = (int(desde[:2]), int(desde[3:]))
+    m1 = (int(hasta[:2]), int(hasta[3:]))
+    if m0 <= m1:
+        return m0 <= md <= m1
+    # envuelve fin de año (recurrente): ej. 12-16 -> 02-09
+    return md >= m0 or md <= m1
+
+
+def vigente_en(rangos: Any, fecha: date | datetime) -> bool:
+    """Semántica de vigencia S2 para una fecha (ambos extremos inclusive).
+
+    - Sin rangos o lista vacía: siempre vigente.
+    - Con al menos un `incluir`: ventana activa = unión de los `incluir`.
+    - Sin `incluir`: base todo el año.
+    - Los `excluir` restan de la ventana; en solape gana `excluir`.
+    """
+    if not rangos:
+        return True
+    if isinstance(fecha, datetime):
+        fecha = fecha.date()
+    incluir = [r for r in rangos if r.get("modo") == "incluir"]
+    excluir = [r for r in rangos if r.get("modo") == "excluir"]
+    activo = any(_aplica_rango(r, fecha) for r in incluir) if incluir else True
+    if activo and any(_aplica_rango(r, fecha) for r in excluir):
+        activo = False
+    return activo
 
 
 def slug_docente(nombre: str) -> str:
@@ -231,6 +344,7 @@ def _validar(datos: Any, archivo: str) -> Docente:
     if len(set(codigos)) != len(codigos):
         raise ValueError(f"{archivo}: escuelas_excluidas contiene códigos duplicados")
     escuelas_excluidas = normalizadas
+    rangos = _validar_rangos(datos.get("rangos"), archivo)
 
     return Docente(
         nombre=str(datos["nombre"]),
@@ -240,6 +354,7 @@ def _validar(datos: Any, archivo: str) -> Docente:
         materias=list(materias),
         materias_modo=materias_modo,
         escuelas_excluidas=escuelas_excluidas,
+        rangos=rangos,
         activo=bool(datos.get("activo", True)),
         horarios_ocupados=horarios_ocupados,
         domicilio=datos.get("domicilio") or {},

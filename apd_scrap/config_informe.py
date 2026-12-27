@@ -95,6 +95,18 @@ def mensaje_configuracion(
     else:
         lineas.append("• Escuelas excluidas: —")
 
+    rangos = docente.rangos or []
+    if rangos:
+        lineas.append("• Vigencia (rangos):")
+        for r in rangos:
+            lineas.append(f"    {r['modo']} {r['desde']} a {r['hasta']}")
+        from apd_scrap.docentes import vigente_en
+
+        estado = "vigente" if vigente_en(rangos, ahora.date()) else "fuera de ventana"
+        lineas.append(f"• Vigencia al {ahora.strftime('%Y-%m-%d')}: {estado}")
+    else:
+        lineas.append("• Vigencia: todo el año (sin rangos)")
+
     ocupados = _horarios_ocupados_texto(docente.horarios_ocupados)
     if ocupados:
         lineas.append("• Horarios ocupados:")

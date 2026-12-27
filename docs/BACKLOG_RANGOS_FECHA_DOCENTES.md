@@ -57,8 +57,13 @@ Reglas:
    ventanas. Los `excluir` restan de esa unión (o de "todo el año" si no hay
    incluir). Precedencia: excluir gana sobre incluir en solape.
 4. `rangos` vacío o ausente = comportamiento actual (todo el año).
-5. La comparación usa la fecha de inicio de la oferta (campo relevante del
-   embudo, a confirmar en implementación: `iniciooferta` o `tomaposesion`).
+5. La comparación usa la fecha de inicio de la oferta: campo `iniciooferta`
+   (el mismo que ya usa el embudo para la regla de publicación >= 12 hs).
+   `tomaposesion` (toma de posesión) no es la fecha de inicio de la oferta.
+   Ambos extremos `desde` y `hasta` son **inclusive**. Una oferta cuya
+   `iniciooferta` cae fuera de vigencia se excluye del cand del docente (ni
+   elegible ni caída normal; fuera de informe y escalafón). Si `iniciooferta`
+   falta o no es parseable, la oferta se conserva (fail-open).
 
 ## Alcance de implementación
 
@@ -81,3 +86,23 @@ Reglas:
   (docentes 3 y 4, dados de alta 2026-12-27 con todo incluido por defecto;
   pasarán exclusiones luego — este rango de fechas es la herramienta natural
   para eso).
+
+
+## Estado de implementación (2026-12-27)
+
+Implementado en la rama `feat/rangos-fecha` (ODD `odd/tasks/rangos-fecha.md`,
+S1-S6):
+
+- Campo `rangos` opcional en `docentes/*.yaml`, validado en el loader v2
+  (`apd_scrap/docentes.py`): modos `incluir`/`excluir`, fechas `YYYY-MM-DD`
+  (solo ese ciclo) o `MM-DD` (recurrente), mismo formato por rango. Se rechazan
+  modo desconocido, formato/inexistente, campos faltantes y tipo incorrecto.
+- Vigencia (`vigente_en` / `Docente.vigente_en`): ambos extremos inclusive;
+  con `incluir` la ventana es la unión (vacía = fuera de vigencia), sin
+  `incluir` la base es todo el año; `excluir` resta y gana en solape; rango
+  `desde > hasta` envuelve fin de año.
+- Filtro por docente en `apd_scrap/embudo.py` (`evaluar(..., rangos=...)`),
+  aplicado desde `apd_scrap/pipeline_docentes.py` usando `iniciooferta`.
+- `--informar-config` / `/config` (`apd_scrap/config_informe.py`) muestra los
+  rangos y el estado (`vigente` / `fuera de ventana`) a la fecha actual.
+- Tests: `tests/test_rangos_fecha.py` (S1-S4).

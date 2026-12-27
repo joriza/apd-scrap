@@ -176,6 +176,7 @@ class DocentesMixin(CoreMixin):
                             traslados=traslados,
                             ocupacion_previa=self._ocupacion_docente(docente),
                             escuelas_excluidas=getattr(docente, "escuelas_excluidas", None),
+                            rangos=getattr(docente, "rangos", None),
                         )
                         if enviar and not cand:
                             # S11: había ofertas pero ninguna de sus materias

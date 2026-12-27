@@ -24,6 +24,7 @@ from collections.abc import Collection, Iterable, Mapping, Sequence
 from datetime import datetime
 from typing import Any, Optional
 
+from apd_scrap.docentes import vigente_en
 from apd_scrap.dominio import ASIGNATURAS_AUTORIZADAS, clave_escuela
 
 logger = logging.getLogger("apd_scrap")
@@ -286,6 +287,7 @@ def evaluar(
     ocupacion_previa: Optional[Sequence[tuple[Optional[str], Franjas]]] = None,
     horas_publicacion: int = 12,
     escuelas_excluidas: Optional[Collection[Any]] = None,
+    rangos: Optional[Sequence[Mapping[str, Any]]] = None,
 ) -> tuple[list[Mapping[str, Any]], list[tuple[Any, str, Franjas]], dict[Any, set[str]]]:
     """Ejecuta el embudo sobre ofertas en memoria (greedy por orden de entrada).
 
@@ -300,6 +302,10 @@ def evaluar(
         ocupacion_previa: bloqueos iniciales del docente [(escuela, franjas)],
             p. ej. su cargo actual u horarios_ocupados del YAML; compiten
             como si fueran ofertas ya elegidas pero NO aparecen en el informe.
+        rangos: ventanas de vigencia del docente (S2/S3). Una oferta cuyo
+            `iniciooferta` cae fuera de vigencia se excluye del cand (ni
+            elegible ni caída normal ni informe/escalafón). Sin fecha de
+            inicio verificable: fail-open (se conserva).
 
     Returns:
         (autorizadas, elegidos, causas):
@@ -312,11 +318,21 @@ def evaluar(
     # 'caida' = se informa SIEMPRE en caídas (string legacy);
     # 'excluida' = es como si no existiera: sale del cand sin rastro.
     excl_silencio, caida_set, _motivos = estados_escuelas(escuelas_excluidas)
+
+    def _vigente_para_docente(row: Any) -> bool:
+        if not rangos:
+            return True
+        inicio = _parse_fecha(_campo(row, "iniciooferta"))
+        if inicio is None:
+            return True  # fail-open: fecha no verificable no descarta
+        return vigente_en(rangos, inicio.date())
+
     cand = [
         r
         for r in ofertas
         if (r["areaincumbencia"] or "") in autorizadas_set
         and _clave_escuela((r["escuela"] or "").strip()) not in excl_silencio
+        and _vigente_para_docente(r)
     ]
     elegidos: list[tuple[Any, str, Franjas]] = []
     # Ocupación previa del docente: bloquea solapes/traslados pero nunca
