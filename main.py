@@ -76,6 +76,7 @@ def _ejecutar_informe_config(
             return 1
 
     anio_oblea = str(config.get("oblea_anio", 2026))
+    oblea_dir = config.get("oblea_dir", "docentes/obleas")
     traslados_activos = bool(config.get("traslados_activos", False))
 
     ok = True
@@ -83,7 +84,9 @@ def _ejecutar_informe_config(
         if docente.chat_id is None or docente.chat_id == 0:
             logger.warning("Docente %s sin alta en el bot; omitido", docente.nombre)
             continue
-        filas_oblea = cargar_filas_oblea(ruta_oblea_docente(docente.nombre, anio_oblea))
+        filas_oblea = cargar_filas_oblea(
+            ruta_oblea_docente(docente.nombre, anio_oblea, base=oblea_dir)
+        )
         mensaje = mensaje_configuracion(
             docente,
             filas_oblea,
@@ -122,6 +125,7 @@ def _ejecutar_listener(dir_docentes: str, config: Config, logger: logging.Logger
         bot_token=bot_token,
         docentes=docentes,
         oblea_anio=str(config.get("oblea_anio", 2026)),
+        oblea_dir=str(config.get("oblea_dir", "docentes/obleas")),
         traslados_activos=bool(config.get("traslados_activos", False)),
         logger=logger,
     )

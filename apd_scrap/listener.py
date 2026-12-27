@@ -58,6 +58,7 @@ class TelegramListener:
         docentes: Docentes cargados de docentes/*.yaml; solo los que
             tienen chat_id válido participan de la whitelist.
         oblea_anio: Año del artefacto de oblea (config `oblea_anio`).
+        oblea_dir: Ruta base de artefactos de oblea (config `oblea_dir`).
         traslados_activos: Config `traslados_activos` para el mensaje.
         logger: Logger a usar; si None, logger propio del módulo.
     """
@@ -67,11 +68,13 @@ class TelegramListener:
         bot_token: str,
         docentes: list[Docente],
         oblea_anio: str = "2026",
+        oblea_dir: str = "docentes/obleas",
         traslados_activos: bool = False,
         logger: logging.Logger | None = None,
     ) -> None:
         self.bot_token = bot_token
         self.oblea_anio = str(oblea_anio)
+        self.oblea_dir = str(oblea_dir)
         self.traslados_activos = bool(traslados_activos)
         self.logger = logger or logging.getLogger(__name__)
         # Whitelist: solo docentes con alta en el bot (chat_id presente y != 0).
@@ -129,7 +132,9 @@ class TelegramListener:
 
     def _configuracion_para(self, docente: Docente) -> str:
         """Mensaje de configuración del docente (generador ÚNICO, S1)."""
-        filas_oblea = cargar_filas_oblea(ruta_oblea_docente(docente.nombre, self.oblea_anio))
+        filas_oblea = cargar_filas_oblea(
+            ruta_oblea_docente(docente.nombre, self.oblea_anio, base=self.oblea_dir)
+        )
         return mensaje_configuracion(
             docente,
             filas_oblea,

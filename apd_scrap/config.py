@@ -99,6 +99,7 @@ class Config:
         "traslados_activos": False,
         "max_duracion_corrida_min": 120,
         "oblea_anio": 2026,
+        "oblea_dir": "docentes/obleas",
     }
 
     def __init__(self, config_path: Optional[str] = None, env_path: Optional[str] = None):
@@ -225,6 +226,10 @@ class Config:
         if os.getenv("APD_OUTPUT_DIR"):
             self._config["output"]["directory"] = os.getenv("APD_OUTPUT_DIR")
 
+        # Ruta base de artefactos de oblea
+        if (oblea_dir := env("APD_OBLEA_DIR")) is not None:
+            self._config["oblea_dir"] = oblea_dir
+
         # Environment
         if os.getenv("APD_ENVIRONMENT"):
             self._config["environment"] = os.getenv("APD_ENVIRONMENT")
@@ -285,6 +290,9 @@ class Config:
 
         # Output Configuration
         self.OUTPUT_DIR = self._config["output"]["directory"]
+
+        # Ruta base de artefactos de oblea
+        self.OBLEA_DIR = self._config["oblea_dir"]
 
         # SSL Configuration
         self.CIPHERS = self._config["ssl"]["ciphers"]

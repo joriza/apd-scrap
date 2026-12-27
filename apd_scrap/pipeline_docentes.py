@@ -127,6 +127,7 @@ class DocentesMixin(CoreMixin):
                 conteos: list[str] = []  # T8.2: log consolidado por docente
 
                 traslados = traslado_entre if self._traslados_activos() else None
+                oblea_dir = self.config.get("oblea_dir", "docentes/obleas")
                 for docente in docentes:
                     guardia.verificar()
                     etiqueta = "+".join(docente.distritos)
@@ -160,7 +161,7 @@ class DocentesMixin(CoreMixin):
                         # se conserva el piso global por retrocompatibilidad).
                         anio_oblea = str(self.config.get("oblea_anio", 2026))
                         filas_ob = cargar_filas_oblea(
-                            ruta_oblea_docente(docente.nombre, anio_oblea)
+                            ruta_oblea_docente(docente.nombre, anio_oblea, base=oblea_dir)
                         )
                         piso_oblea = materias_de_oblea(filas_ob) if filas_ob else None
                         autorizadas_docente = autorizadas_para(

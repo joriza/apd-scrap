@@ -24,8 +24,7 @@ from collections.abc import Collection, Iterable, Mapping, Sequence
 from datetime import datetime
 from typing import Any, Optional
 
-from apd_scrap.docentes import vigente_en
-from apd_scrap.dominio import ASIGNATURAS_AUTORIZADAS, clave_escuela
+from apd_scrap.dominio import ASIGNATURAS_AUTORIZADAS, clave_escuela, vigente_en
 
 logger = logging.getLogger("apd_scrap")
 

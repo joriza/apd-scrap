@@ -3,40 +3,19 @@
 import logging
 import sqlite3
 import time
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Optional, cast
 
 import requests
 
 from apd_scrap.config import Config
+from apd_scrap.dominio import iges_con_cambio_estado  # noqa: F401 - reexport
 from apd_scrap.exceptions import ConfigError, FetchError
 from apd_scrap.notificador import Notificador
 from apd_scrap.scrapers.apd_scraper import APDScraper
 from apd_scrap.utils.guardia_corrida import GuardiaCorrida
 from apd_scrap.utils.retry import RetryError
-
-
-def iges_con_cambio_estado(
-    previos: Mapping[int, str], docs: Iterable[Mapping[str, Any]]
-) -> list[int]:
-    """
-    Devuelve los IGE de ofertas que cambiaron de estado en este refresco.
-
-    Solo cuenta ofertas que ya existían en `previos` (snapshot del estado
-    vigente tomado antes de guardar); las nuevas no son un cambio. El
-    resultado va ordenado por ige y sin duplicados.
-    """
-    cambiados: set[int] = set()
-    for doc in docs:
-        ige = doc.get("ige")
-        estado = doc.get("estado")
-        if not ige or not estado:
-            continue
-        anterior = previos.get(int(ige))
-        if anterior is not None and anterior != estado:
-            cambiados.add(int(ige))
-    return sorted(cambiados)
 
 
 class CoreMixin:
