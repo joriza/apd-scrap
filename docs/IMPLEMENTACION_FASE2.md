@@ -67,4 +67,5 @@ python main.py --lectura --enviar -d merlo     # modo single heredado
 ```
 
 Config relevante (config.yaml): `persistencia_distritos`,
-`max_duracion_corrida_min` (120), `traslados_activos` (false).
+`max_duracion_corrida_min` (120), `traslados_activos` (false),
+`envios_suspendidos` (false; ver `docs/IMPLEMENTACION_SUSPENSION_GLOBAL.md`).
