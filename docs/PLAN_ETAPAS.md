@@ -1,7 +1,7 @@
 # Plan de trabajo por etapas — apd-scrap
 
 Documento vivo de seguimiento del plan acordado el 2026-12-27.
-Última actualización: 2026-12-27 (B4 cerrado; listo para Bloque B5).
+Última actualización: 2026-12-27 (B5 cerrado; listo para Bloque B6).
 
 ## Reglas de trabajo
 
@@ -14,7 +14,7 @@ Documento vivo de seguimiento del plan acordado el 2026-12-27.
 
 ## Estado al corte
 
-- `main`: al día con `origin/main` tras integrar B4 (`309646b`, `92fa8dd`).
+- `main`: al día con `origin/main` tras integrar B5 (`b31796c`, `5c7ae51`).
 - Ramas de trabajo activas: ninguna.
 - Plan de implementación: **en curso en Etapa 2**.
 
@@ -45,7 +45,7 @@ Documento vivo de seguimiento del plan acordado el 2026-12-27.
 | B8 Sesión `check_offer` y contrato `fetch_postulantes` | ✅ | `close()` cierra `_check_offer_session`; docstring fail-soft; 3 tests. Commits `d2603e4`, `da7111a`; en `main`. |
 | B2 Horarios ocupados en 3 módulos | ✅ | Módulo único `apd_scrap/horarios.py`; `_ocupacion_docente` y `_horarios_ocupados_texto` adaptados; ahora se conserva `{"lunes": ["08:00-12:00"]}`. Commits `fac9153`, `4469f7e`; suite 708 passed. |
 | B4 Duplicación de flujos del pipeline y salida inconsistente | ✅ | Reintentos compartidos en `pipeline_core._correr_con_reintentos`, PDF bajo `output.directory` con `_ruta_pdf_salida`, y `--enviar` validado a `--lectura`/`--docentes`. Commits `309646b`, `92fa8dd`; suite 713 passed. |
-| B5 Suite sin `conftest.py` y acoplada a internals | ⏳ pendiente | Ver `docs/DISENO_BLOQUE_B.md`. |
+| B5 Suite sin `conftest.py` y acoplada a internals | ✅ | `tests/conftest.py` con `aislar_cwd` y `notificador_fake`; autouse deduplicado y piloto de `notificador_factory` en `test_lectura_docentes.py`. Commits `b31796c`, `5c7ae51`; suite 713 passed. |
 | B6 `Config` sin esquema único de claves | ⏳ pendiente | Ver `docs/DISENO_BLOQUE_B.md`. |
 | B3 Acoplamiento de dominio a datos, entorno y estado global | ⏳ pendiente | Ver `docs/DISENO_BLOQUE_B.md`. |
 | B7 Restos de bajo impacto en repositorios y exportador | ⏳ pendiente | Ver `docs/DISENO_BLOQUE_B.md`. |
@@ -90,8 +90,8 @@ Documento vivo de seguimiento del plan acordado el 2026-12-27.
 
 ## Próximos pasos inmediatos
 
-1. B4 cerrado y mergeado a `main`.
-2. Seguir con los hallazgos restantes del Bloque B: B5, B6, B3, B7 (una rama por bloque).
+1. B5 cerrado y mergeado a `main`.
+2. Seguir con los hallazgos restantes del Bloque B: B6, B3, B7 (una rama por bloque).
 3. Al cerrar la Etapa 2, pasar a la Etapa 3 (empezando por ítem 9, CI en PRs).
 
 ## Referencias
