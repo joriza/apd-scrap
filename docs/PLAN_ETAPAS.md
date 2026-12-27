@@ -1,7 +1,7 @@
 # Plan de trabajo por etapas — apd-scrap
 
 Documento vivo de seguimiento del plan acordado el 2026-12-27.
-Última actualización: 2026-12-27 (Etapa 3 cerrada; ítem 11 en curso).
+Última actualización: 2026-12-27 (ítem 11 cerrado; pausa).
 
 ## Reglas de trabajo
 
@@ -14,7 +14,7 @@ Documento vivo de seguimiento del plan acordado el 2026-12-27.
 
 ## Estado al corte
 
-- `main`: al día con `origin/main` (`93ad144`).
+- `main`: al día con `origin/main` (`0aac4e5`).
 - Ramas de trabajo activas: ninguna.
 - Plan de implementación: Etapas 2 y 3 cerradas; `mis.postulaciones` queda en backlog **frenado** (no implementar ni presentar como implementación hasta indicación explícita).
 
@@ -65,7 +65,7 @@ Documento vivo de seguimiento del plan acordado el 2026-12-27.
 | Ítem | Estado | Detalle |
 |------|--------|---------|
 | 8 Entrega de informes al docente (Telegram + PDF) | ⏳ | Retomar. |
-| 11 Rangos de fecha por docente | ⏳ | Backlog; hoy elección manual. |
+| 11 Rangos de fecha por docente | ✅ | `0aac4e5`: campo `rangos` validado en loader v2, vigencia contra `iniciooferta` con ambos extremos inclusive, filtro por docente en embudo/informe/escalafón, visibilidad en informe de configuración. Spec y evidencia en `odd/tasks/rangos-fecha.md`. |
 | `mis.postulaciones` con sesión del docente | ⏸ frenado en backlog | Decisión 2026-12-27: queda en backlog **frenado**; NO implementar ni presentar como implementación hasta indicación explícita del usuario. Ref. `odd/tasks/multi-docente-fase2.md` (T7.3, L13). |
 | 13 Ingesta regular sobre unión de distritos | ⏳ | Backlog; es la más pesada. |
 

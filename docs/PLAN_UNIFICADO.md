@@ -37,7 +37,7 @@ Leyenda de estado: ✅ hecho · 📋 backlog · ⏸ pospuesto · 🔍 aclaració
 
 | # | Ítem | Estado |
 |---|------|--------|
-| 11 | Rangos de fecha por docente | 🔨 en curso — decisiones: fecha de inicio de la oferta; ambos extremos inclusive |
+| 11 | Rangos de fecha por docente | ✅ 2026-12-27 (`0aac4e5`) — vigencia contra `iniciooferta`, extremos inclusive |
 | 12 | Informe de configuración + `/config` | ✅ solo por comando: cada docente que recibe informes ejecuta `/config` (`--escuchar`); `--informar-config` manual sigue disponible |
 | 13 | Ingesta regular sobre unión de distritos de todos los docentes | 📋 backlog — insume mucho tiempo |
 | 14 | Versión del proyecto visible en informes (PDF + copete + `--version`) | ✅ implementado (`v2.0.0` + hash corto) |
