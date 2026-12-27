@@ -6,7 +6,7 @@ import argparse
 
 import pytest
 
-from apd_scrap.cli.commands import create_parser
+from apd_scrap.cli.commands import create_parser, parse_args
 
 
 class TestCreateParser:
@@ -69,3 +69,23 @@ class TestCreateParser:
         parser = create_parser()
         assert parser.epilog is not None
         assert "Ejemplos:" in parser.epilog
+
+
+class TestParseArgsEnviar:
+    """Validación de --enviar según el modo (S4)."""
+
+    def test_enviar_sin_lectura_ni_docentes_falla(self, capsys):
+        with pytest.raises(SystemExit) as excinfo:
+            parse_args(["--enviar"])
+        assert excinfo.value.code == 2
+        assert "--enviar requiere --lectura o --docentes" in capsys.readouterr().err
+
+    def test_enviar_con_lectura_es_valido(self):
+        args = parse_args(["--lectura", "--enviar"])
+        assert args.lectura is True
+        assert args.enviar is True
+
+    def test_enviar_con_docentes_es_valido(self):
+        args = parse_args(["--docentes", "--enviar"])
+        assert args.docentes == "docentes"
+        assert args.enviar is True

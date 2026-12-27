@@ -1,6 +1,5 @@
 """Mixin de modo lectura (--lectura): corrida completa con reintentos.."""
 
-import time
 from datetime import datetime
 
 import requests
@@ -115,30 +114,10 @@ class LecturaMixin(CoreMixin):
         aviso de Telegram "API no respondió" sale solo al agotar TODOS los
         reintentos de corrida.
         """
-        esperas = self._esperas_corrida()
-        intentos = len(esperas) + 1
-        for intento in range(1, intentos + 1):
-            try:
-                return self._correr_lectura(distrito, enviar)
-            except (requests.exceptions.RequestException, RetryError, FetchError) as e:
-                if intento == intentos:
-                    self.logger.critical(
-                        "La API no respondió tras %d corrida%s: %s",
-                        intentos,
-                        "" if intentos == 1 else "s",
-                        e,
-                    )
-                    return self._avisar_api_caida(distrito, enviar)
-                espera = esperas[intento - 1]
-                self.logger.warning(
-                    "API caída (corrida %d/%d): %s. Reintentando en %.0f min...",
-                    intento,
-                    intentos,
-                    e,
-                    espera / 60,
-                )
-                time.sleep(espera)
-        return 1  # inalcanzable: el bucle siempre retorna o lanza
+        return self._correr_con_reintentos(
+            lambda: self._correr_lectura(distrito, enviar),
+            lambda: self._avisar_api_caida(distrito, enviar),
+        )
 
     def _correr_lectura(
         self,
@@ -191,7 +170,9 @@ class LecturaMixin(CoreMixin):
                 )
 
                 fecha_label = datetime.now().strftime("%Y-%m-%d")
-                ruta = datetime.now().strftime("%y%m%d-%H%M") + "-Ofertas-APD.pdf"
+                ruta = self._ruta_pdf_salida(
+                    datetime.now().strftime("%y%m%d-%H%M") + "-Ofertas-APD.pdf"
+                )
 
                 if not elegidos and not causas:
                     # Reporte vacío: el copete es suficiente (decisión del

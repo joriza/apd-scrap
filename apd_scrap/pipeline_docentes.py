@@ -1,9 +1,7 @@
 """Mixin de modo multi-docente (--docentes).."""
 
 import re
-import time
 from datetime import datetime
-from pathlib import Path
 from typing import Optional
 
 import requests
@@ -36,30 +34,10 @@ class DocentesMixin(CoreMixin):
         if not docentes:
             self.logger.error("No hay docentes activos para procesar")
             return 1
-        esperas = self._esperas_corrida()
-        intentos = len(esperas) + 1
-        for intento in range(1, intentos + 1):
-            try:
-                return self._correr_docentes(docentes, enviar)
-            except (requests.exceptions.RequestException, RetryError, FetchError) as e:
-                if intento == intentos:
-                    self.logger.critical(
-                        "La API no respondió tras %d corrida%s: %s",
-                        intentos,
-                        "" if intentos == 1 else "s",
-                        e,
-                    )
-                    return self._avisar_api_caida_docentes(docentes, enviar)
-                espera = esperas[intento - 1]
-                self.logger.warning(
-                    "API caída (corrida %d/%d): %s. Reintentando en %.0f min...",
-                    intento,
-                    intentos,
-                    e,
-                    espera / 60,
-                )
-                time.sleep(espera)
-        return 1  # inalcanzable: el bucle siempre retorna o lanza
+        return self._correr_con_reintentos(
+            lambda: self._correr_docentes(docentes, enviar),
+            lambda: self._avisar_api_caida_docentes(docentes, enviar),
+        )
 
     def _notificador_para(self, chat_id: int) -> Notificador:
         """Notificador con el chat de un docente (credenciales del entorno)."""
@@ -221,14 +199,9 @@ class DocentesMixin(CoreMixin):
                             f"{len(elegidos)} elig, {len(causas)} caídas"
                         )
 
-                        out_dir = Path(self.config.OUTPUT_DIR)
-                        out_dir.mkdir(parents=True, exist_ok=True)
-                        ruta = str(
-                            out_dir
-                            / (
-                                datetime.now().strftime("%y%m%d-%H%M")
-                                + f"-{slug_docente(docente.nombre)}-Ofertas-APD.pdf"
-                            )
+                        ruta = self._ruta_pdf_salida(
+                            datetime.now().strftime("%y%m%d-%H%M")
+                            + f"-{slug_docente(docente.nombre)}-Ofertas-APD.pdf"
                         )
                         notif = self._notificador_para(docente.chat_id)
 

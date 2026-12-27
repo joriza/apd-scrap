@@ -82,6 +82,33 @@ class TestRunLectura:
         assert not list(tmp_path.glob("*.json"))
         assert not list(tmp_path.glob("*.db"))
 
+    def test_lectura_pdf_en_output_directory_no_en_cwd(self, monkeypatch, tmp_path):
+        """El PDF de lectura se escribe en output.directory, no en el cwd."""
+        out_dir = tmp_path / "salidas" / "lectura"
+        cwd = tmp_path / "cwd"
+        cwd.mkdir()
+        monkeypatch.chdir(cwd)
+
+        class _Config:
+            OUTPUT_DIR = str(out_dir)
+
+            def get(self, key, default=None):
+                return default
+
+        data = {"response": {"docs": [_doc()]}}
+        pipeline = ScrapingPipeline(
+            config=_Config(),
+            logger=logging.getLogger("test_lectura_output_dir"),
+            scraper=FakeScraper(data),
+        )
+
+        codigo = pipeline.run_lectura("MERLO")
+
+        assert codigo == 0
+        assert len(list(out_dir.glob("*.pdf"))) == 1
+        assert not list(cwd.glob("*.pdf"))
+        assert not list(tmp_path.glob("*.pdf"))
+
     def test_lectura_pide_estado_publicada(self, monkeypatch, tmp_path):
         """El scraper se consulta con estado='publicada' (S2)."""
         monkeypatch.chdir(tmp_path)

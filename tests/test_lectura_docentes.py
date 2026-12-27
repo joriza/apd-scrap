@@ -201,6 +201,27 @@ def test_sin_docentes_devuelve_error(enviar_ok):
     assert p.run_lectura_docentes([], enviar=True) == 1
 
 
+def test_pdf_en_output_directory(enviar_ok, tmp_path):
+    """El PDF por docente se escribe en output.directory (S3)."""
+    _, pdfs = enviar_ok
+    out_dir = tmp_path / "salida"
+
+    class _Config:
+        OUTPUT_DIR = str(out_dir)
+
+        def get(self, key, default=None):
+            return default
+
+    scraper = _scraper({"MERLO": _docs(100)})
+    p = ScrapingPipeline(config=_Config(), scraper=scraper)
+    rc = p.run_lectura_docentes([_doc("A", 1, ["MERLO"])], enviar=True)
+    assert rc == 0
+    assert len(pdfs) == 1
+    pdf_path = pdfs[0]
+    assert pdf_path.startswith(str(out_dir))
+    assert out_dir.is_dir()
+
+
 def test_pdf_uno_por_docente(enviar_ok):
     _, pdfs = enviar_ok
     scraper = _scraper({"MERLO": _docs(100)})

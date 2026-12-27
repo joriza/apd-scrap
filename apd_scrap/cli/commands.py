@@ -157,7 +157,7 @@ Para más información, visite: https://github.com/joriza/apd-scrap
         action="store_true",
         help=(
             "Enviar el informe por Telegram "
-            "(requiere TELEGRAM_BOT_TOKEN y TELEGRAM_CHAT_ID; usa con --lectura)"
+            "(requiere TELEGRAM_BOT_TOKEN y TELEGRAM_CHAT_ID; usa con --lectura o --docentes)"
         ),
     )
 
@@ -290,6 +290,10 @@ def parse_args(args: Optional[list[str]] = None) -> CLIArgs:
     # Validar que el distrito no esté vacío
     if not parsed_args.distrito or not parsed_args.distrito.strip():
         parser.error("El distrito no puede estar vacío")
+
+    # --enviar solo tiene sentido en los modos con informe
+    if parsed_args.enviar and not (parsed_args.lectura or parsed_args.docentes is not None):
+        parser.error("--enviar requiere --lectura o --docentes")
 
     # Validar parámetros de exportación
     if parsed_args.export_excel:

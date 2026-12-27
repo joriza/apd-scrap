@@ -2,14 +2,19 @@
 
 import logging
 import sqlite3
-from collections.abc import Iterable, Mapping
+import time
+from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
 from typing import Any, Optional, cast
 
+import requests
+
 from apd_scrap.config import Config
+from apd_scrap.exceptions import FetchError
 from apd_scrap.notificador import Notificador
 from apd_scrap.scrapers.apd_scraper import APDScraper
 from apd_scrap.utils.guardia_corrida import GuardiaCorrida
+from apd_scrap.utils.retry import RetryError
 
 
 def iges_con_cambio_estado(
@@ -131,6 +136,43 @@ class CoreMixin:
         except Exception:  # noqa: BLE001 - sin config disponible: valores por defecto
             self.logger.warning("Config no disponible: uso esperas de corrida por defecto")
             return [5.0 * 60, 15.0 * 60, 30.0 * 60]
+
+    def _correr_con_reintentos(
+        self,
+        correr: Callable[[], int],
+        avisar_api_caida: Callable[[], int],
+    ) -> int:
+        """Ejecuta una corrida completa con reintentos crecientes ante caída de API."""
+        esperas = self._esperas_corrida()
+        intentos = len(esperas) + 1
+        for intento in range(1, intentos + 1):
+            try:
+                return correr()
+            except (requests.exceptions.RequestException, RetryError, FetchError) as e:
+                if intento == intentos:
+                    self.logger.critical(
+                        "La API no respondió tras %d corrida%s: %s",
+                        intentos,
+                        "" if intentos == 1 else "s",
+                        e,
+                    )
+                    return avisar_api_caida()
+                espera = esperas[intento - 1]
+                self.logger.warning(
+                    "API caída (corrida %d/%d): %s. Reintentando en %.0f min...",
+                    intento,
+                    intentos,
+                    e,
+                    espera / 60,
+                )
+                time.sleep(espera)
+        return 1  # inalcanzable: el bucle siempre retorna o lanza
+
+    def _ruta_pdf_salida(self, nombre_archivo: str) -> str:
+        """Crea output.directory y devuelve la ruta del PDF dentro de él."""
+        out_dir = Path(self.config.OUTPUT_DIR)
+        out_dir.mkdir(parents=True, exist_ok=True)
+        return str(out_dir / nombre_archivo)
 
     def _log_validador(self, distrito: str, con: Optional[sqlite3.Connection] = None) -> None:
         """Loguea el resumen del validador de consistencia tras la ingesta.
