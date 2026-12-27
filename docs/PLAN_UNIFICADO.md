@@ -46,7 +46,7 @@ Leyenda de estado: ✅ hecho · 📋 backlog · ⏸ pospuesto · 🔍 aclaració
 
 | # | Ítem | Estado |
 |---|------|--------|
-| 16 | Normalización de `ofertas` y `postulantes` | ✅ fases 0-2 + migración implementadas 2026-12-27 (fases 3-4 pendientes) |
+| 16 | Normalización de `ofertas` y `postulantes` | ✅ fases 0-2 + migración implementadas 2026-12-27; fase 3 con decisión registrada (mantener `observaciones`/`idsuna`; dejar de escribir `cuilautor` en `postulantes` y conservar histórico), pendiente implementar; fase 4 pendiente |
 | 17 | Índices en base de datos | ✅ `idx_ofertas_distrito` e `idx_estado_historico_vigente` (`44b7ec0`, `cc52fd5`) |
 | 18 | Cache de respuestas con TTL | 📋 backlog |
 | 19 | Documentación de API con Sphinx | 📋 backlog |
@@ -82,8 +82,10 @@ las verificaciones y lo que se hará en la siguiente.
 | 4 | Características: 8 informes docente, 11 rangos fecha, `mis.postulaciones`, 13 ingesta unión distritos | `feat/informes-docente`, `feat/rangos-fecha`, `feat/mis-postulaciones`, `feat/ingesta-union` | pendiente |
 | 5 | Extras: 18 cache TTL, 19 Sphinx, 20 Docker, 21 dashboard | ramas por ítem | pendiente |
 
-Decisiones humanas: monetización, fase 3 de normalización, scheduler
-(Actions vs VPS), exclusiones puntuales y obleas 2027.
+Decisiones humanas: monetización, scheduler (Actions vs VPS), exclusiones
+puntuales y obleas 2027. Fase 3 de normalización decidida el 2026-12-27:
+`observaciones` e `idsuna` se mantienen; `cuilautor` en `postulantes` deja de
+escribirse y se conserva el histórico.
 
 ## Referencias
 

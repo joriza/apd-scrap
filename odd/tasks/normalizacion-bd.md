@@ -46,3 +46,4 @@ Normalización de la base de datos (punto 16 del plan unificado). Fuente:
   usage limit) sin escribir nada; T1-T4 ejecutados inline. Evidencia: suite
   632 passed; tests nuevos `tests/test_normalizacion_bd.py` (16). Fases 3 y 4
   quedan pendientes según S5.
+- L3 (usuario, 2026-12-27): decisiones de fase 3 registradas: `observaciones` «mantener como está, aveces tiene dato importante.»; `idsuna` «Mantener tal como está»; `cuilautor` en `postulantes` «Dejar de escribir y conservar histórico». Implementación pendiente; no tocar fase 3 todavía.

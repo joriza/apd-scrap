@@ -49,7 +49,7 @@ Documento vivo de seguimiento del plan acordado el 2026-12-27.
 | B6 `Config` sin esquema único de claves | ✅ | 4 claves en `DEFAULT_CONFIG` y `validate()`; `ConfigError` ahora hereda de `APDScrapError`. Commits `396add3`, `28a7b3f`; suite 727 passed. |
 | B3 Acoplamiento de dominio a datos, entorno y estado global | ✅ | Módulo hoja `apd_scrap/dominio.py` (`ASIGNATURAS_AUTORIZADAS`, `clave_escuela`), re-export en `schema.py`, delegación en `embudo`/`traslados` y `ARCHIVO_COORDS` anclado al repo. Commits `951e858`, `25998f3`; suite 740 passed. |
 | B7 Restos de bajo impacto en repositorios y exportador | ✅ | `TABLAS_VALIDAS`/`iges` muertos eliminados, helper único de fallback DDL, espacio libre sobre volumen de salida, hojas unificadas y `except Exception` en formatters. Commits `2501275`, `c5b240d`; suite 748 passed. |
-| 16 Normalización fase 3 (columnas muertas) | ⏳ decisión humana | Esperando decisión del usuario. |
+| 16 Normalización fase 3 (columnas muertas) | 📋 decisión registrada, pendiente implementar | `observaciones`: mantener como está («aveces tiene dato importante»); `idsuna`: mantener tal como está; `cuilautor` en `postulantes`: dejar de escribir y conservar histórico hasta validar cobertura contra `ofertas`. |
 | 16 Normalización fase 4 (FKs reales) | ⏳ después de producción | Solo tras verificar fases 1-3 en producción. |
 
 ### Etapa 3 — Automatización y entrega — ⏳ PENDIENTE
@@ -82,11 +82,16 @@ Documento vivo de seguimiento del plan acordado el 2026-12-27.
 
 - **Verificar envío multi-docente al docente 2** (chat `1239394691`): el bot tiene acceso al chat (`getChat` OK), pero el último envío al docente 2 es del 24/12; el informe manual y el timer del homeserver usan `-d merlo` con el chat único `942975546` (JORIZA), no `--docentes`. Pendiente confirmar si el reporte programado debe cubrir a los cuatro docentes o si se envía aparte.
 
+## Decisiones registradas (fase 3 normalización, 2026-12-27)
+
+- `observaciones`: **mantener como está** (usuario: «mantener como está, aveces tiene dato importante»).
+- `idsuna`: **mantener tal como está**.
+- `cuilautor` en `postulantes`: **dejar de escribir y conservar histórico**; validar cobertura contra `ofertas.cuilautor` antes de evaluar eliminarla.
+
 ## Decisiones humanas pendientes
 
 - `chat_id` reales de Patricia y Yanina (Etapa 1).
 - Regenerar token del bot (Etapa 1).
-- Normalización fase 3: columnas muertas `observaciones`/`idsuna`/`cuilautor` (Etapa 2).
 - Scheduler: GitHub Actions vs VPS (Etapa 3).
 - Monetización y capa gratuita.
 - Exclusiones puntuales de escuelas.
@@ -96,7 +101,7 @@ Documento vivo de seguimiento del plan acordado el 2026-12-27.
 
 1. **Pausa vigente**: no iniciar la Etapa 3 hasta indicación del usuario.
 2. Cuando se reanude: arrancar Etapa 3 por el ítem 9 (CI con tests en cada PR), luego ítem 7 (Actions) y ítem 10 (decisión VPS/alternativa).
-3. Pendientes humanos que siguen abiertos: `chat_id` reales, regenerar token del bot, decisión fase 3 de normalización y verificación del envío multi-docente al docente 2.
+3. Pendientes abiertos: `chat_id` reales, regenerar token del bot, verificación del envío multi-docente al docente 2 y la implementación de la fase 3 de normalización con las decisiones registradas.
 
 ## Referencias
 

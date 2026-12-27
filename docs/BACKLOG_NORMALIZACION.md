@@ -2,7 +2,7 @@
 
 > Estado (2026-12-27): **fases 0-2 + migración implementadas** (ver
 > docs/IMPLEMENTACION_NORMALIZACION.md y odd/tasks/normalizacion-bd.md).
-> Pendientes: Fase 3 (columnas muertas, decisión del usuario) y Fase 4
+> Pendientes: Fase 3 (decisiones registradas; implementación pendiente) y Fase 4
 > (FKs/constraints, tras verificar 1-3 en producción).
 
 Registrado: 2026-12-21 (análisis pedido por el usuario; **corregir a futuro**,
@@ -132,8 +132,8 @@ con backup previo (`main.py --backup`).
 
 ## Fase 3 — Limpieza y auditoría de columnas muertas
 - Impacto: MEDIO | Beneficio: MEDIO | Fricción: BAJA
-- `observaciones` (73% vacío), `idsuna` (50%): decidir si se mantienen.
-- Mover `cuilautor` de `postulantes` (ya está en `ofertas`).
+- `observaciones` (73% vacío), `idsuna` (50%): **decisión 2026-12-27: se mantienen como están** (`observaciones` a veces tiene dato importante; `idsuna` también se conserva y sigue escribiéndose).
+- `cuilautor` en `postulantes` (ya está en `ofertas`): **decisión 2026-12-27: dejar de escribirlo en `postulantes` y conservar la columna histórica**; validar cobertura contra `ofertas.cuilautor` antes de evaluar eliminarla. Implementación pendiente.
 
 ## Fase 4 — FKs reales y constraints (cierre)
 - Impacto: MEDIO | Beneficio: ALTO a largo plazo | Fricción: ALTA
