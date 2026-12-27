@@ -12,12 +12,13 @@ documental del ítem 15 (reintentos crecientes ya implementados).
 
 ## Tasks
 
-- T1 [S1, S2] Índices en `apd_scrap/database/schema.py`
-- T2 [S4] Tests de esquema y plan de consulta
-- T3 [S3] Cierre documental en `docs/BACKLOG_VERSIONADO.md`
+- T1 [S1, S2] Índices en `apd_scrap/database/schema.py` → commit 44b7ec0
+- T2 [S4] Tests de esquema y plan de consulta → commit 44b7ec0
+- T3 [S3] Cierre documental en `docs/BACKLOG_VERSIONADO.md` → commit 44b7ec0
 
 ## Log
 
 - L1 (usuario, verbatim): «ok. arranque»
 - L2 (usuario, verbatim): «realice todo lo posible en sub agentes, par preservar el contexto principal»
 - L3: Plan acordado en `docs/PLAN_UNIFICADO.md` (Etapa 2, ítems 17 y 15). Evidencia de exploración: ítem 15 ya implementado (`0dc6287`, `494ccdd`); único índice faltante real `idx_ofertas_distrito` y opcional `idx_estado_historico_vigente`.
+- L4: Implementado por worker y verificado en parent: S1-S4 cubiertos; focused 21 passed, suite completa (sin test de red) 692 passed. Commit `44b7ec0`.
