@@ -14,13 +14,14 @@ y flag `--enviar` ignorado en silencio fuera de `--lectura`/`--docentes`.
 
 ## Tasks
 
-- T1 [S1] Helper `_correr_con_reintentos` en `pipeline_core.py`
-- T2 [S2] Delegar `run_lectura` y `run_lectura_docentes` en el helper
-- T3 [S3] Helper `_ruta_pdf_salida` y uso en lectura/docentes
-- T4 [S4] Validación de `--enviar` en `parse_args`
-- T5 [S5] Tests y suite
+- T1 [S1] Helper `_correr_con_reintentos` en `pipeline_core.py` → commit 309646b
+- T2 [S2] Delegar `run_lectura` y `run_lectura_docentes` en el helper → commit 309646b
+- T3 [S3] Helper `_ruta_pdf_salida` y uso en lectura/docentes → commit 309646b
+- T4 [S4] Validación de `--enviar` en `parse_args` → commit 309646b
+- T5 [S5] Tests y suite → commit 309646b
 
 ## Log
 
 - L1 (usuario, verbatim): «ya está completa la etapa 1? continúe en una nueva rama la siguente etapa»
 - L2: Exploración de B4 con evidencia: bucles duplicados en `pipeline_lectura.py:118-136` y `pipeline_docentes.py:39-58`; PDF de lectura relativo en `pipeline_lectura.py:194` vs `pipeline_docentes.py:224-232`; `--enviar` muerto en `main.py:214-219`. Cambio de comportamiento intencional: `--enviar` con otros modos ahora falla con exit 2.
+- L3: Implementado por worker y verificado en parent: S1-S5 cubiertos; focused 45 passed, suite completa (sin test de red) 713 passed; ruff/mypy limpios. Commit `309646b`.
