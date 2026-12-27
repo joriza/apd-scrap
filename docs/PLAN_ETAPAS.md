@@ -1,7 +1,7 @@
 # Plan de trabajo por etapas — apd-scrap
 
 Documento vivo de seguimiento del plan acordado el 2026-12-27.
-Última actualización: 2026-12-27 (B6 en curso; rama refactor/bloque-b-b6).
+Última actualización: 2026-12-27 (B6 cerrado; listo para Bloque B3).
 
 ## Reglas de trabajo
 
@@ -14,8 +14,8 @@ Documento vivo de seguimiento del plan acordado el 2026-12-27.
 
 ## Estado al corte
 
-- `main`: al día con `origin/main` tras integrar B5 (`b31796c`, `5c7ae51`).
-- Rama activa: `refactor/bloque-b-b6` (spec `500a92a`; worker B6 trabajando sobre `config.py`, `exceptions.py` y `tests/test_config.py`).
+- `main`: al día con `origin/main` tras integrar B6 (`396add3`, `28a7b3f`).
+- Ramas de trabajo activas: ninguna.
 - Plan de implementación: **en curso en Etapa 2**.
 
 ## Etapas
@@ -46,7 +46,7 @@ Documento vivo de seguimiento del plan acordado el 2026-12-27.
 | B2 Horarios ocupados en 3 módulos | ✅ | Módulo único `apd_scrap/horarios.py`; `_ocupacion_docente` y `_horarios_ocupados_texto` adaptados; ahora se conserva `{"lunes": ["08:00-12:00"]}`. Commits `fac9153`, `4469f7e`; suite 708 passed. |
 | B4 Duplicación de flujos del pipeline y salida inconsistente | ✅ | Reintentos compartidos en `pipeline_core._correr_con_reintentos`, PDF bajo `output.directory` con `_ruta_pdf_salida`, y `--enviar` validado a `--lectura`/`--docentes`. Commits `309646b`, `92fa8dd`; suite 713 passed. |
 | B5 Suite sin `conftest.py` y acoplada a internals | ✅ | `tests/conftest.py` con `aislar_cwd` y `notificador_fake`; autouse deduplicado y piloto de `notificador_factory` en `test_lectura_docentes.py`. Commits `b31796c`, `5c7ae51`; suite 713 passed. |
-| B6 `Config` sin esquema único de claves | 🔄 en curso | Rama `refactor/bloque-b-b6`: declarar 4 claves en `DEFAULT_CONFIG`, validar en `validate()` y mover `ConfigError` a `APDScrapError`. |
+| B6 `Config` sin esquema único de claves | ✅ | 4 claves en `DEFAULT_CONFIG` y `validate()`; `ConfigError` ahora hereda de `APDScrapError`. Commits `396add3`, `28a7b3f`; suite 727 passed. |
 | B3 Acoplamiento de dominio a datos, entorno y estado global | ⏳ pendiente | Ver `docs/DISENO_BLOQUE_B.md`. |
 | B7 Restos de bajo impacto en repositorios y exportador | ⏳ pendiente | Ver `docs/DISENO_BLOQUE_B.md`. |
 | 16 Normalización fase 3 (columnas muertas) | ⏳ decisión humana | Esperando decisión del usuario. |
@@ -94,7 +94,7 @@ Documento vivo de seguimiento del plan acordado el 2026-12-27.
 
 ## Próximos pasos inmediatos
 
-1. Cerrar B6 en curso (revisar diff, commit, RDD y merge a `main`).
+1. B6 cerrado y mergeado a `main`.
 2. Seguir con los hallazgos restantes del Bloque B: B3 y B7 (una rama por bloque).
 3. Al cerrar la Etapa 2, pasar a la Etapa 3 (empezando por ítem 9, CI en PRs).
 
