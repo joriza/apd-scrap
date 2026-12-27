@@ -32,3 +32,7 @@ class ExportError(APDScrapError):
 
 class TimeoutCorridaError(APDScrapError):
     """La corrida superó su tiempo máximo configurado (guardia anti-loop)."""
+
+
+class ConfigError(APDScrapError):
+    """Excepción para errores de configuración."""

@@ -16,6 +16,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parent))
 
 from apd_scrap.config import Config, ConfigError
+from apd_scrap.exceptions import APDScrapError
 
 
 def test_default_config():
@@ -483,6 +484,89 @@ class TestReintentosCorridaConfig:
         yaml_path.write_text("lectura:\n  reintentos_corrida_min: [7, 8]\n", encoding="utf-8")
         config = Config(config_path=str(yaml_path))
         assert config.LECTURA_REINTENTOS_CORRIDA_MIN == [1.0]
+
+
+class TestConfigEsquemaB6:
+    """Esquema único de las 4 claves flat de operación (B6)."""
+
+    def test_defaults_presentes_via_get(self, monkeypatch, tmp_path):
+        monkeypatch.delenv("APD_LECTURA_REINTENTOS_MIN", raising=False)
+        config = Config(config_path=str(tmp_path / "no.yaml"))
+        assert config.get("persistencia_distritos") == ["MERLO"]
+        assert config.get("traslados_activos") is False
+        assert config.get("max_duracion_corrida_min") == 120
+        assert config.get("oblea_anio") == 2026
+
+    def test_validate_pasa_con_defaults(self, monkeypatch, tmp_path):
+        monkeypatch.chdir(tmp_path)
+        config = Config(config_path=str(tmp_path / "no.yaml"))
+        assert config.validate() is True
+
+    @pytest.mark.parametrize(
+        "yaml_content",
+        [
+            "oblea_anio: abc\n",
+            "traslados_activos: 'false'\n",
+            "max_duracion_corrida_min: -1\n",
+            "max_duracion_corrida_min: abc\n",
+            "persistencia_distritos: MERLO\n",
+            "persistencia_distritos: [MERLO, null]\n",
+        ],
+    )
+    def test_casos_invalidos(self, monkeypatch, tmp_path, yaml_content):
+        monkeypatch.chdir(tmp_path)
+        yaml_path = tmp_path / "config.yaml"
+        yaml_path.write_text(yaml_content, encoding="utf-8")
+        config = Config(config_path=str(yaml_path))
+        with pytest.raises(ConfigError):
+            config.validate()
+
+    def test_oblea_anio_string_convertible_es_valido(self, monkeypatch, tmp_path):
+        monkeypatch.chdir(tmp_path)
+        yaml_path = tmp_path / "config.yaml"
+        yaml_path.write_text('oblea_anio: "2025"\n', encoding="utf-8")
+        config = Config(config_path=str(yaml_path))
+        assert config.validate() is True
+
+    def test_max_duracion_cero_es_valido(self, monkeypatch, tmp_path):
+        monkeypatch.chdir(tmp_path)
+        yaml_path = tmp_path / "config.yaml"
+        yaml_path.write_text("max_duracion_corrida_min: 0\n", encoding="utf-8")
+        config = Config(config_path=str(yaml_path))
+        assert config.validate() is True
+
+    def test_persistencia_distritos_lista_vacia_es_valida(self, monkeypatch, tmp_path):
+        monkeypatch.chdir(tmp_path)
+        yaml_path = tmp_path / "config.yaml"
+        yaml_path.write_text("persistencia_distritos: []\n", encoding="utf-8")
+        config = Config(config_path=str(yaml_path))
+        assert config.validate() is True
+
+    def test_config_error_es_subclase_de_domain_error(self):
+        assert issubclass(ConfigError, APDScrapError)
+
+    def test_config_error_importable_desde_config(self):
+        from apd_scrap.config import ConfigError as ConfigErrorDesdeConfig
+        from apd_scrap.exceptions import ConfigError as ConfigErrorDesdeExceptions
+
+        assert ConfigErrorDesdeConfig is ConfigErrorDesdeExceptions
+
+    def test_yaml_sobrescribe_las_4_claves(self, monkeypatch, tmp_path):
+        monkeypatch.chdir(tmp_path)
+        yaml_path = tmp_path / "config.yaml"
+        yaml_path.write_text(
+            "persistencia_distritos: [LA PLATA, QUILMES]\n"
+            "traslados_activos: true\n"
+            "max_duracion_corrida_min: 30\n"
+            "oblea_anio: 2024\n",
+            encoding="utf-8",
+        )
+        config = Config(config_path=str(yaml_path))
+        assert config.get("persistencia_distritos") == ["LA PLATA", "QUILMES"]
+        assert config.get("traslados_activos") is True
+        assert config.get("max_duracion_corrida_min") == 30
+        assert config.get("oblea_anio") == 2024
+        assert config.validate() is True
 
 
 class TestNoContaminacionDefaults:

@@ -19,6 +19,8 @@ import os
 from pathlib import Path
 from typing import Any, Optional, cast
 
+from apd_scrap.exceptions import ConfigError
+
 try:
     import yaml
 
@@ -34,12 +36,6 @@ try:
 except ImportError:  # pragma: no cover - degradación controlada
     _load_dotenv = cast("Any", None)
     DOTENV_AVAILABLE = False
-
-
-class ConfigError(Exception):
-    """Excepción para errores de configuración."""
-
-    pass
 
 
 class Config:
@@ -95,6 +91,11 @@ class Config:
         "lectura": {
             "reintentos_corrida_min": [5.0, 15.0, 30.0],
         },
+        # Claves flat de operación (esquema único)
+        "persistencia_distritos": ["MERLO"],
+        "traslados_activos": False,
+        "max_duracion_corrida_min": 120,
+        "oblea_anio": 2026,
     }
 
     def __init__(self, config_path: Optional[str] = None, env_path: Optional[str] = None):
@@ -406,6 +407,52 @@ class Config:
         valid_levels = ["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
         if self.get("logging.level", "").upper() not in valid_levels:
             errors.append(f"LOG_LEVEL debe ser uno de: {', '.join(valid_levels)}")
+
+        # Validar oblea_anio: entero o string convertible a entero
+        oblea_anio = self.get("oblea_anio")
+        if isinstance(oblea_anio, bool):
+            errors.append("oblea_anio debe ser entero o string convertible a entero")
+        elif isinstance(oblea_anio, int):
+            pass
+        elif isinstance(oblea_anio, str):
+            try:
+                int(oblea_anio)
+            except ValueError:
+                errors.append("oblea_anio debe ser entero o string convertible a entero")
+        else:
+            errors.append("oblea_anio debe ser entero o string convertible a entero")
+
+        # Validar traslados_activos: booleano estricto
+        if not isinstance(self.get("traslados_activos"), bool):
+            errors.append("traslados_activos debe ser booleano")
+
+        # Validar max_duracion_corrida_min: numérico >= 0 (0 = sin límite)
+        max_duracion = self.get("max_duracion_corrida_min")
+        if (
+            isinstance(max_duracion, bool)
+            or not isinstance(max_duracion, (int, float))
+            or max_duracion < 0
+        ):
+            errors.append("max_duracion_corrida_min debe ser numérico mayor o igual a 0")
+
+        # Validar persistencia_distritos: lista vacía o de elementos convertibles a string
+        distritos = self.get("persistencia_distritos")
+        if not isinstance(distritos, list):
+            errors.append("persistencia_distritos debe ser una lista")
+        else:
+            for elemento in distritos:
+                if elemento is None:
+                    errors.append(
+                        "persistencia_distritos debe contener elementos convertibles a string"
+                    )
+                    break
+                try:
+                    str(elemento)
+                except Exception:
+                    errors.append(
+                        "persistencia_distritos debe contener elementos convertibles a string"
+                    )
+                    break
 
         if errors:
             raise ConfigError(f"Errores de configuración: {', '.join(errors)}")
