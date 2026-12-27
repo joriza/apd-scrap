@@ -14,7 +14,7 @@ Documento vivo de seguimiento del plan acordado el 2026-12-27.
 
 ## Estado al corte
 
-- `main`: al día con `origin/main` tras integrar B7 (`2501275`).
+- `main`: al día con `origin/main` (`c5b240d`; B7 en `2501275` y `c5b240d`).
 - Ramas de trabajo activas: ninguna.
 - Plan de implementación: **Etapa 2 cerrada; PAUSADO antes de iniciar Etapa 3** por indicación del usuario.
 
@@ -36,7 +36,7 @@ Documento vivo de seguimiento del plan acordado el 2026-12-27.
 | 4 `chat_id` reales de Patricia y Yanina | ⏳ humano | Hoy comparten el provisorio `942975546` con el docente 1. El usuario los pasa cuando los tenga. |
 | 6 Regenerar token de `@apd_informes_bot` | ⏳ humano | Hacerlo con BotFather antes de lanzar pruebas públicas. |
 
-### Etapa 2 — Datos, rendimiento y diseño — 🔄 EN CURSO
+### Etapa 2 — Datos, rendimiento y diseño — ✅ COMPLETA (con pendientes humanos)
 
 | Ítem | Estado | Detalle |
 |------|--------|---------|
@@ -48,7 +48,7 @@ Documento vivo de seguimiento del plan acordado el 2026-12-27.
 | B5 Suite sin `conftest.py` y acoplada a internals | ✅ | `tests/conftest.py` con `aislar_cwd` y `notificador_fake`; autouse deduplicado y piloto de `notificador_factory` en `test_lectura_docentes.py`. Commits `b31796c`, `5c7ae51`; suite 713 passed. |
 | B6 `Config` sin esquema único de claves | ✅ | 4 claves en `DEFAULT_CONFIG` y `validate()`; `ConfigError` ahora hereda de `APDScrapError`. Commits `396add3`, `28a7b3f`; suite 727 passed. |
 | B3 Acoplamiento de dominio a datos, entorno y estado global | ✅ | Módulo hoja `apd_scrap/dominio.py` (`ASIGNATURAS_AUTORIZADAS`, `clave_escuela`), re-export en `schema.py`, delegación en `embudo`/`traslados` y `ARCHIVO_COORDS` anclado al repo. Commits `951e858`, `25998f3`; suite 740 passed. |
-| B7 Restos de bajo impacto en repositorios y exportador | ✅ | `TABLAS_VALIDAS`/`iges` muertos eliminados, helper único de fallback DDL, espacio libre sobre volumen de salida, hojas unificadas y `except Exception` en formatters. Commit `2501275`; suite 748 passed. |
+| B7 Restos de bajo impacto en repositorios y exportador | ✅ | `TABLAS_VALIDAS`/`iges` muertos eliminados, helper único de fallback DDL, espacio libre sobre volumen de salida, hojas unificadas y `except Exception` en formatters. Commits `2501275`, `c5b240d`; suite 748 passed. |
 | 16 Normalización fase 3 (columnas muertas) | ⏳ decisión humana | Esperando decisión del usuario. |
 | 16 Normalización fase 4 (FKs reales) | ⏳ después de producción | Solo tras verificar fases 1-3 en producción. |
 
@@ -95,8 +95,8 @@ Documento vivo de seguimiento del plan acordado el 2026-12-27.
 ## Próximos pasos inmediatos
 
 1. **Pausa vigente**: no iniciar la Etapa 3 hasta indicación del usuario.
-2. Cuando se reanude: arrancar Etapa 3 por el ítem 9 (CI con tests en cada PR), luego 7 (Actions) y 10 (decisión VPS/alternativa).
-3. Al cerrar la Etapa 2, pasar a la Etapa 3 (empezando por ítem 9, CI en PRs).
+2. Cuando se reanude: arrancar Etapa 3 por el ítem 9 (CI con tests en cada PR), luego ítem 7 (Actions) y ítem 10 (decisión VPS/alternativa).
+3. Pendientes humanos que siguen abiertos: `chat_id` reales, regenerar token del bot, decisión fase 3 de normalización y verificación del envío multi-docente al docente 2.
 
 ## Referencias
 

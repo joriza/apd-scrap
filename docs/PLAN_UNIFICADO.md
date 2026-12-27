@@ -40,18 +40,25 @@ Leyenda de estado: ✅ hecho · 📋 backlog · ⏸ pospuesto · 🔍 aclaració
 | 12 | Informe de configuración + `/config` | ✅ solo por comando: cada docente que recibe informes ejecuta `/config` (`--escuchar`); `--informar-config` manual sigue disponible |
 | 13 | Ingesta regular sobre unión de distritos de todos los docentes | 📋 backlog — insume mucho tiempo |
 | 14 | Versión del proyecto visible en informes (PDF + copete + `--version`) | ✅ implementado (`v2.0.0` + hash corto) |
-| 15 | Reintentos crecientes de la corrida completa con API caída | 📋 backlog |
+| 15 | Reintentos crecientes de la corrida completa con API caída | ✅ implementado (`0dc6287`, `494ccdd`); cierre documental en `docs/BACKLOG_VERSIONADO.md` |
 
 ## Bloque 4 — Calidad y datos
 
 | # | Ítem | Estado |
 |---|------|--------|
 | 16 | Normalización de `ofertas` y `postulantes` | ✅ fases 0-2 + migración implementadas 2026-12-27 (fases 3-4 pendientes) |
-| 17 | Índices en base de datos | 📋 backlog |
+| 17 | Índices en base de datos | ✅ `idx_ofertas_distrito` e `idx_estado_historico_vigente` (`44b7ec0`, `cc52fd5`) |
 | 18 | Cache de respuestas con TTL | 📋 backlog |
 | 19 | Documentación de API con Sphinx | 📋 backlog |
 | 20 | Dockerización | 📋 backlog |
 | 21 | Dashboard de estadísticas (Streamlit) | 📋 backlog |
+
+## Bloque B — Auditoría de diseño (cerrado 2026-12-27)
+
+Hallazgos B2-B8 de `docs/DISENO_BLOQUE_B.md` cerrados en `main`:
+B8 (`d2603e4`), B2 (`fac9153`), B4 (`309646b`), B5 (`b31796c`), B6 (`396add3`),
+B3 (`951e858`) y B7 (`2501275`). Detalle y estado por etapa en
+`docs/PLAN_ETAPAS.md`.
 
 ## Bloque 5 — Decisiones humanas
 
