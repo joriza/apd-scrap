@@ -1,7 +1,7 @@
 # Plan de trabajo por etapas — apd-scrap
 
 Documento vivo de seguimiento del plan acordado el 2026-12-27.
-Última actualización: 2026-12-27 (rama `refactor/horarios-b2`, B2 en curso).
+Última actualización: 2026-12-27 (B2 cerrado; listo para Bloque B4).
 
 ## Reglas de trabajo
 
@@ -14,8 +14,8 @@ Documento vivo de seguimiento del plan acordado el 2026-12-27.
 
 ## Estado al corte
 
-- `main`: `da7111a` (pusheado a `origin/main`).
-- Rama activa: `refactor/horarios-b2` (spec `d547331`, worker B2 trabajando sobre el árbol de trabajo).
+- `main`: al día con `origin/main` tras integrar B2 (`fac9153`, `4469f7e`).
+- Ramas de trabajo activas: ninguna.
 - Plan de implementación: **en curso en Etapa 2**.
 
 ## Etapas
@@ -43,7 +43,7 @@ Documento vivo de seguimiento del plan acordado el 2026-12-27.
 | 17 Índices de base de datos | ✅ | `idx_ofertas_distrito` y parcial `idx_estado_historico_vigente`; tests de plan. Commits `44b7ec0`, `cc52fd5`; en `main`. |
 | 15 Reintentos crecientes de corrida completa | ✅ | Ya implementado en `main` (`0dc6287`, `494ccdd`); cierre documental en `docs/BACKLOG_VERSIONADO.md`. |
 | B8 Sesión `check_offer` y contrato `fetch_postulantes` | ✅ | `close()` cierra `_check_offer_session`; docstring fail-soft; 3 tests. Commits `d2603e4`, `da7111a`; en `main`. |
-| B2 Horarios ocupados en 3 módulos | 🔄 en curso | Rama `refactor/horarios-b2`; spec `d547331`; worker implementando `apd_scrap/horarios.py`, rewire de `pipeline_docentes` y `config_informe`, y fix del formato `{"lunes": ["08:00-12:00"]}`. |
+| B2 Horarios ocupados en 3 módulos | ✅ | Módulo único `apd_scrap/horarios.py`; `_ocupacion_docente` y `_horarios_ocupados_texto` adaptados; ahora se conserva `{"lunes": ["08:00-12:00"]}`. Commits `fac9153`, `4469f7e`; suite 708 passed. |
 | B4 Duplicación de flujos del pipeline y salida inconsistente | ⏳ pendiente | Ver `docs/DISENO_BLOQUE_B.md`. |
 | B5 Suite sin `conftest.py` y acoplada a internals | ⏳ pendiente | Ver `docs/DISENO_BLOQUE_B.md`. |
 | B6 `Config` sin esquema único de claves | ⏳ pendiente | Ver `docs/DISENO_BLOQUE_B.md`. |
@@ -90,7 +90,7 @@ Documento vivo de seguimiento del plan acordado el 2026-12-27.
 
 ## Próximos pasos inmediatos
 
-1. Esperar el worker de B2, revisar el diff, commitear, RDD y mergear a `main`.
+1. B2 cerrado y mergeado a `main`.
 2. Seguir con los hallazgos restantes del Bloque B: B4, B5, B6, B3, B7 (una rama por bloque).
 3. Al cerrar la Etapa 2, pasar a la Etapa 3 (empezando por ítem 9, CI en PRs).
 
