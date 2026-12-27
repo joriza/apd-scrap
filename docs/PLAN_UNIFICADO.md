@@ -13,7 +13,7 @@ Leyenda de estado: ✅ hecho · 📋 backlog · ⏸ pospuesto · 🔍 aclaració
 |---|------|--------|
 | 1 | Fix `output.directory` para PDFs del modo docentes | ✅ 2026-12-27 |
 | 2 | `fetch_check_offer` en FakeScraper de simulación | ✅ ya estaba |
-| 3 | Oblea REAL 2026 de docentes 3 y 4 | ⏸ pospuesto hasta ventana del endpoint |
+| 3 | Oblea REAL 2026 de docentes 3 y 4 | ✅ artefactos 2026/2027 cargados (commit 02aa87e) |
 | 4 | `chat_id` reales de Patricia y Yanina | 📋 el usuario los pasa cuando los tenga |
 | 5 | Entrega de la rama `feat/analisis-estructura-tecnica` | ✅ cerrado (mergeado en `origin/main`) |
 
@@ -58,6 +58,25 @@ Leyenda de estado: ✅ hecho · 📋 backlog · ⏸ pospuesto · 🔍 aclaració
 - **Monetización y capa gratuita**: borrador, decisión pendiente del usuario.
 - **Exclusiones puntuales**: solo cuando el usuario las indique.
 - **Obleas 2027** de docentes 3 y 4: cuando aplique el ciclo nuevo.
+
+## Plan de ejecución por etapas (acordado 2026-12-27)
+
+Estrategia de ramas: una rama por etapa desde `main` actualizado, commits por
+unidad (~400 líneas), revisión RDD por candidato chico y merge a `main` antes
+de abrir la etapa siguiente. Al cerrar cada etapa se informa lo realizado,
+las verificaciones y lo que se hará en la siguiente.
+
+| Etapa | Contenido | Rama sugerida | Estado |
+|-------|-----------|---------------|--------|
+| 0 | Cerrar rama actual, `main` limpio, veredicto verificador `api-zero-consistency` | — | en curso |
+| 1 | Seguridad y contacto: 6 token, 4 chat_ids reales, 3 obleas 3/4 | `fix/seguridad-contacto` | 3 ✅; 4 y 6 requieren dato humano |
+| 2 | Datos y diseño: 16 fases 3-4, 17 índices, 15 reintentos, Bloque B (B8, B2, B4, B5, B6, B3, B7) | `fix/normalizacion-fase3`, `perf/indices-reintentos`, `refactor/diseno-bloque-b` | pendiente |
+| 3 | Automatización: 9 CI en PRs, 7 Actions, 10 VPS/alternativa | `ci/automatizacion` | pendiente |
+| 4 | Características: 8 informes docente, 11 rangos fecha, `mis.postulaciones`, 13 ingesta unión distritos | `feat/informes-docente`, `feat/rangos-fecha`, `feat/mis-postulaciones`, `feat/ingesta-union` | pendiente |
+| 5 | Extras: 18 cache TTL, 19 Sphinx, 20 Docker, 21 dashboard | ramas por ítem | pendiente |
+
+Decisiones humanas: monetización, fase 3 de normalización, scheduler
+(Actions vs VPS), exclusiones puntuales y obleas 2027.
 
 ## Referencias
 
