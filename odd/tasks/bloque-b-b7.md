@@ -16,13 +16,14 @@ restos muertos, espacio libre sobre el volumen de salida, hojas unificadas y
 
 ## Tasks
 
-- T1 [S1, S2] Limpiar restos muertos en `repositories.py`
-- T2 [S6] Helper de fallback DDL en `repositories.py`
-- T3 [S3, S4] Espacio libre sobre salida y hoja unificada en `excel_exporter.py`
-- T4 [S5] `except Exception:` en `formatters.py`
-- T5 [S7] Tests y suite
+- T1 [S1, S2] Limpiar restos muertos en `repositories.py` → commit 2501275
+- T2 [S6] Helper de fallback DDL en `repositories.py` → commit 2501275
+- T3 [S3, S4] Espacio libre sobre salida y hoja unificada en `excel_exporter.py` → commit 2501275
+- T4 [S5] `except Exception:` en `formatters.py` → commit 2501275
+- T5 [S7] Tests y suite → commit 2501275
 
 ## Log
 
 - L1 (usuario, verbatim): «actualice el documento del plan y continue»
 - L2: Exploración de B7 con evidencia: `repositories.py:520-522` `TABLAS_VALIDAS` muerto; `:103,106` `iges`/`iges = iges` no-op; DDL fallback duplicado en `:316-322` y `:859-865`; `excel_exporter.py:207-227` mide dir del paquete y `_validate_export_safety` lo llama antes de calcular `output_dir`; hojas casi idénticas `:231-273`/`:275-319`; `formatters.py:163,192,217` `except:` desnudos.
+- L3: Implementado por worker y verificado en parent: S1-S7 cubiertos; focused 95 passed, suite completa (sin test de red) 748 passed; ruff/mypy limpios. Commit `2501275`.
