@@ -21,10 +21,10 @@ Ocho etapas aprobadas por el usuario, una por commit, con rama `refactor/design-
 - T2 (S2): E2 — errores y cierre de recursos; commit: e9276dc ✅
 - T3 (S3): E3 — validador en capa de datos; commit: ba0c212 ✅
 - T4 (S4): E4 — dominio limpio y duplicaciones; commit: 42aac7b ✅
-- T5 (S5): E5 — Config en exporters, SSL y Telegram; commit: (siguiente)
+- T5 (S5): E5 — Config en exporters, SSL y Telegram; commit: a8a71c3 ✅
 - T6 (S6): E6 — scrapers: reintentos, pacing y limpieza; commit: d0fe888 ✅
 - T7 (S7): E7 — observabilidad e informe; commit: 4d1a39e ✅
-- T8 (S8): E8 — limpieza y cobertura de scripts; commit: pendiente
+- T8 (S8): E8 — limpieza y cobertura de scripts; commit: a68b807 ✅
 
 ## Log
 
@@ -32,3 +32,6 @@ Ocho etapas aprobadas por el usuario, una por commit, con rama `refactor/design-
 - L2 (usuario, verbatim): «ok. inicie» — confirma ejecución de las etapas E1–E8 propuestas en el informe (hallazgos H1–H22; H16/H21/H22 solo documentados).
 - L4 (usuario): «recuerde realizar todo lo posible en sub agentes para preservar el contexto principal» — etapas restantes E3-E8 delegadas a workers `gentle-ai-worker`; el hilo principal coordina, revisa y commitea.
 - L3: Rama de trabajo `refactor/design-audit-2026-12-27` creada desde `main` (commit base 7a74d55). Worktrees `.review-wt/` no se tocan.
+
+- L5: Etapas E1–E8 completadas por workers `gentle-ai-worker` (E3, E7, E4, E6, E5, E8) con revisión y commit del hilo principal. Suite completa: 856 passed. Hashes: E1 6966d91, E2 e9276dc, E3 ba0c212, E4 42aac7b, E6 d0fe888, E5 a8a71c3, E8 a68b807, E7 4d1a39e. README actualizado con estimación de tamaño de código.
+- L6: S9 (solo documentar, sin cambios de comportamiento): (a) `apd_scrap/oblea.py:178-186,215-218` convierte `RequestException` en `[]` igual que "sin oblea"; revisar al reactivar el generador offline de oblea (`fetch_oblea` no está en el pipeline de corrida); (b) `apd_scrap/config.py:324-374` `Config.get_api_query_params`/`get_output_filename` mezclan SRP de scraper/salida; revisar al tocar la capa de query API; (c) `apd_scrap/pipeline.py:20-29` y firmas tipadas mixtas en `pipeline_docentes.py:24,46,106` / `pipeline_core.py:47`; revisar cuando los tests migren a factorías inyectadas.
