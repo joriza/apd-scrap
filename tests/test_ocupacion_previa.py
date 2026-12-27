@@ -191,6 +191,35 @@ class TestOcupacionBloques:
         assert causas[20] == {"CAUSA_SOLAPE_MISMA_ESCUELA"}
 
 
+class TestOcupacionLegacyListaRangos:
+    def test_dict_legacy_lista_de_rangos_no_se_pierde(self):
+        docente = Docente(
+            nombre="A",
+            chat_id=1,
+            distritos=["MERLO"],
+            escuela_actual="0136DM0001",
+            horarios_ocupados={"lunes": ["08:00-12:00", "13:00-15:30"]},
+        )
+        assert ScrapingPipeline._ocupacion_docente(docente) == [
+            ("0136DM0001", {"lunes": [(480, 720), (780, 930)]})
+        ]
+
+    def test_dict_legacy_lista_de_rangos_bloquea_solape_en_embudo(self):
+        docente = Docente(
+            nombre="A",
+            chat_id=1,
+            distritos=["MERLO"],
+            escuela_actual="0136DM0001",
+            horarios_ocupados={"lunes": ["08:00-12:00", "13:00-15:30"]},
+        )
+        oferta = _oferta(21, "0999DM0001", horario="13:30 a 16:00")
+        cand, eleg, causas = evaluar(
+            [oferta], ocupacion_previa=ScrapingPipeline._ocupacion_docente(docente)
+        )
+        assert causas[21] == {"CAUSA_SOLAPE_MISMA_ESCUELA"}
+        assert eleg == []
+
+
 class TestOcupacionFormatoV2:
     def test_dict_extendido_v2_agrupa_por_escuela(self):
         docente = Docente(

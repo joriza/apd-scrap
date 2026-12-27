@@ -83,6 +83,10 @@ class TestHorarios:
         lineas = _horarios_ocupados_texto({"lunes": "08:00-12:00"})
         assert lineas == ["lunes 08:00-12:00"]
 
+    def test_formato_legacy_dict_lista_de_rangos(self):
+        lineas = _horarios_ocupados_texto({"lunes": ["08:00-12:00", "13:00-15:30"]})
+        assert lineas == ["lunes 08:00-12:00", "lunes 13:00-15:30"]
+
     def test_formato_bloques_lista(self):
         lineas = _horarios_ocupados_texto(
             [{"dia": "LUN", "horario": "08:30-12:30", "escuela": "MS0005"}]

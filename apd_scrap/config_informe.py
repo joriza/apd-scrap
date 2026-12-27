@@ -17,50 +17,26 @@ if TYPE_CHECKING:
 
 
 def _horarios_ocupados_texto(horarios: Any) -> list[str]:
-    """Formatea horarios_ocupados en los 3 formatos válidos.
+    """Formatea horarios_ocupados usando la normalización única de `horarios`.
 
-    - legacy dict {lunes: "08:00-12:00"} (sin escuela);
-    - lista de bloques [{dia, horario, escuela?}...];
-    - dict extendido v2 {lunes: [{desde, hasta, escuela?, materia?}...]}.
-    Devuelve líneas 'lunes 08:00-12:00 (esc. X)' ordenadas por día.
+    Conserva el texto de cada formato (día/rango/escuela/materia) y muestra
+    también el formato legacy de lista de rangos por día.
     """
     if not horarios:
         return []
+    from apd_scrap.horarios import normalizar_horarios_ocupados
+
     lineas: list[str] = []
-    if isinstance(horarios, dict):
-        for dia, valor in horarios.items():
-            if isinstance(valor, str):
-                lineas.append(f"{dia} {valor}")
-            elif isinstance(valor, list):
-                for bloque in valor:
-                    if not isinstance(bloque, dict):
-                        continue
-                    franja = (
-                        f"{bloque.get('desde')}-{bloque.get('hasta')}"
-                        if bloque.get("desde") and bloque.get("hasta")
-                        else str(bloque.get("horario") or "")
-                    )
-                    if not franja:
-                        continue
-                    escuela = bloque.get("escuela") or bloque.get("escuela_actual")
-                    materia = bloque.get("materia")
-                    extra = f" ({materia})" if materia else ""
-                    if escuela:
-                        lineas.append(f"{dia} {franja} esc. {escuela}{extra}")
-                    else:
-                        lineas.append(f"{dia} {franja}{extra}")
-    elif isinstance(horarios, list):
-        for bloque in horarios:
-            if not isinstance(bloque, dict):
-                continue
-            dia = bloque.get("dia") or ""
-            franja = bloque.get("horario") or ""
-            escuela = bloque.get("escuela")
-            if dia and franja:
-                linea = f"{dia} {franja}"
-                if escuela:
-                    linea += f" esc. {escuela}"
-                lineas.append(linea)
+    for franja in normalizar_horarios_ocupados(horarios):
+        linea = f"{franja.dia_etiqueta} {franja.rango_etiqueta}"
+        if franja.formato == "legacy_string":
+            lineas.append(linea)
+            continue
+        if franja.escuela:
+            linea += f" esc. {franja.escuela}"
+        if franja.formato == "v2" and franja.materia:
+            linea += f" ({franja.materia})"
+        lineas.append(linea)
     return lineas
 
 

@@ -222,6 +222,29 @@ def test_horarios_ocupados_extendidos(tmp_path):
     assert bloque["escuela"] == "0073MT0002"
 
 
+def test_horarios_ocupados_legacy_lista_rangos_end_to_end(tmp_path):
+    from apd_scrap.config_informe import _horarios_ocupados_texto
+    from apd_scrap.pipeline import ScrapingPipeline
+
+    _escribir(
+        tmp_path,
+        "a.yaml",
+        """
+        nombre: "Docente A"
+        chat_id: 1
+        distritos: ["MERLO"]
+        escuela_actual: "0136DM0001"
+        horarios_ocupados:
+          lunes:
+            - "08:00-12:00"
+        """,
+    )
+    [docente] = cargar_docentes(tmp_path)
+    assert docente.horarios_ocupados == {"lunes": ["08:00-12:00"]}
+    assert ScrapingPipeline._ocupacion_docente(docente) == [("0136DM0001", {"lunes": [(480, 720)]})]
+    assert _horarios_ocupados_texto(docente.horarios_ocupados) == ["lunes 08:00-12:00"]
+
+
 def test_horarios_ocupados_extendido_sin_desde_es_invalido(tmp_path):
     _escribir(
         tmp_path,

@@ -4,7 +4,7 @@ import re
 import time
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Optional
+from typing import Optional
 
 import requests
 
@@ -79,85 +79,21 @@ class DocentesMixin(CoreMixin):
     def _ocupacion_docente(docente) -> list[tuple[Optional[str], dict[str, list[tuple[int, int]]]]]:
         """Ocupación previa del docente para el embudo (horarios_ocupados YAML).
 
-        Tres formatos:
-        - bloques [{dia, horario, escuela}]: una entrada de bloqueo POR
-          ESCUELA, con las franjas de todos sus días agrupadas (un día
-          puede aportar franjas a dos escuelas distintas);
-        - dict legacy {lunes: "08:00-12:00"}: una sola entrada con
-          `escuela_actual` como ancla (puede ser None);
-        - dict extendido v2 {lunes: [{desde, hasta, escuela, materia}, ...],
-          ...}: cada franja lleva SU escuela; se agrupa por escuela como el
-          formato de bloques.
+        Adaptador sobre `apd_scrap.horarios`: agrupa las franjas normalizadas
+        por escuela (con `escuela_actual` como ancla/fallback) y por día.
         """
-        from apd_scrap.embudo import parse_rango
+        from apd_scrap.horarios import DIAS, normalizar_horarios_ocupados
 
-        dias_ocupacion = {"lunes", "martes", "miercoles", "jueves", "viernes", "sabado"}
-        dias_cod = {
-            "LUN": "lunes",
-            "MAR": "martes",
-            "MIE": "miercoles",
-            "MIÉ": "miercoles",
-            "JUE": "jueves",
-            "VIE": "viernes",
-            "SAB": "sabado",
-            "SÁB": "sabado",
-        }
-        ho = docente.horarios_ocupados or {}
-
-        if isinstance(ho, list):
-            por_escuela: dict[str, dict[str, list[tuple[int, int]]]] = {}
-            for bloque in ho:
-                escuela = str(bloque.get("escuela") or docente.escuela_actual or "")
-                dia = dias_cod.get(str(bloque.get("dia", "")).strip().upper())
-                if dia is None:
-                    continue
-                p = parse_rango(str(bloque.get("horario")))
-                if p:
-                    por_escuela.setdefault(escuela, {}).setdefault(dia, []).extend(p)
-            return list(por_escuela.items())
-
-        def _minutos_hhmm(txt: Any) -> Optional[int]:
-            """'13:00' / '0940' -> minutos del dia; None si ilegible."""
-            m = re.fullmatch(r"(\d{1,2})[:.h]?(\d{2})?", str(txt).strip())
-            if not m:
-                return None
-            h, mi = int(m.group(1)), int(m.group(2) or 0)
-            if h > 23 or mi > 59:
-                return None
-            return h * 60 + mi
-
-        if isinstance(ho, dict) and any(
-            isinstance(v, list) and v and isinstance(v[0], dict) and "desde" in v[0]
-            for v in ho.values()
+        por_escuela: dict[Optional[str], dict[str, list[tuple[int, int]]]] = {}
+        for franja in normalizar_horarios_ocupados(
+            docente.horarios_ocupados, escuela_actual=docente.escuela_actual
         ):
-            # formato v2: {dia: [{desde, hasta, escuela, materia}, ...]}
-            por_escuela2: dict[str, dict[str, list[tuple[int, int]]]] = {}
-            for dia, franjas_v2 in ho.items():
-                dia_n = dia.strip().lower()
-                if dia_n not in dias_ocupacion:
-                    continue
-                for franja in franjas_v2 or []:
-                    ini = _minutos_hhmm(franja.get("desde"))
-                    fin = _minutos_hhmm(franja.get("hasta"))
-                    if ini is None or fin is None or fin <= ini:
-                        continue
-                    escuela = str(franja.get("escuela") or docente.escuela_actual or "")
-                    por_escuela2.setdefault(escuela, {}).setdefault(dia_n, []).append((ini, fin))
-            return list(por_escuela2.items())
-
-        franjas: dict[str, list[tuple[int, int]]] = {}
-        for dia, val in ho.items():
-            if not val:
+            if franja.formato in ("bloques", "v2") and franja.dia not in DIAS:
                 continue
-            if isinstance(val, list) and val and isinstance(val[0], (tuple, list)):
-                franjas[dia] = [(int(a), int(b)) for a, b in val]
-                continue
-            p = parse_rango(str(val))
-            if p:
-                franjas[dia] = p
-        if not franjas:
-            return []
-        return [(docente.escuela_actual, franjas)]
+            por_escuela.setdefault(franja.escuela, {}).setdefault(franja.dia, []).append(
+                (franja.inicio, franja.fin)
+            )
+        return list(por_escuela.items())
 
     def _correr_docentes(
         self,
