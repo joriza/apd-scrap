@@ -9,6 +9,7 @@ manejo de grandes volúmenes de datos.
 import logging
 import os
 import re
+from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Optional, Protocol
@@ -180,15 +181,16 @@ class ExcelExporter:
 
     def _validate_export_safety(self, output_path: str) -> None:
         """Valida condiciones de seguridad para la exportación."""
-        # Verificar espacio en disco
+        output_dir = os.path.dirname(output_path) or os.getcwd()
+
+        # Verificar espacio en disco sobre el volumen de salida
         estimated_size = self._estimate_export_size()
-        disk_space = self._get_available_disk_space()
+        disk_space = self._get_available_disk_space(output_dir)
 
         if estimated_size > disk_space * 0.8:
             raise ExportError("Espacio insuficiente en disco para la exportación")
 
         # Verificar permisos de escritura
-        output_dir = os.path.dirname(output_path) or os.getcwd()
         try:
             escribible = os.access(output_dir, os.W_OK)
         except OSError as e:
@@ -204,8 +206,8 @@ class ExcelExporter:
         total_records = count_ofertas + count_postulantes
         return int(total_records * 1024)  # 1KB por registro
 
-    def _get_available_disk_space(self) -> int:
-        """Obtiene espacio disponible en disco en bytes."""
+    def _get_available_disk_space(self, path: str) -> int:
+        """Obtiene espacio disponible en disco en bytes para el volumen de `path`."""
         try:
             # Para Windows
             if os.name == "nt":
@@ -213,7 +215,7 @@ class ExcelExporter:
 
                 free_bytes = ctypes.c_ulonglong(0)
                 ctypes.windll.kernel32.GetDiskFreeSpaceExW(
-                    ctypes.c_wchar_p(os.path.dirname(os.path.abspath(__file__))),
+                    ctypes.c_wchar_p(path),
                     None,
                     None,
                     ctypes.pointer(free_bytes),
@@ -221,22 +223,31 @@ class ExcelExporter:
                 return free_bytes.value
             else:
                 # Para Linux/Mac
-                path = os.path.dirname(os.path.abspath(__file__))
                 stat_result = os.statvfs(path)  # type: ignore[attr-defined]
                 return int(stat_result.f_bavail * stat_result.f_frsize)
-        except Exception:
+        except Exception as e:
+            self.logger.warning(
+                "No se pudo medir espacio libre en %s: %s; usando fallback de 1GB", path, e
+            )
             # Si falla, devolver un valor grande (1GB) para permitir exportación
             return 1024 * 1024 * 1024
 
-    def _export_ofertas_sheet(self, workbook: Workbook) -> None:
-        """Exporta datos de la tabla ofertas a una hoja de Excel."""
-        self.logger.info("Exportando datos de ofertas...")
+    def _export_sheet(
+        self,
+        workbook: Workbook,
+        sheet_name: str,
+        table_name: str,
+        get_page: Callable[[int, int], list[dict[str, Any]]],
+    ) -> None:
+        """Exporta una tabla paginada a una hoja con encabezados y tabla Excel."""
+        table_key = sheet_name.lower()
+        self.logger.info(f"Exportando datos de {table_key}...")
 
-        sheet = workbook.create_sheet("Ofertas")
+        sheet = workbook.create_sheet(sheet_name)
 
-        total_count = self.db.get_count("ofertas")
+        total_count = self.db.get_count(table_key)
         if total_count == 0:
-            self.logger.warning("No hay datos de ofertas para exportar")
+            self.logger.warning(f"No hay datos de {table_key} para exportar")
             return
 
         current_row = 1  # Fila 1 reservada para encabezados
@@ -244,7 +255,7 @@ class ExcelExporter:
         exported_count = 0
 
         for offset in range(0, total_count, self.batch_size):
-            batch = self.db.get_all_ofertas_paginated(offset, self.batch_size)
+            batch = get_page(offset, self.batch_size)
             if not batch:
                 continue
 
@@ -262,59 +273,25 @@ class ExcelExporter:
                 current_row += 1
                 exported_count += 1
 
-            self.logger.info(f"Progreso ofertas: {exported_count}/{total_count}")
+            self.logger.info(f"Progreso {table_key}: {exported_count}/{total_count}")
 
         # Formatear hoja
-        self.formatter.format_headers(sheet, "Ofertas")
+        self.formatter.format_headers(sheet, sheet_name)
         self.formatter.auto_adjust_columns(sheet)
 
         # Crear tabla (current_row - 1 es la última fila escrita)
         if exported_count > 0:
-            self._create_excel_table(sheet, "TableOfertas", current_row - 1)
+            self._create_excel_table(sheet, table_name, current_row - 1)
+
+    def _export_ofertas_sheet(self, workbook: Workbook) -> None:
+        """Exporta datos de la tabla ofertas a una hoja de Excel."""
+        self._export_sheet(workbook, "Ofertas", "TableOfertas", self.db.get_all_ofertas_paginated)
 
     def _export_postulantes_sheet(self, workbook: Workbook) -> None:
         """Exporta datos de la tabla postulantes a una hoja de Excel."""
-        self.logger.info("Exportando datos de postulantes...")
-
-        sheet = workbook.create_sheet("Postulantes")
-
-        total_count = self.db.get_count("postulantes")
-        if total_count == 0:
-            self.logger.warning("No hay datos de postulantes para exportar")
-            return
-
-        current_row = 1  # Fila 1 reservada para encabezados
-        headers_written = False
-        exported_count = 0
-
-        for offset in range(0, total_count, self.batch_size):
-            batch = self.db.get_all_postulantes_paginated(offset, self.batch_size)
-            if not batch:
-                continue
-
-            # Escribir encabezados desde el primer lote
-            if not headers_written:
-                headers = list(batch[0].keys())
-                self._create_headers(sheet, headers)
-                headers_written = True
-                current_row = 2  # Los datos empiezan en la fila 2
-
-            # Escribir filas de datos
-            for record in batch:
-                for col_idx, value in enumerate(record.values(), start=1):
-                    sheet.cell(row=current_row, column=col_idx, value=_sanitize_value(value))
-                current_row += 1
-                exported_count += 1
-
-            self.logger.info(f"Progreso postulantes: {exported_count}/{total_count}")
-
-        # Formatear hoja
-        self.formatter.format_headers(sheet, "Postulantes")
-        self.formatter.auto_adjust_columns(sheet)
-
-        # Crear tabla (current_row - 1 es la última fila escrita)
-        if exported_count > 0:
-            self._create_excel_table(sheet, "TablePostulantes", current_row - 1)
+        self._export_sheet(
+            workbook, "Postulantes", "TablePostulantes", self.db.get_all_postulantes_paginated
+        )
 
     def _create_summary_sheet(self, workbook: Workbook) -> None:
         """Crea una hoja de resumen con estadísticas."""

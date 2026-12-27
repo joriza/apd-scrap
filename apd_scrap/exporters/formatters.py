@@ -160,7 +160,7 @@ class ExcelFormatter:
                 try:
                     if len(str(cell.value)) > max_length:
                         max_length = len(str(cell.value))
-                except:
+                except Exception:
                     pass
 
             # Aplicar ancho con límite
@@ -189,7 +189,7 @@ class ExcelFormatter:
                     try:
                         if cell.value is not None:
                             cell.number_format = "#,##0.00"
-                    except:
+                    except Exception:
                         pass
 
     def format_date_columns(self, sheet, date_columns: list):
@@ -214,7 +214,7 @@ class ExcelFormatter:
                     try:
                         if cell.value is not None:
                             cell.number_format = "DD/MM/YYYY"
-                    except:
+                    except Exception:
                         pass
 
     def add_filter_and_sort(self, sheet):
