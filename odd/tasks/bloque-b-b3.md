@@ -14,12 +14,13 @@ clave de escuela y anclar la ruta de `escuelas_coords.json` al repo.
 
 ## Tasks
 
-- T1 [S1] Crear `apd_scrap/dominio.py` con la constante y `clave_escuela`
-- T2 [S2] Re-exportar en `schema.py` y delegar en `embudo.py`/`traslados.py`
-- T3 [S3] Anclar `ARCHIVO_COORDS` al repo
-- T4 [S5] Tests y suite
+- T1 [S1] Crear `apd_scrap/dominio.py` con la constante y `clave_escuela` → commit 951e858
+- T2 [S2] Re-exportar en `schema.py` y delegar en `embudo.py`/`traslados.py` → commit 951e858
+- T3 [S3] Anclar `ARCHIVO_COORDS` al repo → commit 951e858
+- T4 [S5] Tests y suite → commit 951e858
 
 ## Log
 
 - L1 (usuario, verbatim): «actualice el documento del plan y continue»
 - L2: Exploración de B3 con evidencia: `embudo.py:27` importa `ASIGNATURAS_AUTORIZADAS` de `database/schema.py:393-640`; `traslados.py:24` usa ruta relativa a cwd y `:116-122` duplica `_clave_escuela` de `embudo.py:45-51`; `reporte.py:210` importa `_clave_escuela`. Diferidos: `ClienteCoords` y gating de traslados en lectura.
+- L3: Implementado por worker y verificado en parent: S1-S5 cubiertos; focused 130 passed, suite completa (sin test de red) 740 passed; ruff/mypy limpios. Commit `951e858`.
