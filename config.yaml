@@ -35,6 +35,11 @@ persistencia_distritos: ["MERLO"]
 # El módulo y los tests se conservan para reactivación futura.
 traslados_activos: false
 
+# Suspensión global de envíos por Telegram (default false). Cuando es true
+# no se notifica a ningún docente, aunque tenga activo: true; la global
+# pisa a la particular (decisión del usuario 2026-12-27).
+envios_suspendidos: false
+
 # Tiempo máximo de ejecución de cada corrida en minutos (guardia
 # anti-loop): al vencer, la corrida se corta y notifica por Telegram.
 # 0 = sin límite (no recomendado).

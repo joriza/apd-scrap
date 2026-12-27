@@ -97,6 +97,7 @@ class Config:
         # Claves flat de operación (esquema único)
         "persistencia_distritos": ["MERLO"],
         "traslados_activos": False,
+        "envios_suspendidos": False,
         "max_duracion_corrida_min": 120,
         "oblea_anio": 2026,
         "oblea_dir": "docentes/obleas",
@@ -436,6 +437,10 @@ class Config:
         # Validar traslados_activos: booleano estricto
         if not isinstance(self.get("traslados_activos"), bool):
             errors.append("traslados_activos debe ser booleano")
+
+        # Validar envios_suspendidos: booleano estricto
+        if not isinstance(self.get("envios_suspendidos"), bool):
+            errors.append("envios_suspendidos debe ser booleano")
 
         # Validar max_duracion_corrida_min: numérico >= 0 (0 = sin límite)
         max_duracion = self.get("max_duracion_corrida_min")
