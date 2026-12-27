@@ -236,6 +236,7 @@ class APDScraper(LoggerMixin):
         """Extrae y valida un mapa de conteos de faceta Solr (json.nl=map)."""
         if not isinstance(data, dict):
             raise FetchError("La respuesta de facetas no es un objeto JSON")
+        APDScraper._validar_respuesta_solr(data, rows=0)
         fc = data.get("facet_counts")
         if not isinstance(fc, dict):
             raise FetchError("La respuesta de facetas no trae 'facet_counts'")

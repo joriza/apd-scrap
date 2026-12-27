@@ -208,7 +208,10 @@ def test_scraper_faceta_distritos_parsea_map(monkeypatch):
     from apd_scrap.scrapers.apd_scraper import APDScraper
 
     s = APDScraper.__new__(APDScraper)  # sin __init__ (tests); logger via mixin
-    respuesta = {"facet_counts": {"facet_fields": {"descdistrito": {"merlo": 123, "moreno": 45}}}}
+    respuesta = {
+        "response": {"numFound": 0, "docs": []},
+        "facet_counts": {"facet_fields": {"descdistrito": {"merlo": 123, "moreno": 45}}},
+    }
     monkeypatch.setattr(s, "_fetch_data", lambda params: respuesta)
     params_capturados = {}
     monkeypatch.setattr(

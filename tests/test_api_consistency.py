@@ -13,7 +13,10 @@ from apd_scrap.scrapers.apd_scraper import APDScraper
 
 
 def _facet_resp(campo, valores):
-    return {"facet_counts": {"facet_fields": {campo: dict(valores)}}}
+    return {
+        "response": {"numFound": 0, "docs": []},
+        "facet_counts": {"facet_fields": {campo: dict(valores)}},
+    }
 
 
 def _scraper_con_respuestas(monkeypatch, responder):
@@ -110,6 +113,39 @@ class TestEstructura:
         scraper = APDScraper(session=session)
         with pytest.raises(FetchError):
             scraper._fetch_data({})
+
+    def test_s2_facet_response_sin_response_es_fetch_error(self, monkeypatch):
+        def responder(params):
+            campo = params.get("facet.field")
+            if campo:
+                return {"facet_counts": {"facet_fields": {campo: {}}}}
+            return {"response": {"numFound": 0, "docs": []}}
+
+        scraper, _ = _scraper_con_respuestas(monkeypatch, responder)
+        with pytest.raises(FetchError):
+            scraper.get_total_records("MERLO", estado="publicada")
+
+    def test_s2_facet_response_numfound_invalido_es_fetch_error(self, monkeypatch):
+        def responder(params):
+            campo = params.get("facet.field")
+            if campo:
+                return {
+                    "response": {"numFound": "0", "docs": []},
+                    "facet_counts": {"facet_fields": {campo: {}}},
+                }
+            return {"response": {"numFound": 0, "docs": []}}
+
+        scraper, _ = _scraper_con_respuestas(monkeypatch, responder)
+        with pytest.raises(FetchError):
+            scraper.get_total_records("MERLO", estado="publicada")
+
+    def test_s2_fetch_faceta_distritos_sin_response_es_fetch_error(self, monkeypatch):
+        scraper, _ = _scraper_con_respuestas(
+            monkeypatch,
+            lambda p: {"facet_counts": {"facet_fields": {"descdistrito": {"MERLO": 3}}}},
+        )
+        with pytest.raises(FetchError):
+            scraper.fetch_faceta_distritos("publicada")
 
     def test_s2_fetch_bloque_start_fuera_del_total_no_es_error(self, monkeypatch):
         scraper = APDScraper()
