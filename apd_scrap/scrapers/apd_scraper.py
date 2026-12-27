@@ -183,7 +183,7 @@ class APDScraper(LoggerMixin):
             Este método es privado y se llama automáticamente en __init__.
         """
         session = requests.Session()
-        session.mount(self.config.API_BASE_URL, CustomHttpAdapter())
+        session.mount(self.config.API_BASE_URL, CustomHttpAdapter(ciphers=self.config.CIPHERS))
         self.logger.debug("Sesión HTTP configurada con SSL adapter personalizado")
         return session
 

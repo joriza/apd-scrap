@@ -25,6 +25,7 @@ import requests
 from apd_scrap.config_informe import mensaje_configuracion
 from apd_scrap.docentes import ruta_oblea_docente, slug_docente  # noqa: F401 - re-export
 from apd_scrap.escalafon import cargar_filas_oblea
+from apd_scrap.utils.telegram import TelegramClient
 
 if TYPE_CHECKING:
     from apd_scrap.docentes import Docente
@@ -71,6 +72,7 @@ class TelegramListener:
         oblea_dir: str = "docentes/obleas",
         traslados_activos: bool = False,
         logger: logging.Logger | None = None,
+        session: Any = None,
     ) -> None:
         self.bot_token = bot_token
         self.oblea_anio = str(oblea_anio)
@@ -98,6 +100,11 @@ class TelegramListener:
         self._offset = 0
         self._backoff: float = BACKOFF_INICIAL
         self._stop = threading.Event()
+        self._telegram = TelegramClient(
+            token=bot_token,
+            timeout=HTTP_TIMEOUT_SEGUNDOS,
+            session=session if session is not None else requests,
+        )
 
     # ------------------------------------------------------------------
     # API HTTP de Telegram
@@ -105,14 +112,10 @@ class TelegramListener:
 
     def _get_updates(self) -> list[dict[str, Any]]:
         """Un tanda de getUpdates en long polling. Lanza ante fallos de red."""
-        url = f"https://api.telegram.org/bot{self.bot_token}/getUpdates"
-        respuesta = requests.get(
-            url,
+        datos = self._telegram.get(
+            "getUpdates",
             params={"timeout": LONG_POLLING_SEGUNDOS, "offset": self._offset},
-            timeout=HTTP_TIMEOUT_SEGUNDOS,
         )
-        respuesta.raise_for_status()
-        datos = respuesta.json()
         if not datos.get("ok"):
             raise ValueError(f"getUpdates respondió ok=False ({datos.get('description')})")
         return [u for u in datos.get("result", []) if isinstance(u, dict)]
@@ -216,15 +219,11 @@ class TelegramListener:
         Se llama una vez al arrancar el listener (main --escuchar): habilita
         el botón de menú de comandos en el cliente de Telegram.
         """
-        url = f"https://api.telegram.org/bot{self.bot_token}/setMyCommands"
         try:
-            respuesta = requests.post(
-                url,
+            datos = self._telegram.post(
+                "setMyCommands",
                 json={"commands": COMANDOS_TELEGRAM},
-                timeout=HTTP_TIMEOUT_SEGUNDOS,
             )
-            respuesta.raise_for_status()
-            datos = respuesta.json()
             if not datos.get("ok"):
                 self.logger.warning(
                     "setMyCommands respondió ok=False (%s)", datos.get("description")

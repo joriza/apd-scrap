@@ -20,9 +20,9 @@ Ocho etapas aprobadas por el usuario, una por commit, con rama `refactor/design-
 - T1 (S1): E1 — rutas de BD consistentes; commit: 6966d91 ✅
 - T2 (S2): E2 — errores y cierre de recursos; commit: e9276dc ✅
 - T3 (S3): E3 — validador en capa de datos; commit: ba0c212 ✅
-- T4 (S4): E4 — dominio limpio y duplicaciones; commit: (siguiente)
-- T5 (S5): E5 — Config en exporters, SSL y Telegram; commit: pendiente
-- T6 (S6): E6 — scrapers: reintentos, pacing y limpieza; commit: pendiente
+- T4 (S4): E4 — dominio limpio y duplicaciones; commit: 42aac7b ✅
+- T5 (S5): E5 — Config en exporters, SSL y Telegram; commit: (siguiente)
+- T6 (S6): E6 — scrapers: reintentos, pacing y limpieza; commit: d0fe888 ✅
 - T7 (S7): E7 — observabilidad e informe; commit: 4d1a39e ✅
 - T8 (S8): E8 — limpieza y cobertura de scripts; commit: pendiente
 
