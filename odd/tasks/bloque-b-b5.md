@@ -13,12 +13,13 @@ y dejar documentados los puntos de parche estables, con un piloto de inyección.
 
 ## Tasks
 
-- T1 [S1] Crear `tests/conftest.py` con fixtures y docstring de puntos de parche
-- T2 [S2] Deduplicar autouse en `test_database.py` y `test_modular.py`
-- T3 [S3] Piloto `notificador_factory` en `test_lectura_docentes.py`
-- T4 [S4] Subset y suite completa
+- T1 [S1] Crear `tests/conftest.py` con fixtures y docstring de puntos de parche → commit b31796c
+- T2 [S2] Deduplicar autouse en `test_database.py` y `test_modular.py` → commit b31796c
+- T3 [S3] Piloto `notificador_factory` en `test_lectura_docentes.py` → commit b31796c
+- T4 [S4] Subset y suite completa → commit b31796c
 
 ## Log
 
 - L1 (usuario, verbatim): «ya está completa la etapa 1? continúe en una nueva rama la siguente etapa»
 - L2: Exploración de B5 con evidencia: no existe `tests/conftest.py`; fixtures autouse duplicadas en `tests/test_database.py:15-22` y `tests/test_modular.py:19-22`; parches internos documentados en la propuesta. Disposición del bloque B: acción solo al tocar el área; nada de reescribir masivamente los parches.
+- L3: Implementado por worker y verificado en parent: S1-S4 cubiertos; subset 63 passed, suite completa (sin test de red) 713 passed; ruff limpio. Commit `b31796c`.
