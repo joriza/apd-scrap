@@ -131,6 +131,8 @@ class APDScraper(LoggerMixin):
         # y se cierra en close() (H6: antes se creaba una por llamada sin cerrar).
         self._postulantes_session: Optional[requests.Session] = None
         self.rate_limiter_postulantes = create_rate_limiter("APD_POSTULANTES")
+        # Sesion legacy de check/offer: creada lazily y cerrada en close().
+        self._check_offer_session: Optional[requests.Session] = None
 
     def _sesion_postulantes(self) -> requests.Session:
         """Sesion legacy cacheada para la API de postulantes."""
@@ -656,6 +658,11 @@ class APDScraper(LoggerMixin):
             postulantes.close()
             self._postulantes_session = None
             self.logger.debug("Sesión HTTP de postulantes cerrada")
+        check_offer = getattr(self, "_check_offer_session", None)
+        if check_offer:
+            check_offer.close()
+            self._check_offer_session = None
+            self.logger.debug("Sesión HTTP de check/offer cerrada")
 
     def __enter__(self) -> "APDScraper":
         """
@@ -704,6 +711,11 @@ class APDScraper(LoggerMixin):
 
         Returns:
             dict: Respuesta de la API con los postulantes, o None si hay error
+
+        Contrato fail-soft: ante un error de red (requests.RequestException)
+        o contenido no JSON (json.JSONDecodeError, KeyError), loguea el error
+        y devuelve None; no eleva la excepción. A diferencia de
+        fetch_all_records, que propaga FetchError/RetryError.
 
         Example:
             >>> scraper = APDScraper()

@@ -74,3 +74,42 @@ def test_close_cierra_sesion_de_postulantes():
     scraper.close()
     ms.return_value.close.assert_called_once()
     assert scraper._postulantes_session is None
+
+
+def test_close_cierra_sesion_de_check_offer():
+    scraper = _scraper_sin_red()
+    sesion = MagicMock()
+    scraper._check_offer_session = sesion
+
+    scraper.close()
+
+    sesion.close.assert_called_once()
+    assert scraper._check_offer_session is None
+
+
+def test_fetch_postulantes_devuelve_none_si_get_eleva_request_exception():
+    import requests
+
+    scraper = _scraper_sin_red()
+    with (
+        patch("apd_scrap.scrapers.apd_scraper.requests.Session") as ms,
+        patch("apd_scrap.scrapers.apd_scraper.LegacyHttpAdapter"),
+    ):
+        ms.return_value.get.side_effect = requests.RequestException("boom")
+        resultado = scraper.fetch_postulantes(1)
+
+    assert resultado is None
+
+
+def test_fetch_postulantes_devuelve_none_si_contenido_no_es_json():
+    scraper = _scraper_sin_red()
+    with (
+        patch("apd_scrap.scrapers.apd_scraper.requests.Session") as ms,
+        patch("apd_scrap.scrapers.apd_scraper.LegacyHttpAdapter"),
+    ):
+        resp = _respuesta(0, [])
+        resp.content = b"no es json"
+        ms.return_value.get.return_value = resp
+        resultado = scraper.fetch_postulantes(1)
+
+    assert resultado is None
