@@ -13,11 +13,12 @@ en `validate()` y ubicar `ConfigError` en la jerarquía de dominio.
 
 ## Tasks
 
-- T1 [S1, S2] Claves en `DEFAULT_CONFIG` y validaciones en `validate()`
-- T2 [S3] `ConfigError` en `exceptions.py` + re-export en `config.py`
-- T3 [S4] Tests de esquema y compatibilidad
+- T1 [S1, S2] Claves en `DEFAULT_CONFIG` y validaciones en `validate()` → commit 396add3
+- T2 [S3] `ConfigError` en `exceptions.py` + re-export en `config.py` → commit 396add3
+- T3 [S4] Tests de esquema y compatibilidad → commit 396add3
 
 ## Log
 
 - L1 (usuario, verbatim): «ya está completa la etapa 1? continúe en una nueva rama la siguente etapa»
 - L2: Exploración de B6 con evidencia: `DEFAULT_CONFIG` en `apd_scrap/config.py:56-105` no declara `persistencia_distritos`, `traslados_activos`, `max_duracion_corrida_min` ni `oblea_anio`; defaults duplicados en `main.py`, `pipeline_core.py`, `pipeline_docentes.py`, `stateful.py`; `validate()` en `:374-412` no se llama en runtime; `ConfigError` en `:39-42` fuera de `APDScrapError`. Preserva comportamiento; solo endurece `validate()`.
+- L3: Implementado por worker y verificado en parent: S1-S4 cubiertos; focused 56 passed, suite completa (sin test de red) 727 passed; mypy limpio; ruff sin hallazgos nuevos (B904 preexistente en config.py:174). Commit `396add3`.
