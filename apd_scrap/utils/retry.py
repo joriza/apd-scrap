@@ -11,11 +11,13 @@ import time
 from functools import wraps
 from typing import Optional
 
+from apd_scrap.exceptions import FetchError
+
 # Obtener logger
 logger = logging.getLogger(__name__)
 
 
-class RetryError(Exception):
+class RetryError(FetchError):
     """Excepción para fallos después de todos los reintentos."""
 
     def __init__(self, message: str, attempts: int, last_exception: Optional[Exception] = None):

@@ -126,7 +126,6 @@ class APDScraper(LoggerMixin):
         """
         self.config: Config = config or Config()
         self.session: requests.Session = session or self._create_session()
-        self._cero_cache: dict[tuple[str, Optional[str]], bool] = {}
         self.rate_limiter = create_rate_limiter("APD_MAIN")
         # Sesion legacy de postulantes: se crea lazily en la primera llamada
         # y se cierra en close() (H6: antes se creaba una por llamada sin cerrar).
@@ -209,11 +208,12 @@ class APDScraper(LoggerMixin):
 
     @staticmethod
     def _validar_respuesta_solr(
-        data: Any, *, rows: int = 0
+        data: Any, *, rows: int = 0, start: int = 0
     ) -> tuple[dict[str, Any], int, list[Any]]:
         """Valida la estructura mínima de una respuesta de ofertas de Solr.
 
-        Si se pidieron filas (`rows > 0`) y `numFound > 0`, la respuesta debe
+        Si se pidieron filas (`rows > 0`) y `numFound > 0` y el offset cae
+        dentro de los resultados (`start < numFound`), la respuesta debe
         traer al menos un documento.
         """
         if not isinstance(data, dict):
@@ -227,7 +227,7 @@ class APDScraper(LoggerMixin):
         docs = resp.get("docs")
         if not isinstance(docs, list):
             raise FetchError("La respuesta de la API no trae 'response.docs' como lista")
-        if num > 0 and rows > 0 and not docs:
+        if num > 0 and rows > 0 and start < num and not docs:
             raise FetchError(f"La API informó numFound={num} pero devolvió 0 documentos")
         return resp, num, docs
 
@@ -276,9 +276,6 @@ class APDScraper(LoggerMixin):
         """
         dist = distrito.upper()
         est = estado.lower() if estado else None
-        key = (dist, est)
-        if key in self._cero_cache:
-            return
         fq_estado = f"estado:{est}" if est else None
         por_distrito = self._fetch_faceta("descdistrito", fq=fq_estado)
         fq_area = f"descdistrito:{dist}"
@@ -304,7 +301,6 @@ class APDScraper(LoggerMixin):
                 f"La API devolvió 0 ofertas para {dist} pero la corroboración "
                 f"la contradice: {detalle}"
             )
-        self._cero_cache[key] = True
 
     def fetch_faceta_distritos(self, estado: Optional[str] = None) -> dict[str, int]:
         """Conteo de ofertas por distrito vía faceta Solr (Fase 2, S4).
@@ -359,7 +355,7 @@ class APDScraper(LoggerMixin):
         params = self.config.get_api_query_params(distrito, rows=rows, estado=estado)
         params["start"] = start
         data = self._fetch_data(params)
-        resp, num, docs = self._validar_respuesta_solr(data, rows=rows)
+        resp, num, docs = self._validar_respuesta_solr(data, rows=rows, start=start)
         return num, docs
 
     @staticmethod
@@ -560,10 +556,10 @@ class APDScraper(LoggerMixin):
         url = url_override or self.config.API_BASE_URL
         try:
             response = self.session.get(url, params=params, timeout=self.config.API_TIMEOUT)
-            try:
-                response.raise_for_status()
-            except requests.HTTPError as e:
-                raise FetchError(f"La API respondió con error HTTP: {e}") from e
+            response.raise_for_status()
+            status = getattr(response, "status_code", None)
+            if isinstance(status, int) and status != 200:
+                raise FetchError(f"La API respondió HTTP {status}")
 
             try:
                 # Decodificación desde content con tolerancia de charset:

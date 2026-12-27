@@ -43,9 +43,9 @@ GitHub se confirma confiable, se puede pausar la tarea de Windows (ver abajo).
   facetas Solr `rows=0` de distrito, área (`descripcionarea` scoped al distrito)
   y provincia. Si alguna contradice → `ApiConsistencyError`; si una faceta
   responde inválida → `FetchError`.
-- En modo lectura, `FetchError`/`ApiConsistencyError` reintentan según
-  `lectura.reintentos_corrida_min` y, al agotar, avisan por Telegram
-  "API no respondió".
+- En modo lectura (simple y multi-docente), `FetchError`/`ApiConsistencyError`
+  reintentan según `lectura.reintentos_corrida_min` y, al agotar, avisan por
+  Telegram "API no respondió".
 - Solo si las tres vistas dan cero consistente se acepta como vacío real; se
   notifica con un mensaje distinto ("cero consistente") para que quede visible.
 - En ingesta (`pipeline_run`), una anomalía aborta antes de guardar JSON/BD o

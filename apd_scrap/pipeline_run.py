@@ -128,14 +128,14 @@ class RunMixin(CoreMixin):
                     if export_excel:
                         return self._export_to_excel(db, export_format, output_file)
 
+        except RetryError as e:
+            self.logger.critical(f"La API no respondió tras reintentos: {e}")
+            return 1
         except FetchError as e:
             self.logger.critical(f"API de ofertas inválida o inconsistente: {e}")
             return 1
         except requests.exceptions.RequestException as e:
             self.logger.critical(f"Error de red: {e}")
-            return 1
-        except RetryError as e:
-            self.logger.critical(f"La API no respondió tras reintentos: {e}")
             return 1
         except APDScrapError as e:
             self.logger.critical(f"Error del pipeline de scraping: {e}")

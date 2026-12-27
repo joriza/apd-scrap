@@ -9,7 +9,7 @@ from typing import Any, Optional
 import requests
 
 from apd_scrap.docentes import ruta_oblea_docente, slug_docente
-from apd_scrap.exceptions import APDScrapError, TimeoutCorridaError
+from apd_scrap.exceptions import APDScrapError, FetchError, TimeoutCorridaError
 from apd_scrap.notificador import Notificador
 from apd_scrap.pipeline_core import CoreMixin, _NullContext
 from apd_scrap.scrapers.apd_scraper import APDScraper
@@ -41,7 +41,7 @@ class DocentesMixin(CoreMixin):
         for intento in range(1, intentos + 1):
             try:
                 return self._correr_docentes(docentes, enviar)
-            except (requests.exceptions.RequestException, RetryError) as e:
+            except (requests.exceptions.RequestException, RetryError, FetchError) as e:
                 if intento == intentos:
                     self.logger.critical("La API no respondió tras %d corridas: %s", intentos, e)
                     return self._avisar_api_caida_docentes(docentes, enviar)
@@ -180,9 +180,12 @@ class DocentesMixin(CoreMixin):
             ) as scraper:
                 distritos_union = sorted({d for doc in docentes for d in doc.distritos})
                 docs_por_distrito: dict[str, list] = {}
+                vacios_globales: set[str] = set()
                 for distrito in distritos_union:
                     guardia.verificar()
                     api_data = scraper.fetch_all_records(distrito, estado="publicada")
+                    if api_data is None:
+                        vacios_globales.add(distrito)
                     docs_por_distrito[distrito] = (
                         api_data.get("response", {}).get("docs", []) if api_data else []
                     )
@@ -221,10 +224,14 @@ class DocentesMixin(CoreMixin):
                         docs = [x for d in docente.distritos for x in docs_por_distrito[d]]
                         if not docs:
                             # Latido por docente: sus distritos no trajeron ofertas
-                            if enviar and not self._notificador_para(docente.chat_id).sin_ofertas(
-                                etiqueta
-                            ):
-                                todo_ok = False
+                            if enviar:
+                                notif = self._notificador_para(docente.chat_id)
+                                if all(d in vacios_globales for d in docente.distritos):
+                                    ok = notif.vacio_global(etiqueta)
+                                else:
+                                    ok = notif.sin_ofertas(etiqueta)
+                                if not ok:
+                                    todo_ok = False
                             continue
 
                         # S10 + S1: filtro de materias del docente ANTES de
@@ -377,7 +384,7 @@ class DocentesMixin(CoreMixin):
                         max_min, "+".join(docente.distritos)
                     )
             return 1
-        except (requests.exceptions.RequestException, RetryError):
+        except (requests.exceptions.RequestException, RetryError, FetchError):
             # Se propagan al wrapper de run_lectura_docentes para los
             # reintentos crecientes de corrida completa.
             raise

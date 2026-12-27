@@ -87,6 +87,39 @@ class TestEstructura:
         with pytest.raises((FetchError, ApiConsistencyError)):
             scraper._fetch_data({})
 
+    def test_s2_http_error_transitorio_reintenta_y_es_fetch_error(self, monkeypatch):
+        from apd_scrap.utils.retry import RetryError
+
+        monkeypatch.setattr("apd_scrap.utils.retry.time.sleep", lambda s: None)
+        resp = Mock(spec=requests.Response)
+        resp.raise_for_status.side_effect = requests.HTTPError("503 Service Unavailable")
+        session = Mock()
+        session.get.return_value = resp
+        scraper = APDScraper(session=session)
+        with pytest.raises(FetchError) as exc:
+            scraper._fetch_data({})
+        assert isinstance(exc.value, RetryError)
+        assert resp.raise_for_status.call_count == 3
+
+    def test_s2_status_no_200_distinto_de_raise_for_status_es_fetch_error(self):
+        resp = Mock(spec=requests.Response)
+        resp.raise_for_status = Mock()
+        resp.status_code = 206
+        session = Mock()
+        session.get.return_value = resp
+        scraper = APDScraper(session=session)
+        with pytest.raises(FetchError):
+            scraper._fetch_data({})
+
+    def test_s2_fetch_bloque_start_fuera_del_total_no_es_error(self, monkeypatch):
+        scraper = APDScraper()
+        monkeypatch.setattr(
+            scraper,
+            "_fetch_data",
+            lambda params, url_override=None: {"response": {"numFound": 5, "docs": []}},
+        )
+        assert scraper.fetch_bloque("MERLO", 5, 10) == (5, [])
+
     def test_numfound_cero_tras_total_positivo_es_error(self, monkeypatch):
         scraper = APDScraper()
         monkeypatch.setattr(scraper, "get_total_records", lambda *a, **k: 5)
@@ -166,6 +199,23 @@ class TestCeroAmplio:
             for c in facetas
             if c["facet.field"] == "descripcionarea"
         )
+
+    def test_cero_amplio_se_re_corrobora_en_llamadas_sucesivas(self, monkeypatch):
+        estado = {"contradecir": False}
+
+        def responder(params):
+            campo = params.get("facet.field")
+            if campo == "descdistrito":
+                return _facet_resp(campo, {"MERLO": 5} if estado["contradecir"] else {})
+            if campo:
+                return _facet_resp(campo, {})
+            return {"response": {"numFound": 0, "docs": []}}
+
+        scraper, _ = _scraper_con_respuestas(monkeypatch, responder)
+        assert scraper.get_total_records("MERLO") == 0
+        estado["contradecir"] = True
+        with pytest.raises(ApiConsistencyError):
+            scraper.get_total_records("MERLO")
 
     def test_cero_acotado_ige_minimo_no_consulta_facetas(self, monkeypatch):
         def responder(params):

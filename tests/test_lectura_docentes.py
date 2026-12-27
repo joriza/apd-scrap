@@ -73,6 +73,10 @@ def enviar_ok():
             envios.append((self.chat_id, distrito))
             return self._ok
 
+        def vacio_global(self, distrito):
+            envios.append((self.chat_id, distrito))
+            return self._ok
+
         def api_caida(self, distrito):
             return self._ok
 
@@ -137,6 +141,59 @@ def test_docente_sin_ofertas_recibe_latido(enviar_ok):
     rc = p.run_lectura_docentes([_doc("A", 1, ["MERLO"])], enviar=True)
     assert rc == 0
     assert envios == [(1, "MERLO")]
+
+
+def test_docente_vacio_global_corroborado_usa_mensaje_distinto():
+    avisos = []
+
+    class _FakeNotif:
+        def __init__(self, logger=None, chat_id=None):
+            self.chat_id = chat_id
+
+        def vacio_global(self, distrito):
+            avisos.append(("vacio_global", self.chat_id, distrito))
+            return True
+
+        def sin_ofertas(self, distrito):
+            avisos.append(("sin_ofertas", self.chat_id, distrito))
+            return True
+
+    scraper = MagicMock()
+    scraper.__enter__.return_value = scraper
+    scraper.__exit__.return_value = None
+    scraper.fetch_all_records.return_value = None
+    with patch("apd_scrap.notificador.Notificador", _FakeNotif):
+        p = ScrapingPipeline(scraper=scraper)
+        rc = p.run_lectura_docentes([_doc("A", 1, ["MERLO"])], enviar=True)
+    assert rc == 0
+    assert avisos == [("vacio_global", 1, "MERLO")]
+
+
+def test_docente_fetch_error_reintenta_y_avisa_api_caida(monkeypatch):
+    from apd_scrap.exceptions import ApiConsistencyError
+
+    monkeypatch.setattr("apd_scrap.pipeline.time.sleep", lambda s: None)
+    avisos = []
+
+    class _FakeNotif:
+        def __init__(self, logger=None, chat_id=None):
+            self.chat_id = chat_id
+
+        def api_caida(self, distrito):
+            avisos.append((self.chat_id, distrito))
+            return True
+
+    scraper = MagicMock()
+    scraper.__enter__.return_value = scraper
+    scraper.__exit__.return_value = None
+    scraper.fetch_all_records.side_effect = ApiConsistencyError("anomalia")
+    with patch("apd_scrap.notificador.Notificador", _FakeNotif):
+        p = ScrapingPipeline(scraper=scraper)
+        p._esperas_corrida = lambda: [0.0, 0.0]
+        rc = p.run_lectura_docentes([_doc("A", 1, ["MERLO"])], enviar=True)
+    assert rc == 0
+    assert scraper.fetch_all_records.call_count == 3
+    assert avisos == [(1, "MERLO")]
 
 
 def test_sin_docentes_devuelve_error(enviar_ok):
