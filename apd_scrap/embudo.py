@@ -24,7 +24,7 @@ from collections.abc import Collection, Iterable, Mapping, Sequence
 from datetime import datetime
 from typing import Any, Optional
 
-from apd_scrap.database.schema import ASIGNATURAS_AUTORIZADAS
+from apd_scrap.dominio import ASIGNATURAS_AUTORIZADAS, clave_escuela
 
 logger = logging.getLogger("apd_scrap")
 
@@ -43,13 +43,8 @@ Franjas = dict[str, list[Franja]]
 
 
 def _clave_escuela(escuela: str) -> str:
-    """Identidad de escuela para comparar solapes: últimas 6 letras.
-
-    La API trae '0136DM0453' (código + sede); el código de escuela real
-    es el sufijo (formato ActosPublicos). Cadenas cortas quedan iguales.
-    """
-    s = (escuela or "").strip()
-    return s[-6:] if len(s) > 6 else s
+    """Alias de dominio.clave_escuela (compatibilidad con reporte.py y usos internos)."""
+    return clave_escuela(escuela)
 
 
 def parse_rango(txt: Optional[str]) -> Optional[list[Franja]]:

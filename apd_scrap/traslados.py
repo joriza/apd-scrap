@@ -18,10 +18,14 @@ import math
 import os
 from typing import Any, Optional
 
+from apd_scrap.dominio import clave_escuela
+
 logger = logging.getLogger(__name__)
 
 # Ruta del JSON de coordenadas (raíz del proyecto, versionable y editable).
-ARCHIVO_COORDS = "escuelas_coords.json"
+ARCHIVO_COORDS = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "escuelas_coords.json"
+)
 
 # Domicilio de respaldo (dato aportado por el usuario 2026-12-17 en
 # ActosPublicos); la FUENTE es el campo 'domicilio' del JSON: si cambia de
@@ -114,13 +118,8 @@ def traslado_min(km: float) -> int:
 
 
 def _clave(escuela: str) -> str:
-    """Clave de coordenadas de un código de escuela.
-
-    La API trae '0136DM0453' (código + cuil-ish de sede); la clave del
-    JSON son las últimas 6 letras (formato ActosPublicos: 'DM0453').
-    """
-    s = (escuela or "").strip()
-    return s[-6:] if len(s) > 6 else s
+    """Clave de coordenadas de un código de escuela (delega en dominio.clave_escuela)."""
+    return clave_escuela(escuela)
 
 
 def distancia_escuela_escuela_km(esc1: str, esc2: str) -> Optional[float]:
