@@ -1,8 +1,7 @@
 # normalizacion-fase3 — Fase 3 de normalización de BD (columnas muertas)
 
 Definición detallada de la fase 3 de `docs/BACKLOG_NORMALIZACION.md` según
-las decisiones registradas por el usuario el 2026-12-27. Estado: **definida,
-pendiente de implementar** (el plan general está pausado antes de la Etapa 3).
+las decisiones registradas por el usuario el 2026-12-27. Estado: **definida, en espera** — decisión 2026-12-27: no se implementa ahora; se retoma cuando el usuario lo indique.
 
 ## Decisiones de alcance (2026-12-27)
 
@@ -13,8 +12,9 @@ pendiente de implementar** (el plan general está pausado antes de la Etapa 3).
   escritura.
 - `cuilautor` en `postulantes`: **dejar de escribir y conservar histórico**.
   El dato de la oferta ya vive en `ofertas.cuilautor`; en `postulantes` la
-  columna queda como histórico de solo lectura. Evaluar eliminarla recién
-  después de validar cobertura contra `ofertas.cuilautor`.
+  columna queda como histórico de solo lectura. Decisión 2026-12-27: tras
+  validar cobertura contra `ofertas.cuilautor`, eliminarla con migración y
+  backup.
 
 ## Specs
 
@@ -33,7 +33,9 @@ pendiente de implementar** (el plan general está pausado antes de la Etapa 3).
   SET ...`) que excluye `cuilautor` del `SET`; la columna `cuilautor` permanece
   en el DDL de la tabla como histórico.
 - S4: Sin cambios destructivos de esquema ni migración de datos existentes en
-  esta fase. `cuilautor` en `postulantes` sigue en `CREATE_TABLE_POSTULANTES_SQL`
+  esta fase. Decisión 2026-12-27: una vez validada la cobertura con la consulta
+  de auditoría, la columna `postulantes.cuilautor` se eliminará con migración
+  destructiva controlada y backup previo. `cuilautor` en `postulantes` sigue en `CREATE_TABLE_POSTULANTES_SQL`
   y en bases existentes; no se agrega `DROP COLUMN`. `scripts/migrar_normalizacion.py`
   y la escritura dual `docentes`/`postulaciones` no cambian su contrato.
 - S5: La validación previa a una futura eliminación de la columna queda
@@ -86,3 +88,4 @@ FROM postulantes;
 
 - L1 (usuario, 2026-12-27): decisiones de fase 3: `observaciones` «mantener como está, aveces tiene dato importante.»; `idsuna` «Mantener tal como está»; `cuilautor` en `postulantes` «Dejar de escribir y conservar histórico».
 - L2 (usuario, 2026-12-27): «avance con la definicion detallada del plan» — se documenta esta especificación sin implementar código todavía.
+- L3 (usuario, 2026-12-27): definiciones adicionales: no implementar la fase 3 ahora; destino final de `postulantes.cuilautor` = eliminar con migración y backup tras validar cobertura; reporte programado sigue con `-d merlo` y chat único; scheduler Etapa 3 = homeserver systemd + CI en PRs.

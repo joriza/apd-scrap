@@ -82,8 +82,9 @@ las verificaciones y lo que se hará en la siguiente.
 | 4 | Características: 8 informes docente, 11 rangos fecha, `mis.postulaciones`, 13 ingesta unión distritos | `feat/informes-docente`, `feat/rangos-fecha`, `feat/mis-postulaciones`, `feat/ingesta-union` | pendiente |
 | 5 | Extras: 18 cache TTL, 19 Sphinx, 20 Docker, 21 dashboard | ramas por ítem | pendiente |
 
-Decisiones humanas: monetización, scheduler (Actions vs VPS), exclusiones
-puntuales y obleas 2027. Fase 3 de normalización decidida el 2026-12-27:
+Decisiones humanas: monetización, exclusiones puntuales y obleas 2027.
+Scheduler de Etapa 3 decidido el 2026-12-27: homeserver con timers systemd +
+CI en PRs (sin migrar a GitHub Actions schedules ni VPS). Fase 3 de normalización decidida el 2026-12-27:
 `observaciones` e `idsuna` se mantienen; `cuilautor` en `postulantes` deja de
 escribirse y se conserva el histórico.
 

@@ -49,16 +49,16 @@ Documento vivo de seguimiento del plan acordado el 2026-12-27.
 | B6 `Config` sin esquema único de claves | ✅ | 4 claves en `DEFAULT_CONFIG` y `validate()`; `ConfigError` ahora hereda de `APDScrapError`. Commits `396add3`, `28a7b3f`; suite 727 passed. |
 | B3 Acoplamiento de dominio a datos, entorno y estado global | ✅ | Módulo hoja `apd_scrap/dominio.py` (`ASIGNATURAS_AUTORIZADAS`, `clave_escuela`), re-export en `schema.py`, delegación en `embudo`/`traslados` y `ARCHIVO_COORDS` anclado al repo. Commits `951e858`, `25998f3`; suite 740 passed. |
 | B7 Restos de bajo impacto en repositorios y exportador | ✅ | `TABLAS_VALIDAS`/`iges` muertos eliminados, helper único de fallback DDL, espacio libre sobre volumen de salida, hojas unificadas y `except Exception` en formatters. Commits `2501275`, `c5b240d`; suite 748 passed. |
-| 16 Normalización fase 3 (columnas muertas) | 📋 definida, pendiente implementar | Spec detallada en `odd/tasks/normalizacion-fase3.md` (T1-T6): `observaciones` e `idsuna` se mantienen (test de regresión); `cuilautor` en `postulantes` deja de escribirse en altas nuevas y el histórico se conserva vía UPSERT sin tocar la columna; sin migración destructiva. |
+| 16 Normalización fase 3 (columnas muertas) | 📋 definida, en espera | Spec en `odd/tasks/normalizacion-fase3.md` (T1-T6); **no se implementa ahora** (decisión 2026-12-27). Al retomar: mantener `observaciones`/`idsuna`; dejar de escribir `cuilautor` en `postulantes`; luego de validar cobertura, eliminar la columna con migración y backup. |
 | 16 Normalización fase 4 (FKs reales) | ⏳ después de producción | Solo tras verificar fases 1-3 en producción. |
 
 ### Etapa 3 — Automatización y entrega — ⏳ PENDIENTE
 
 | Ítem | Estado | Detalle |
 |------|--------|---------|
-| 9 CI con tests en cada PR | ⏳ | Backlog. |
-| 7 Persistencia y corrida diaria en GitHub Actions | ⏳ | Backlog; disposición actual: modo lectura sin persistencia de BD. |
-| 10 VPS / alternativa gratuita | ⏳ decisión humana | Decidir scheduler y proveedor. |
+| 9 CI con tests en cada PR | ⏳ | Único ítem a implementar al reanudar la Etapa 3. |
+| 7 Persistencia y corrida diaria en GitHub Actions | ✅ decidido | Decisión 2026-12-27: no migrar corridas a Actions; mantener scheduler systemd del homeserver y modo lectura actual. |
+| 10 VPS / alternativa gratuita | ✅ decidido | Decisión 2026-12-27: mantener homeserver con timers systemd; no se migra a VPS ni a otra alternativa gratuita. |
 
 ### Etapa 4 — Características pedidas — ⏳ PENDIENTE
 
@@ -80,9 +80,15 @@ Documento vivo de seguimiento del plan acordado el 2026-12-27.
 
 ## Observaciones operativas pendientes
 
-- **Verificar envío multi-docente al docente 2** (chat `1239394691`): el bot tiene acceso al chat (`getChat` OK), pero el último envío al docente 2 es del 24/12; el informe manual y el timer del homeserver usan `-d merlo` con el chat único `942975546` (JORIZA), no `--docentes`. Pendiente confirmar si el reporte programado debe cubrir a los cuatro docentes o si se envía aparte.
+- **Envío multi-docente al docente 2** (chat `1239394691`): verificado que el bot tiene acceso (`getChat` OK). Decisión 2026-12-27: mantener por ahora el reporte programado con `-d merlo` y chat único `942975546` (JORIZA) mientras no estén los `chat_id` reales; el docente 2 no recibe el reporte diario todavía.
 
 ## Decisiones registradas (fase 3 normalización, 2026-12-27)
+
+- **Cuándo implementar la fase 3**: dejarla definida y esperar; no se implementa ahora.
+- **Destino final de `postulantes.cuilautor`**: tras validar cobertura contra `ofertas.cuilautor`, eliminar la columna con migración y backup.
+- **Reporte programado multi-docente**: seguir con `-d merlo` y chat único mientras no estén los `chat_id` reales.
+- **Scheduler Etapa 3 (ítems 7 y 10)**: mantener homeserver con timers systemd + CI de tests en PRs; no migrar a GitHub Actions schedules ni VPS.
+
 
 - `observaciones`: **mantener como está** (usuario: «mantener como está, aveces tiene dato importante»).
 - `idsuna`: **mantener tal como está**.
@@ -99,9 +105,10 @@ Documento vivo de seguimiento del plan acordado el 2026-12-27.
 
 ## Próximos pasos inmediatos
 
-1. **Pausa vigente**: no iniciar la Etapa 3 hasta indicación del usuario.
-2. Cuando se reanude: arrancar Etapa 3 por el ítem 9 (CI con tests en cada PR), luego ítem 7 (Actions) y ítem 10 (decisión VPS/alternativa).
-3. Pendientes abiertos: `chat_id` reales, regenerar token del bot, verificación del envío multi-docente al docente 2 y la implementación de la fase 3 de normalización con las decisiones registradas.
+1. **Pausa vigente**: no iniciar la Etapa 3 ni implementar la fase 3 de normalización hasta indicación del usuario.
+2. Cuando se reanude la Etapa 3: implementar únicamente el ítem 9 (CI con tests en cada PR); ítems 7 y 10 ya están decididos (homeserver systemd, sin Actions schedules ni VPS).
+3. Cuando se retome la fase 3: implementar `odd/tasks/normalizacion-fase3.md` (T1-T6) y luego la eliminación de `postulantes.cuilautor` con migración y backup tras la auditoría SQL.
+4. Pendientes abiertos: `chat_id` reales de Patricia y Yanina y regenerar token del bot.
 
 ## Referencias
 
