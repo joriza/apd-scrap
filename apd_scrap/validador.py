@@ -17,7 +17,7 @@ Verificabilidad en dos niveles (decisión 2026-12-21):
 - ige >= umbral pero sin filas en postulantes: hueco individual de la API
   -> NO_VERIFICABLE (lista de trabajo, no error).
 
-Uso: python -m apd_scrap.validador [-d MERLO] [--db apd.db]
+Uso: python -m apd_scrap.validador [-d MERLO] [--db data/apd.db]
 """
 
 import argparse
@@ -166,14 +166,20 @@ def main() -> int:
     parser = argparse.ArgumentParser(
         description="Validador de consistencia oferta↔designados (reglas 2026-12-21)"
     )
-    parser.add_argument("--db", default="apd.db", help="Ruta de la base de datos")
+    parser.add_argument(
+        "--db",
+        default=None,
+        help="Ruta de la base de datos (defecto: la resuelta por Config, data/apd.db)",
+    )
     parser.add_argument("-d", "--distrito", default=None, help="Filtrar por distrito")
     parser.add_argument("--json", action="store_true", help="Salida JSON completa")
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     log = logging.getLogger("apd_scrap.validador")
-    con = sqlite3.connect(args.db)
+    from apd_scrap.config import resolve_db_path
+
+    con = sqlite3.connect(resolve_db_path(args.db))
     try:
         if args.distrito:
             rep = auditar_filtrado(con, args.distrito.upper())

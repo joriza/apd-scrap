@@ -176,12 +176,13 @@ def main() -> int:
 
     # Backup y salir (no requiere distrito ni scraping)
     if args.backup:
+        from apd_scrap.config import DEFAULT_DB_PATH
         from apd_scrap.database.backup import crear_backup
 
         db_path_backup = (
-            config.get("database.path", "apd.db")
+            config.get("database.path", DEFAULT_DB_PATH)
             if hasattr(config, "get")
-            else getattr(config, "DB_PATH", "apd.db")
+            else getattr(config, "DB_PATH", DEFAULT_DB_PATH)
         )
         crear_backup(db_path_backup)
         return 0

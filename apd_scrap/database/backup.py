@@ -136,7 +136,11 @@ if __name__ == "__main__":
     import argparse
 
     parser = argparse.ArgumentParser(description="Backup SQL comprimido de la BD")
-    parser.add_argument("--db", default="apd.db", help="Ruta de la BD (defecto: apd.db)")
+    parser.add_argument(
+        "--db",
+        default=None,
+        help="Ruta de la BD (defecto: la resuelta por Config, data/apd.db)",
+    )
     parser.add_argument("--salida", default="backups", help="Directorio de salida")
     parser.add_argument(
         "--push",
@@ -147,6 +151,8 @@ if __name__ == "__main__":
         ),
     )
     args = parser.parse_args()
-    dump = crear_backup(args.db, args.salida)
+    from apd_scrap.config import resolve_db_path
+
+    dump = crear_backup(resolve_db_path(args.db), args.salida)
     if args.push:
         pushear_backup(dump)

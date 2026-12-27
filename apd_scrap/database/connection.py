@@ -67,14 +67,14 @@ class DatabaseConnection(LoggerMixin):
         ...     merlo_count = db.get_distrito_count('MERLO')
     """
 
-    def __init__(self, db_path: str = "apd.db") -> None:
+    def __init__(self, db_path: str | None = None) -> None:
         """
         Inicializa una nueva conexión a la base de datos.
 
         Args:
             db_path: Ruta al archivo de base de datos SQLite. Si no existe,
                 se creará al ejecutar initialize_schema()
-                (default: "apd.db")
+                (default: ``DEFAULT_DB_PATH`` de config, "data/apd.db")
 
         Example:
             >>> # Usar path por defecto
@@ -86,6 +86,10 @@ class DatabaseConnection(LoggerMixin):
             >>> # Base de datos en memoria (útil para tests)
             >>> db = DatabaseConnection(":memory:")
         """
+        if db_path is None:
+            from apd_scrap.config import DEFAULT_DB_PATH
+
+            db_path = DEFAULT_DB_PATH
         self.db_path: str = db_path
         self.connection: Optional[sqlite3.Connection] = None
 
@@ -137,6 +141,10 @@ class DatabaseConnection(LoggerMixin):
         """
         if self.connection is not None:
             return self.connection
+        if self.db_path not in (":memory:", "") and not self.db_path.startswith("file:"):
+            from pathlib import Path
+
+            Path(self.db_path).parent.mkdir(parents=True, exist_ok=True)
         self.connection = sqlite3.connect(self.db_path)
         return self.connection
 

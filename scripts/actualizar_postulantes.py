@@ -42,6 +42,7 @@ def actualizar_postulantes(
     lote: int = 200,
     solo_sin_postulantes: bool = False,
     lista_iges: str | None = None,
+    db_path: str | None = None,
 ) -> dict[str, Any]:
     """
     Actualiza tabla postulantes para ofertas con ige >= IGE_MINIMO
@@ -65,7 +66,9 @@ def actualizar_postulantes(
 
     try:
         # Obtener ofertas con ige >= IGE_MINIMO
-        db = DatabaseConnection("data/apd.db")
+        from apd_scrap.config import resolve_db_path
+
+        db = DatabaseConnection(resolve_db_path(db_path))
         db.initialize_schema()
 
         conn = db.connect()
@@ -229,6 +232,12 @@ def main():
         ),
     )
     parser.add_argument(
+        "--db",
+        type=str,
+        default=None,
+        help="Ruta a la base de datos (defecto: la resuelta por Config, data/apd.db)",
+    )
+    parser.add_argument(
         "--solo-sin-postulantes",
         action="store_true",
         help=(
@@ -259,6 +268,7 @@ def main():
         lote=args.lote,
         solo_sin_postulantes=args.solo_sin_postulantes,
         lista_iges=args.lista_iges,
+        db_path=args.db,
     )
 
     print()

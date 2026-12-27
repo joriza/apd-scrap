@@ -5,7 +5,7 @@ Reutiliza la ruta del pipeline (APDScraper + DatabaseConnection.save_ofertas)
 para sobrescribir los campos descriptivos dañados por el bug cp1252 de las
 ofertas con ige >= 3794000 (finoferta 2026), que la API aún sirve.
 
-Uso: python reparar_ufffd_ventana.py [distrito] [ige_minimo]
+Uso: python reparar_ufffd_ventana.py [distrito] [ige_minimo] [db_path]
 Backup previo de apd.db requerido (ver docs/MAPA_REPARACION_UFFFD.md).
 """
 
@@ -25,6 +25,8 @@ logger = logging.getLogger("reparar_ufffd")
 def main() -> int:
     distrito = sys.argv[1] if len(sys.argv) > 1 else DISTRITO
     ige_minimo = int(sys.argv[2]) if len(sys.argv) > 2 else IGE_MINIMO
+    db_path = sys.argv[3] if len(sys.argv) > 3 else None
+    from apd_scrap.config import resolve_db_path
 
     with APDScraper() as scraper:
         api_data = scraper.fetch_all_records(distrito, ige_minimo=ige_minimo)
@@ -34,7 +36,7 @@ def main() -> int:
         docs = api_data.get("response", {}).get("docs", [])
         logger.info("Descargados %d documentos de encabezados", len(docs))
 
-        with DatabaseConnection("data/apd.db") as db:
+        with DatabaseConnection(resolve_db_path(db_path)) as db:
             guardadas = db.save_ofertas(docs, distrito)
             logger.info("save_ofertas: %d registros procesados", guardadas)
     return 0

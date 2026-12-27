@@ -129,9 +129,11 @@ class TestDatabaseConnection:
     """Tests para DatabaseConnection."""
 
     def test_inicializacion_con_path_default(self):
-        """Verifica inicialización con path por defecto."""
+        """Verifica inicialización con path por defecto (desde Config)."""
+        from apd_scrap.config import DEFAULT_DB_PATH
+
         db = DatabaseConnection()
-        assert db.db_path == "apd.db"
+        assert db.db_path == DEFAULT_DB_PATH
 
     def test_inicializacion_con_path_personalizado(self):
         """Verifica inicialización con path personalizado."""
