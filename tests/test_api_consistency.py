@@ -57,6 +57,36 @@ class TestEstructura:
         with pytest.raises(FetchError):
             scraper.fetch_all_records("MERLO")
 
+    def test_s2_get_total_numfound_positivo_docs_vacios_es_error(self, monkeypatch):
+        scraper = APDScraper()
+        monkeypatch.setattr(
+            scraper,
+            "_fetch_data",
+            lambda params, url_override=None: {"response": {"numFound": 5, "docs": []}},
+        )
+        with pytest.raises(FetchError):
+            scraper.get_total_records("MERLO")
+
+    def test_s2_fetch_bloque_numfound_positivo_docs_vacios_es_error(self, monkeypatch):
+        scraper = APDScraper()
+        monkeypatch.setattr(
+            scraper,
+            "_fetch_data",
+            lambda params, url_override=None: {"response": {"numFound": 5, "docs": []}},
+        )
+        with pytest.raises(FetchError):
+            scraper.fetch_bloque("MERLO", 0, 10)
+
+    def test_s2_http_non_200_es_fetch_error(self, monkeypatch):
+        monkeypatch.setattr("apd_scrap.utils.retry.time.sleep", lambda s: None)
+        resp = Mock(spec=requests.Response)
+        resp.raise_for_status.side_effect = requests.HTTPError("500 Server Error")
+        session = Mock()
+        session.get.return_value = resp
+        scraper = APDScraper(session=session)
+        with pytest.raises((FetchError, ApiConsistencyError)):
+            scraper._fetch_data({})
+
     def test_numfound_cero_tras_total_positivo_es_error(self, monkeypatch):
         scraper = APDScraper()
         monkeypatch.setattr(scraper, "get_total_records", lambda *a, **k: 5)

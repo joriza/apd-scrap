@@ -201,7 +201,7 @@ class APDScraper(LoggerMixin):
             distrito, rows=1, estado=estado, ige_minimo=ige_minimo
         )
         data = self._fetch_data(params)
-        _resp, total, _docs = self._validar_respuesta_solr(data)
+        _resp, total, _docs = self._validar_respuesta_solr(data, rows=1)
         if total == 0 and ige_minimo is None:
             self._verificar_cero_amplio(distrito, estado)
         self.logger.debug(f"Total de registros encontrados: {total}")
@@ -209,9 +209,13 @@ class APDScraper(LoggerMixin):
 
     @staticmethod
     def _validar_respuesta_solr(
-        data: Any, *, require_docs: bool = False
+        data: Any, *, rows: int = 0
     ) -> tuple[dict[str, Any], int, list[Any]]:
-        """Valida la estructura mínima de una respuesta de ofertas de Solr."""
+        """Valida la estructura mínima de una respuesta de ofertas de Solr.
+
+        Si se pidieron filas (`rows > 0`) y `numFound > 0`, la respuesta debe
+        traer al menos un documento.
+        """
         if not isinstance(data, dict):
             raise FetchError("La respuesta de la API no es un objeto JSON")
         resp = data.get("response")
@@ -223,10 +227,8 @@ class APDScraper(LoggerMixin):
         docs = resp.get("docs")
         if not isinstance(docs, list):
             raise FetchError("La respuesta de la API no trae 'response.docs' como lista")
-        if num > 0 and require_docs and not docs:
-            raise FetchError(
-                f"La API informó numFound={num} pero devolvió 0 documentos"
-            )
+        if num > 0 and rows > 0 and not docs:
+            raise FetchError(f"La API informó numFound={num} pero devolvió 0 documentos")
         return resp, num, docs
 
     @staticmethod
@@ -245,9 +247,7 @@ class APDScraper(LoggerMixin):
             try:
                 n = int(v)
             except (TypeError, ValueError) as e:
-                raise FetchError(
-                    f"Conteo de faceta inválido para {k!r}: {v!r}"
-                ) from e
+                raise FetchError(f"Conteo de faceta inválido para {k!r}: {v!r}") from e
             if n > 0:
                 out[str(k).upper()] = n
         return out
@@ -297,9 +297,7 @@ class APDScraper(LoggerMixin):
             )
         total_area = sum(por_area.values())
         if total_area > 0:
-            contradicciones.append(
-                f"faceta descripcionarea de {dist} informa {total_area} ofertas"
-            )
+            contradicciones.append(f"faceta descripcionarea de {dist} informa {total_area} ofertas")
         if contradicciones:
             detalle = "; ".join(contradicciones)
             raise ApiConsistencyError(
@@ -361,7 +359,7 @@ class APDScraper(LoggerMixin):
         params = self.config.get_api_query_params(distrito, rows=rows, estado=estado)
         params["start"] = start
         data = self._fetch_data(params)
-        resp, num, docs = self._validar_respuesta_solr(data)
+        resp, num, docs = self._validar_respuesta_solr(data, rows=rows)
         return num, docs
 
     @staticmethod
@@ -502,7 +500,7 @@ class APDScraper(LoggerMixin):
             distrito, rows=total, estado=estado, ige_minimo=ige_minimo
         )
         data = self._fetch_data(params)
-        _resp, num, docs = self._validar_respuesta_solr(data, require_docs=True)
+        _resp, num, docs = self._validar_respuesta_solr(data, rows=total)
         if num == 0:
             raise ApiConsistencyError(
                 f"El conteo inicial para {distrito} fue {total} pero la consulta "
@@ -562,7 +560,10 @@ class APDScraper(LoggerMixin):
         url = url_override or self.config.API_BASE_URL
         try:
             response = self.session.get(url, params=params, timeout=self.config.API_TIMEOUT)
-            response.raise_for_status()
+            try:
+                response.raise_for_status()
+            except requests.HTTPError as e:
+                raise FetchError(f"La API respondió con error HTTP: {e}") from e
 
             try:
                 # Decodificación desde content con tolerancia de charset:

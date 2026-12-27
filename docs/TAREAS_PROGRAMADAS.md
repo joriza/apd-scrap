@@ -37,10 +37,12 @@ GitHub se confirma confiable, se puede pausar la tarea de Windows (ver abajo).
 
 ## Detección de API caída vs. cero real
 
-- Respuesta HTTP no-JSON, body vacío o estructura inválida → `FetchError`.
+- Respuesta HTTP no-200, HTTP no-JSON, body vacío o estructura inválida → `FetchError`.
+  Si se pidieron filas y `numFound > 0` con `docs` vacío → `FetchError`.
 - Cero amplio de ofertas (`numFound: 0`, sin `ige_minimo`) → se corrobora con
   facetas Solr `rows=0` de distrito, área (`descripcionarea` scoped al distrito)
-  y provincia. Si alguna contradice o falla → `ApiConsistencyError`.
+  y provincia. Si alguna contradice → `ApiConsistencyError`; si una faceta
+  responde inválida → `FetchError`.
 - En modo lectura, `FetchError`/`ApiConsistencyError` reintentan según
   `lectura.reintentos_corrida_min` y, al agotar, avisan por Telegram
   "API no respondió".

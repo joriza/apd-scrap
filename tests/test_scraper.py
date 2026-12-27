@@ -27,7 +27,7 @@ def mock_response():
             ],
         }
     }
-    response.content = b'{"response":{"numFound":100,"docs":[]}}'
+    response.content = b'{"response":{"numFound":100,"docs":[{"ige":1}]}}'
     response.apparent_encoding = "utf-8"
     return response
 
@@ -64,7 +64,7 @@ class TestAPDScraper:
     @patch("apd_scrap.scrapers.apd_scraper.APDScraper._fetch_data")
     def test_get_total_records(self, mock_fetch, scraper):
         """Verifica que get_total_records retorne el conteo."""
-        mock_fetch.return_value = {"response": {"numFound": 100, "docs": []}}
+        mock_fetch.return_value = {"response": {"numFound": 100, "docs": [{"ige": 1}]}}
 
         result = scraper.get_total_records("MERLO")
 
@@ -179,7 +179,7 @@ class TestAPDScraper:
     @patch("apd_scrap.scrapers.apd_scraper.APDScraper._fetch_data")
     def test_obtiene_parametros_correctos(self, mock_fetch, scraper):
         """Verifica que se usen los parámetros correctos."""
-        mock_fetch.return_value = {"response": {"numFound": 10, "docs": []}}
+        mock_fetch.return_value = {"response": {"numFound": 10, "docs": [{"ige": 1}]}}
 
         scraper.get_total_records("MORENO")
 
