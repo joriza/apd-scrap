@@ -10,7 +10,7 @@ from typing import Any, Optional, cast
 import requests
 
 from apd_scrap.config import Config
-from apd_scrap.exceptions import FetchError
+from apd_scrap.exceptions import ConfigError, FetchError
 from apd_scrap.notificador import Notificador
 from apd_scrap.scrapers.apd_scraper import APDScraper
 from apd_scrap.utils.guardia_corrida import GuardiaCorrida
@@ -133,8 +133,12 @@ class CoreMixin:
         """
         try:
             return [m * 60 for m in self.config.LECTURA_REINTENTOS_CORRIDA_MIN]
-        except Exception:  # noqa: BLE001 - sin config disponible: valores por defecto
-            self.logger.warning("Config no disponible: uso esperas de corrida por defecto")
+        except (AttributeError, KeyError, TypeError, ValueError, ConfigError) as e:
+            self.logger.warning(
+                "Config de esperas de corrida no disponible (%s): uso valores por defecto",
+                e,
+                exc_info=True,
+            )
             return [5.0 * 60, 15.0 * 60, 30.0 * 60]
 
     def _correr_con_reintentos(

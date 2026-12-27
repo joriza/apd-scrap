@@ -15,6 +15,7 @@ Specs S7-S9 de odd/tasks/multi-docente-fase2.md:
 from __future__ import annotations
 
 import logging
+import sqlite3
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any, Callable
 
@@ -22,6 +23,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
 
 from apd_scrap.database.repositories import OfertaRepository
+from apd_scrap.exceptions import DatabaseError, SchemaError
 
 logger = logging.getLogger("apd_scrap")
 
@@ -144,8 +146,7 @@ def completar_desde_bd(
                         len(de_bd),
                     )
                 merged[distrito] = list(de_bd)
-    except Exception as e:  # noqa: BLE001 - la BD puede no existir aún
-        logger.warning("No se pudo completar desde la BD: %s", e)
-        for distrito in faltantes:
-            merged.setdefault(distrito, [])
+    except (sqlite3.Error, DatabaseError, SchemaError, OSError) as e:
+        logger.warning("No se pudo completar desde la BD: %s", e, exc_info=True)
+        raise
     return merged

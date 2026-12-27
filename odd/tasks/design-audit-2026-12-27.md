@@ -17,8 +17,8 @@ Ocho etapas aprobadas por el usuario, una por commit, con rama `refactor/design-
 
 ## Tasks
 
-- T1 (S1): E1 — rutas de BD consistentes; commit: pendiente
-- T2 (S2): E2 — errores y cierre de recursos; commit: pendiente
+- T1 (S1): E1 — rutas de BD consistentes; commit: 6966d91 ✅
+- T2 (S2): E2 — errores y cierre de recursos; commit: (siguiente)
 - T3 (S3): E3 — validador en capa de datos; commit: pendiente
 - T4 (S4): E4 — dominio limpio y duplicaciones; commit: pendiente
 - T5 (S5): E5 — Config en exporters, SSL y Telegram; commit: pendiente
@@ -30,4 +30,5 @@ Ocho etapas aprobadas por el usuario, una por commit, con rama `refactor/design-
 
 - L1 (usuario, verbatim): «ejecute plan de analisis de diseño»
 - L2 (usuario, verbatim): «ok. inicie» — confirma ejecución de las etapas E1–E8 propuestas en el informe (hallazgos H1–H22; H16/H21/H22 solo documentados).
+- L4 (usuario): «recuerde realizar todo lo posible en sub agentes para preservar el contexto principal» — etapas restantes E3-E8 delegadas a workers `gentle-ai-worker`; el hilo principal coordina, revisa y commitea.
 - L3: Rama de trabajo `refactor/design-audit-2026-12-27` creada desde `main` (commit base 7a74d55). Worktrees `.review-wt/` no se tocan.

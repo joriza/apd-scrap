@@ -867,6 +867,22 @@ class PostulanteRepository(LoggerMixin):
             _upsert_docentes_y_postulaciones,
         )
 
+    def congelar(self, ige: int, congelado_en: str) -> None:
+        """Congela una oferta cerrada para no volver a consultar sus postulantes.
+
+        Idempotente (INSERT OR IGNORE por PK ige).
+        """
+        try:
+            conn = self.db.connect()
+            conn.execute(
+                "INSERT OR IGNORE INTO postulantes_congelado (ige, congelado_en) VALUES (?, ?)",
+                (ige, congelado_en),
+            )
+            conn.commit()
+        except sqlite3.Error as e:
+            self.logger.error(f"Error al congelar postulantes de ige {ige}: {e}")
+            raise DatabaseError(f"No se pudo congelar postulantes de ige {ige}: {e}") from e
+
     def get_postulantes_paginated(
         self,
         ige: int,

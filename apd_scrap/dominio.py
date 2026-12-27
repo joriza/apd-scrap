@@ -260,3 +260,15 @@ def clave_escuela(escuela: str) -> str:
     """
     s = (escuela or "").strip()
     return s[-6:] if len(s) > 6 else s
+
+
+# Estados que implican que la oferta ya no acepta postulantes: tras la
+# pasada final se congelan y no se vuelven a consultar.
+ESTADOS_CERRADOS: frozenset[str] = frozenset(
+    {"CERRADA", "DESIGNADA", "DESIERTA", "FINALIZADA", "ANULADA", "RENUNCIADA"}
+)
+
+
+def esta_cerrada(estado: object) -> bool:
+    """True si el estado de la oferta está en ESTADOS_CERRADOS (case-insensitive)."""
+    return str(estado or "").upper() in ESTADOS_CERRADOS
