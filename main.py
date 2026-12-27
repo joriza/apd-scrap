@@ -38,7 +38,7 @@ def _filtrar_docente(
     docentes: "list[Docente]", filtro: str, logger: logging.Logger
 ) -> "list[Docente] | None":
     """Filtra por --docente NOMBRE (nombre exacto case-insensitive o slug)."""
-    from apd_scrap.listener import slug_docente
+    from apd_scrap.docentes import slug_docente
 
     buscado = filtro.strip()
     buscado_slug = slug_docente(buscado)
@@ -63,8 +63,8 @@ def _ejecutar_informe_config(
     Privacidad: se loguea el nombre del docente; NUNCA el cuil.
     """
     from apd_scrap.config_informe import mensaje_configuracion
+    from apd_scrap.docentes import ruta_oblea_docente
     from apd_scrap.escalafon import cargar_filas_oblea
-    from apd_scrap.listener import ruta_oblea_docente
     from apd_scrap.notificador import Notificador
 
     docentes = _cargar_docentes_or_none(dir_docentes, logger)

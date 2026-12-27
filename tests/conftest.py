@@ -12,7 +12,27 @@ Puntos de parche considerados estables:
 - ``apd_scrap.pipeline.time.sleep`` (vía fachada ``pipeline.py``)
 """
 
+import importlib.util
+from pathlib import Path
+
 import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+@pytest.fixture
+def cargar_script():
+    """Carga un script de ``scripts/<nombre>.py`` como módulo aislado."""
+
+    def _cargar(nombre: str):
+        ruta = ROOT / "scripts" / f"{nombre}.py"
+        spec = importlib.util.spec_from_file_location(nombre, ruta)
+        assert spec is not None and spec.loader is not None
+        modulo = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(modulo)
+        return modulo
+
+    return _cargar
 
 
 @pytest.fixture
