@@ -49,6 +49,19 @@ del sistema; solo por exclusión explícita del docente (u omisión de datos fue
 6. **Tests**: cada regla con su caso límite (exclusión total, sin exclusiones,
    techo vacío, exclusión de escuela inexistente en distrito).
 
+## Decisiones registradas (2026-12-27, verbatim del usuario)
+
+1. **El techo completo de materias es lo razonable: la oblea manda.** Las exclusiones
+   quedan bajo otra clave (`materias_excluidas`), por lo que la sincronización del
+   techo **nunca pisa** las exclusiones (patrón ya establecido con el docente 1:
+   la oblea es techo; las exclusiones son capa de elección y no se sobreescriben).
+2. **Docente sin materias autorizadas = error reportado, no silencio.** Un docente
+   sin datos de materias autorizadas (al menos temporalmente, de manera manual) no
+   tendrá materias elegibles por como debería funcionar el embudo. Ese estado debe
+   **reportarse para corregirse**: no tiene sentido un docente cargado sin al menos
+   una materia autorizada. O sea: el techo vacío no es "sin ofertas" silencioso —
+   es un estado inválido visible en la corrida/informe.
+
 ## Decisión pendiente
 
 Aprobar el diseño y definir el orden de migración por campo (sugerido:
